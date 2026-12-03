@@ -41,7 +41,9 @@ fn init_core(app: &AppHandle) -> Result<Arc<Core>> {
         cache_dir: dir(app.path().app_cache_dir())?.join("drives"),
         log_dir: dir(app.path().app_log_dir())?,
     };
-    let rclone = Rclone::locate().ok_or_else(|| AppError::new("rclone_missing", "rclone was not found next to the app"))?;
+    let resources = app.path().resource_dir().ok();
+    let rclone = Rclone::locate(resources.as_deref())
+        .ok_or_else(|| AppError::new("rclone_missing", "rclone was not found in the app's folder"))?;
     Ok(Arc::new(Core::new(paths, rclone, Box::new(KeyringStore::new()))?))
 }
 

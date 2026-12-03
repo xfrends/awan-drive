@@ -125,15 +125,22 @@ impl Rclone {
         Ok(Self { bin, config_file })
     }
 
-    /// Where the rclone binary is: `AWAN_RCLONE` if set, otherwise next to the app's executable
-    /// (that is where the installer and `tauri dev` put the sidecar).
-    pub fn locate() -> Option<PathBuf> {
+    /// Where the rclone binary is: `AWAN_RCLONE` if set, otherwise the copy that ships with the
+    /// app, in the `rclone` folder of its resources (`resource_dir`) or next to its executable.
+    /// The user's own rclone on the PATH is never used: the app is tested against one version.
+    pub fn locate(resource_dir: Option<&Path>) -> Option<PathBuf> {
         if let Some(path) = std::env::var_os("AWAN_RCLONE").map(PathBuf::from) {
             return path.is_file().then_some(path);
         }
         let name = if cfg!(windows) { "rclone.exe" } else { "rclone" };
-        let path = std::env::current_exe().ok()?.parent()?.join(name);
-        path.is_file().then_some(path)
+        let exe_dir = std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf));
+        for dir in [resource_dir, exe_dir.as_deref()].into_iter().flatten() {
+            let path = dir.join("rclone").join(name);
+            if path.is_file() {
+                return Some(path);
+            }
+        }
+        None
     }
 
     fn command(&self) -> Command {

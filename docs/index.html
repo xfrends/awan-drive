@@ -103,9 +103,9 @@
       <h2>Pasang</h2>
       <p class="sub">Installer dibuat oleh GitHub Actions untuk setiap tag versi. Selama belum ada rilis yang diterbitkan, bangun dari kode sumber.</p>
       <div class="install">
-        <div><h3>Ubuntu</h3><p>Unduh berkas <code>.deb</code> dari <a href="https://github.com/xfrends/awan-drive/releases">halaman Releases</a>, lalu pasang. Paket <code>fuse3</code> ikut terpasang sebagai dependensi.</p>
+        <div><h3>Ubuntu</h3><p>Unduh berkas <code>.deb</code> dari halaman Releases, lalu pasang. Paket <code>fuse3</code> ikut terpasang sebagai dependensi.</p>
 <pre>sudo apt install ./awan-drive_*.deb</pre></div>
-        <div><h3>Windows</h3><p>Jalankan installer <code>.exe</code> dari <a href="https://github.com/xfrends/awan-drive/releases">halaman Releases</a>. Bila <a href="https://winfsp.dev">WinFsp</a> belum ada, installer memasangnya dan Windows meminta izin administrator.</p></div>
+        <div><h3>Windows</h3><p>Jalankan installer <code>.exe</code> dari halaman Releases. Bila <a href="https://winfsp.dev">WinFsp</a> belum ada, installer memasangnya dan Windows meminta izin administrator.</p></div>
         <div><h3>Dari kode sumber</h3><p>Butuh Rust, Node.js, dan library sistem untuk Tauri (daftarnya ada di README). Perintah ini mengunduh rclone sekali lalu membuat installer untuk sistem Anda.</p>
 <pre>git clone https://github.com/xfrends/awan-drive.git
 cd awan-drive
@@ -113,7 +113,7 @@ npm install
 npm run app:build</pre></div>
       </div>
       <p class="need">Unduhan ada di <a href="https://github.com/xfrends/awan-drive/releases">halaman Releases</a>. Panduan lengkap, daftar penyedia, dan troubleshooting ada di <a href="https://github.com/xfrends/awan-drive#readme">README</a>.</p>
-      <p class="need"><b>Status: versi awal.</b> Pendekatan mount dan core Rust sudah diuji di Ubuntu 24.04. Paket installer belum diuji dengan tangan, dan Windows belum diuji sama sekali.</p>
+      <p class="need"><b>Status: versi awal.</b> Sudah diuji di Ubuntu 24.04 dan belum ditemukan bug. Paket installer belum diuji dengan tangan, dan Windows belum diuji sama sekali.</p>
     </div>
   </section>
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata: what software centers show for the installed app (icon, developer, links). -->
+<component type="desktop-application">
+  <id>id.web.frendi.awandrive</id>
+  <name>Awan Drive</name>
+  <summary>S3-compatible storage as a drive</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="id.web.frendi">
+    <name>Frendi Triarista</name>
+  </developer>
+  <description>
+    <p>
+      Awan Drive shows a bucket from any S3-compatible storage service as a drive next to your
+      local disks, so files can be copied to and from it like any folder.
+    </p>
+    <p>
+      It works with Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO and
+      other S3-compatible services. The secret key is kept in the system keyring.
+    </p>
+  </description>
+  <launchable type="desktop-id">Awan Drive.desktop</launchable>
+  <icon type="stock">awan-drive</icon>
+  <url type="homepage">https://frendi.web.id</url>
+  <url type="bugtracker">https://github.com/xfrends/awan-drive/issues</url>
+  <url type="vcs-browser">https://github.com/xfrends/awan-drive</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The drive list</caption>
+      <image>https://raw.githubusercontent.com/xfrends/awan-drive/main/docs/screenshots/daftar-drive.png</image>
+    </screenshot>
+  </screenshots>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <provides>
+    <binary>awan-drive</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-04" />
+  </releases>
+</component>

@@ -29,12 +29,21 @@
     "active": true,
     "targets": ["deb", "appimage", "nsis"],
     "category": "Utility",
+    "publisher": "Frendi Triarista",
+    "homepage": "https://frendi.web.id",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2026 Frendi Triarista",
     "shortDescription": "S3-compatible storage as a drive",
     "longDescription": "Awan Drive shows a bucket from any S3-compatible storage service as a drive next to your local disks, so files can be copied to and from it like any folder.",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "externalBin": ["binaries/rclone"],
+    "resources": { "binaries/rclone/": "rclone/" },
     "linux": {
-      "deb": { "depends": ["fuse3"] }
+      "deb": {
+        "depends": ["fuse3"],
+        "files": {
+          "/usr/share/metainfo/id.web.frendi.awandrive.metainfo.xml": "linux/id.web.frendi.awandrive.metainfo.xml"
+        }
+      }
     }
   }
 }

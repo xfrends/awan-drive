@@ -20,8 +20,8 @@ Situs: <https://xfrends.github.io/awan-drive/>
 
 ![Jendela Awan Drive dengan dua drive](docs/screenshots/daftar-drive.png)
 
-> Status: versi awal. Lihat [Status pengujian](#status-pengujian) untuk apa yang sudah dan
-> belum diuji.
+> Status: versi awal. Sudah diuji di Ubuntu dan belum ditemukan bug; Windows belum diuji. Lihat
+> [Status pengujian](#status-pengujian).
 
 ## Cara kerja
 
@@ -219,9 +219,11 @@ Versi dan SHA-256 keduanya di-pin di `scripts/fetch-rclone.mjs` dan
 - **Antarmuka**: lolos typecheck dan build.
 - **Core Rust** (Ubuntu 24.04, Rust 1.100): `cargo test -p awan-core` lolos, dan `npm run e2e`
   lolos (tes koneksi, simpan drive, mount, salin dua arah, hapus, lepas, bucket yang tidak ada).
-- **App Tauri**: terkompilasi dan berjalan lewat `npm run app:dev`. Stepper, tray, autostart,
-  dan paket `.deb`/AppImage belum diuji dengan tangan.
+- **App di Ubuntu** (24.04): sudah diuji dengan tangan dan belum ditemukan bug.
+- **Paket `.deb`/AppImage**: belum diuji dengan tangan.
 - **Windows**: belum diuji sama sekali (kode, installer, maupun pemasangan WinFsp).
+
+Menemukan bug? Laporkan di [Issues](https://github.com/xfrends/awan-drive/issues).
 
 ## Lisensi
 

@@ -2,7 +2,7 @@
 //!
 //! Needs the rclone binary and FUSE, so it is ignored by default:
 //!
-//!   AWAN_RCLONE=src-tauri/binaries/rclone-x86_64-unknown-linux-gnu \
+//!   AWAN_RCLONE=src-tauri/binaries/rclone/rclone \
 //!     cargo test -p awan-core --test e2e -- --ignored --nocapture
 //!
 //! (`scripts/e2e.sh` does exactly that.)

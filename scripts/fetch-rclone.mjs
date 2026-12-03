@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Download the pinned rclone release for a Rust target triple and place it where Tauri expects
- * a sidecar: src-tauri/binaries/rclone-<target>[.exe].
+ * Download the pinned rclone release for a Rust target triple into
+ * src-tauri/binaries/rclone/rclone[.exe]. That folder is bundled as an app resource
+ * (tauri.conf.json -> bundle.resources), so rclone is installed inside the app's own folder and
+ * never on the PATH, where it would collide with an rclone the user installed.
  *
  *   node scripts/fetch-rclone.mjs                  # the machine's own target
  *   node scripts/fetch-rclone.mjs <target-triple>  # e.g. x86_64-pc-windows-msvc
@@ -39,9 +41,12 @@ if (!spec) {
 
 const exe = target.includes('windows') ? '.exe' : '';
 const outDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src-tauri', 'binaries');
-const outFile = path.join(outDir, `rclone-${target}${exe}`);
-const stamp = `${outFile}.version`;
-if (existsSync(outFile) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === VERSION) {
+const binDir = path.join(outDir, 'rclone');
+const outFile = path.join(binDir, `rclone${exe}`);
+// Kept outside the bundled folder; records which version and target the binary is.
+const stamp = path.join(outDir, 'rclone.stamp');
+const wanted = `${VERSION} ${target}`;
+if (existsSync(outFile) && existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === wanted) {
   console.log(`rclone v${VERSION} for ${target} is already in place.`);
   process.exit(0);
 }
@@ -68,10 +73,12 @@ try {
   // Windows ships bsdtar, which reads zip archives; Linux has unzip.
   if (process.platform === 'win32') execFileSync('tar', ['-xf', zipFile, '-C', work]);
   else execFileSync('unzip', ['-q', zipFile, '-d', work]);
-  mkdirSync(outDir, { recursive: true });
+  // One target at a time: the folder is bundled whole.
+  rmSync(binDir, { recursive: true, force: true });
+  mkdirSync(binDir, { recursive: true });
   copyFileSync(path.join(work, archive, `rclone${exe}`), outFile);
   if (!exe) chmodSync(outFile, 0o755);
-  writeFileSync(stamp, VERSION + '\n');
+  writeFileSync(stamp, wanted + '\n');
   console.log(`Saved ${path.relative(process.cwd(), outFile)} (checksum verified).`);
 } finally {
   rmSync(work, { recursive: true, force: true });

@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 node scripts/fetch-rclone.mjs
-export AWAN_RCLONE="$PWD/src-tauri/binaries/rclone-$(rustc -vV | sed -n 's/^host: //p')"
+export AWAN_RCLONE="$PWD/src-tauri/binaries/rclone/rclone"
 cargo test -p awan-core --test e2e -- --ignored --nocapture
