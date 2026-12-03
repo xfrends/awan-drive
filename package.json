@@ -1,0 +1,28 @@
+{
+  "name": "awan-drive",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Frendi Triarista (https://frendi.web.id)",
+  "type": "module",
+  "description": "Mount S3-compatible storage as a drive on Windows and Ubuntu (Tauri + rclone)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri",
+    "fetch-rclone": "node scripts/fetch-rclone.mjs",
+    "fetch-winfsp": "node scripts/fetch-winfsp.mjs",
+    "app:dev": "node scripts/fetch-rclone.mjs && tauri dev",
+    "app:build": "node scripts/fetch-rclone.mjs && tauri build",
+    "e2e": "bash scripts/e2e.sh"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

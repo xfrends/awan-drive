@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Awan Drive: S3 buckets as a drive on Windows and Ubuntu</title>
+<meta name="description" content="Awan Drive shows a bucket from any S3-compatible storage service as a drive in your file manager, next to your local disks, on Windows and Ubuntu. Open source, built on rclone.">
+<link rel="canonical" href="https://xfrends.github.io/awan-drive/en/">
+<link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/">
+<link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/">
+<link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/">
+<meta property="og:title" content="Awan Drive">
+<meta property="og:description" content="Awan Drive shows a bucket from any S3-compatible storage service as a drive in your file manager, next to your local disks, on Windows and Ubuntu. Open source, built on rclone.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#setup">Setup</a>
+      <a href="#how">How it works</a>
+      <a href="#install">Install</a>
+      <span class="lang" role="group" aria-label="Choose language"><a class="lang-link" href="../" lang="id" hreflang="id">ID</a><span aria-current="true">EN</span></span>
+      <a class="btn" href="https://github.com/xfrends/awan-drive">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero wrap">
+    <span class="eyebrow">Open source · Windows and Ubuntu</span>
+    <h1>Your S3 bucket,<br>showing up as a drive.</h1>
+    <p class="lead">Awan Drive shows a bucket from any S3-compatible storage service in your file manager, next to your local disks. Like Google Drive for desktop or OneDrive, but the data lives in your own bucket.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/xfrends/awan-drive">View on GitHub</a>
+      <a class="btn ghost" href="#install">How to install</a>
+    </div>
+    <ul class="facts">
+      <li>Amazon S3, R2, B2, Wasabi, Spaces, MinIO</li>
+      <li>Several drives at once</li>
+      <li>Secret key in the system keyring</li>
+      <li>Runs in the tray</li>
+    </ul>
+    <div class="shot"><img src="../screenshots/daftar-drive.png" alt="The Awan Drive window: sections on the left and the drives panel with two drives on the right (interface in Indonesian)" width="1720" height="1320"></div>
+  </div>
+
+  <section id="features" class="soft">
+    <div class="wrap">
+      <h2>Features</h2>
+      <p class="sub">A mounted drive behaves like any folder, so there is no separate upload app to open.</p>
+      <div class="grid">
+        <div><h3>Like any folder</h3><p>Copy and paste, drag and drop, and open files straight from other apps, to and from your local disks.</p></div>
+        <div><h3>Many providers, many drives</h3><p>Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO, and other S3-compatible services. Each drive uses one bucket, or one folder inside it.</p></div>
+        <div><h3>Streaming with a cache</h3><p>Opening a file downloads it into a size-limited local cache (10 GB per drive by default). Files copied to the drive are uploaded in the background.</p></div>
+        <div><h3>Uploads are not lost silently</h3><p>The drive list shows how many files are still uploading, and Awan Drive asks before unmounting a drive or quitting. Interrupted uploads resume when the drive is mounted again.</p></div>
+        <div><h3>The secret key is never written to a file</h3><p>The secret key is kept in GNOME Keyring or Windows Credential Manager, not in the settings file.</p></div>
+        <div><h3>Runs in the tray</h3><p>Closing the window does not unmount your drives. Awan Drive can start at login and mount your drives right away.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap">
+      <h2>Set up in five steps</h2>
+      <p class="sub">Credentials are tested against the provider before the drive is created, so typos surface early. The interface is in Indonesian.</p>
+      <ol class="steps">
+        <li><img src="../screenshots/stepper-penyedia.png" alt="The add-drive dialog on the provider step, with seven services to choose from" width="1720" height="1320" loading="lazy"><h3>Pick a provider</h3><p>The choice decides what is asked next, for example an endpoint for R2 or a region for Amazon S3.</p></li>
+        <li><img src="../screenshots/stepper-kredensial.png" alt="The add-drive dialog on the credentials step, with endpoint, region, access key and secret key" width="1720" height="1320" loading="lazy"><h3>Enter credentials, then test</h3><p>Fill in the endpoint and region when asked, then the access key and secret key. The connection test checks them against the provider.</p></li>
+        <li><img src="../screenshots/stepper-bucket.png" alt="The add-drive dialog on the bucket step, with a bucket list and a folder field" width="1720" height="1320" loading="lazy"><h3>Pick a bucket</h3><p>Choose a bucket from the list, or type its name if your key may not list buckets. You can also use just one folder inside it.</p></li>
+        <li><img src="../screenshots/stepper-drive.png" alt="The add-drive dialog on the drive step, with name, location and cache limit" width="1720" height="1320" loading="lazy"><h3>Name the drive</h3><p>This is the name shown in your file manager. Also set the cache limit and whether the drive mounts automatically.</p></li>
+        <li><img src="../screenshots/stepper-selesai.png" alt="The add-drive dialog on the final step, with a button to open the drive in the file manager" width="1720" height="1320" loading="lazy"><h3>Done</h3><p>The drive is mounted right away and appears in your file manager, next to your local disks.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="how" class="soft">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">Awan Drive is an interface and process manager on top of the bundled <a href="https://rclone.org">rclone</a>.</p>
+      <ol class="pipe">
+        <li><b>Window</b>setup steps and drive list</li>
+        <li class="me"><b>Rust core</b>settings, keys, mount lifecycle</li>
+        <li><b>rclone mount</b>FUSE on Ubuntu, WinFsp on Windows</li>
+        <li><b>Bucket</b>over the S3 protocol</li>
+      </ol>
+      <ul class="points">
+        <li>Rclone mounts the bucket and speaks the S3 protocol.</li>
+        <li>Awan Drive handles setup, credential storage, the mount lifecycle, the tray, and autostart.</li>
+        <li>On Ubuntu a drive appears at <code>~/AwanDrive/&lt;drive name&gt;</code> and shows in the Files sidebar. On Windows it takes the letter you choose, for example <code>S:</code>, and shows in <i>This PC</i>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="sub">Installers are built by GitHub Actions for every version tag. Until a release is published, build from source.</p>
+      <div class="install">
+        <div><h3>Ubuntu</h3><p>Download the <code>.deb</code> file from the Releases page and install it. The <code>fuse3</code> package is pulled in as a dependency.</p>
+<pre>sudo apt install ./awan-drive_*.deb</pre></div>
+        <div><h3>Windows</h3><p>Run the <code>.exe</code> installer from the Releases page. If <a href="https://winfsp.dev">WinFsp</a> is missing, the installer installs it and Windows asks for administrator permission.</p></div>
+        <div><h3>From source</h3><p>Needs Rust, Node.js, and the system libraries for Tauri (listed in the README). These commands download rclone once and build an installer for your system.</p>
+<pre>git clone https://github.com/xfrends/awan-drive.git
+cd awan-drive
+npm install
+npm run app:build</pre></div>
+      </div>
+      <p class="need">Downloads are on the <a href="https://github.com/xfrends/awan-drive/releases">Releases page</a>. The full guide, provider list, and troubleshooting are in the <a href="https://github.com/xfrends/awan-drive#readme">README</a> (in Indonesian).</p>
+      <p class="need"><b>Status: early version.</b> The mount approach and the Rust core are tested on Ubuntu 24.04. The installer packages have not been tested by hand, and Windows has not been tested at all.</p>
+    </div>
+  </section>
+
+  <section id="limits" class="soft">
+    <div class="wrap">
+      <h2>Limitations</h2>
+      <ul class="limits">
+        <li>Not two-way sync. Without internet, only files already in the cache can be opened.</li>
+        <li>No per-file status icons in the file manager, and no share links.</li>
+        <li>S3 is not a filesystem: renaming a large folder means copying and then deleting every object, so it is slow. The modification time shown is the upload time.</li>
+        <li>Changes made by others in the bucket appear once the folder listing reloads, within 1 minute.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Awan Drive by <a href="https://frendi.web.id">Frendi Triarista</a></span>
+    <span>Open source under the <a href="https://github.com/xfrends/awan-drive/blob/main/LICENSE">Apache 2.0 license</a>. Forks must keep the credit in <a href="https://github.com/xfrends/awan-drive/blob/main/NOTICE">NOTICE</a>.</span>
+  </div>
+</footer>
+
+</body>
+</html>

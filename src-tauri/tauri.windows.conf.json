@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": { "windows/winfsp.msi": "winfsp.msi" },
+    "windows": {
+      "nsis": { "installerHooks": "./windows/hooks.nsh" }
+    }
+  }
+}

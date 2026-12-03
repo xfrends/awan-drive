@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Awan Drive</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="var(--accent)"></rect>
+        <path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"></path>
+      </svg>
+      <h1>Awan Drive</h1>
+    </header>
+
+    <!-- Sections on the left, the chosen one on the right (main.ts switches them). -->
+    <div class="layout">
+      <nav class="side" aria-label="Bagian">
+        <button type="button" class="nav" data-view="drives" aria-current="page">
+          <strong>Drive saya</strong>
+          <span>Bucket yang terhubung</span>
+        </button>
+        <button type="button" class="nav" data-view="settings">
+          <strong>Pengaturan</strong>
+          <span>Jalan saat login dan keluar</span>
+        </button>
+        <span class="spacer"></span>
+        <a id="credit" class="credit" href="https://frendi.web.id" title="Buka frendi.web.id">
+          <span>by</span>
+          <img src="/src/assets/frendi-logo.png" alt="" width="18" height="18" />
+          <span>frendi.web.id</span>
+        </a>
+      </nav>
+
+      <main>
+        <p id="banner" class="banner" role="alert" hidden></p>
+
+        <section class="panel" data-panel="drives" aria-labelledby="drives-title">
+          <div class="panel-head">
+            <h2 id="drives-title">Drive saya</h2>
+            <p>
+              Hubungkan bucket dari penyimpanan S3-compatible, lalu bucket itu muncul sebagai drive di file manager,
+              berdampingan dengan disk lokal.
+            </p>
+            <button id="add-drive" type="button" class="btn outline">Tambah drive</button>
+          </div>
+          <p id="empty" class="empty" hidden>Belum ada drive. Tambahkan bucket pertama Anda untuk memulai.</p>
+          <ul id="drive-list" class="drive-list" aria-label="Daftar drive"></ul>
+        </section>
+
+        <section class="panel" data-panel="settings" aria-labelledby="settings-title" hidden>
+          <div class="panel-head">
+            <h2 id="settings-title">Pengaturan</h2>
+            <p>Atur cara Awan Drive berjalan di komputer ini.</p>
+          </div>
+          <div class="row">
+            <label class="check">
+              <input id="autostart" type="checkbox" />
+              <span>Jalankan Awan Drive saat login</span>
+            </label>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <strong>Keluar dari Awan Drive</strong>
+              <span>Melepas semua drive lalu menutup aplikasi.</span>
+            </div>
+            <button id="quit" type="button" class="btn">Keluar</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Setup dialog: Penyedia -> Kredensial -> Bucket -> Drive -> Selesai (stepper.ts). -->
+    <dialog id="wizard" class="dialog wizard">
+      <form method="dialog" novalidate>
+        <h2 id="wz-title">Tambah drive</h2>
+        <ol id="wz-steps" class="steps" aria-label="Langkah">
+          <li data-step="1"><span class="num">1</span><span>Penyedia</span></li>
+          <li data-step="2"><span class="num">2</span><span>Kredensial</span></li>
+          <li data-step="3"><span class="num">3</span><span>Bucket</span></li>
+          <li data-step="4"><span class="num">4</span><span>Drive</span></li>
+          <li data-step="5"><span class="num">5</span><span>Selesai</span></li>
+        </ol>
+
+        <section class="pane" data-pane="1" aria-label="Pilih penyedia">
+          <p class="lead">Di mana bucket Anda disimpan?</p>
+          <div id="wz-providers" class="providers"></div>
+        </section>
+
+        <section class="pane" data-pane="2" aria-label="Kredensial" hidden>
+          <p class="lead">Kredensial <strong id="wz-provider-name"></strong></p>
+          <label id="wz-endpoint-field" class="field">
+            <span>Endpoint</span>
+            <input id="wz-endpoint" type="text" inputmode="url" autocomplete="off" spellcheck="false" />
+            <small id="wz-endpoint-hint"></small>
+          </label>
+          <label id="wz-region-field" class="field">
+            <span>Region</span>
+            <input id="wz-region" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Access key ID</span>
+            <input id="wz-access" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Secret access key</span>
+            <input id="wz-secret" type="password" autocomplete="off" spellcheck="false" />
+            <small>Disimpan di penyimpanan kunci sistem, bukan di file biasa.</small>
+          </label>
+          <details class="advanced">
+            <summary>Lanjutan</summary>
+            <label class="check">
+              <input id="wz-pathstyle" type="checkbox" />
+              <span>Pakai alamat gaya path (<code>endpoint/bucket</code>), untuk server yang tidak mendukung subdomain bucket</span>
+            </label>
+          </details>
+        </section>
+
+        <section class="pane" data-pane="3" aria-label="Pilih bucket" hidden>
+          <p id="wz-bucket-lead" class="lead"></p>
+          <div id="wz-buckets" class="buckets" role="radiogroup" aria-label="Bucket"></div>
+          <label id="wz-bucket-manual-field" class="field">
+            <span>Nama bucket</span>
+            <input id="wz-bucket-manual" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>Folder di dalam bucket (opsional)</span>
+            <input id="wz-prefix" type="text" autocomplete="off" spellcheck="false" placeholder="mis. tim/dokumen" />
+            <small>Kosongkan untuk memakai seluruh isi bucket.</small>
+          </label>
+        </section>
+
+        <section class="pane" data-pane="4" aria-label="Pengaturan drive" hidden>
+          <label class="field">
+            <span>Nama drive</span>
+            <input id="wz-name" type="text" maxlength="40" autocomplete="off" />
+            <small>Nama ini yang tampil di file manager.</small>
+          </label>
+          <label id="wz-letter-field" class="field">
+            <span>Huruf drive</span>
+            <select id="wz-letter"></select>
+          </label>
+          <div id="wz-location-field" class="field">
+            <span>Lokasi</span>
+            <output id="wz-location" class="path"></output>
+          </div>
+          <label class="field">
+            <span>Batas cache di komputer ini</span>
+            <select id="wz-cache">
+              <option value="5">5 GB</option>
+              <option value="10" selected>10 GB</option>
+              <option value="20">20 GB</option>
+              <option value="50">50 GB</option>
+              <option value="100">100 GB</option>
+            </select>
+            <small>File yang dibuka atau baru disalin disimpan sementara di sini supaya cepat.</small>
+          </label>
+          <label class="check">
+            <input id="wz-automount" type="checkbox" checked />
+            <span>Pasang drive ini otomatis saat Awan Drive dijalankan</span>
+          </label>
+        </section>
+
+        <section class="pane done" data-pane="5" aria-label="Selesai" hidden>
+          <h3 id="wz-done-title"></h3>
+          <p id="wz-done-text"></p>
+          <button id="wz-open" type="button" class="btn primary">Buka di file manager</button>
+        </section>
+
+        <p id="wz-status" class="status" role="status" hidden></p>
+
+        <div class="actions">
+          <button id="wz-back" type="button" class="btn">Kembali</button>
+          <span class="spacer"></span>
+          <button id="wz-cancel" type="button" class="btn">Batal</button>
+          <button id="wz-next" type="submit" class="btn primary">Lanjut</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Yes/no question (confirm.ts). -->
+    <dialog id="confirm" class="dialog">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button type="submit" value="no" class="btn">Batal</button>
+          <button id="confirm-yes" type="submit" value="yes" class="btn primary"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

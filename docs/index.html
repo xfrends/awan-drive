@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Awan Drive: bucket S3 sebagai drive di Windows dan Ubuntu</title>
+<meta name="description" content="Awan Drive menampilkan bucket dari penyimpanan S3-compatible sebagai drive di file manager, berdampingan dengan disk lokal, di Windows dan Ubuntu. Open source, dibangun di atas rclone.">
+<link rel="canonical" href="https://xfrends.github.io/awan-drive/">
+<link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/">
+<link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/">
+<link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/">
+<meta property="og:title" content="Awan Drive">
+<meta property="og:description" content="Awan Drive menampilkan bucket dari penyimpanan S3-compatible sebagai drive di file manager, berdampingan dengan disk lokal, di Windows dan Ubuntu. Open source, dibangun di atas rclone.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a>
+    <nav>
+      <a href="#features">Fitur</a>
+      <a href="#setup">Penyiapan</a>
+      <a href="#how">Cara kerja</a>
+      <a href="#install">Pasang</a>
+      <span class="lang" role="group" aria-label="Pilih bahasa"><span aria-current="true">ID</span><a class="lang-link" href="en/" lang="en" hreflang="en">EN</a></span>
+      <a class="btn" href="https://github.com/xfrends/awan-drive">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero wrap">
+    <span class="eyebrow">Open source · Windows dan Ubuntu</span>
+    <h1>Bucket S3 Anda,<br>muncul sebagai drive.</h1>
+    <p class="lead">Awan Drive menampilkan bucket dari penyimpanan S3-compatible di file manager, berdampingan dengan disk lokal. Seperti Google Drive for desktop atau OneDrive, tetapi datanya ada di bucket Anda sendiri.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/xfrends/awan-drive">Lihat di GitHub</a>
+      <a class="btn ghost" href="#install">Cara pasang</a>
+    </div>
+    <ul class="facts">
+      <li>Amazon S3, R2, B2, Wasabi, Spaces, MinIO</li>
+      <li>Beberapa drive sekaligus</li>
+      <li>Secret key di penyimpanan kunci sistem</li>
+      <li>Berjalan di tray</li>
+    </ul>
+    <div class="shot"><img src="screenshots/daftar-drive.png" alt="Jendela Awan Drive: daftar bagian di kiri dan panel Drive saya dengan dua drive di kanan" width="1720" height="1320"></div>
+  </div>
+
+  <section id="features" class="soft">
+    <div class="wrap">
+      <h2>Fitur</h2>
+      <p class="sub">Drive yang dipasang berperilaku seperti folder biasa, jadi tidak ada aplikasi unggah terpisah yang perlu dibuka.</p>
+      <div class="grid">
+        <div><h3>Seperti folder biasa</h3><p>Copy/paste, drag-and-drop, dan buka file langsung dari aplikasi lain, dari dan ke disk lokal.</p></div>
+        <div><h3>Banyak penyedia, banyak drive</h3><p>Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO, dan layanan S3-compatible lain. Tiap drive memakai satu bucket, atau satu folder di dalamnya.</p></div>
+        <div><h3>Stream dengan cache</h3><p>Membuka file mengunduhnya ke cache lokal yang dibatasi (default 10 GB per drive). File yang disalin ke drive diunggah di latar belakang.</p></div>
+        <div><h3>Unggahan tidak hilang diam-diam</h3><p>Daftar drive menampilkan jumlah file yang masih diunggah, dan Awan Drive bertanya dulu sebelum melepas drive atau keluar. Unggahan yang terputus dilanjutkan saat drive dipasang lagi.</p></div>
+        <div><h3>Secret key tidak ditulis ke file</h3><p>Secret key disimpan di GNOME Keyring atau Windows Credential Manager, bukan di file pengaturan.</p></div>
+        <div><h3>Jalan di tray</h3><p>Menutup jendela tidak melepas drive. Awan Drive bisa dijalankan otomatis saat login dan langsung memasang drive Anda.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap">
+      <h2>Penyiapan dalam lima langkah</h2>
+      <p class="sub">Kredensial dites ke penyedia sebelum drive dibuat, jadi salah ketik ketahuan di awal.</p>
+      <ol class="steps">
+        <li><img src="screenshots/stepper-penyedia.png" alt="Dialog Tambah drive, langkah Penyedia dengan tujuh pilihan layanan" width="1720" height="1320" loading="lazy"><h3>Pilih penyedia</h3><p>Pilihan ini menentukan isian yang diminta berikutnya, misalnya endpoint untuk R2 atau region untuk Amazon S3.</p></li>
+        <li><img src="screenshots/stepper-kredensial.png" alt="Dialog Tambah drive, langkah Kredensial dengan endpoint, region, access key, dan secret key" width="1720" height="1320" loading="lazy"><h3>Isi kredensial, lalu tes</h3><p>Isi endpoint dan region bila diminta, lalu access key dan secret key. Tes koneksi mengeceknya langsung ke penyedia.</p></li>
+        <li><img src="screenshots/stepper-bucket.png" alt="Dialog Tambah drive, langkah Bucket dengan daftar bucket dan kolom folder" width="1720" height="1320" loading="lazy"><h3>Pilih bucket</h3><p>Pilih bucket dari daftar, atau ketik namanya bila key Anda tidak boleh melihat daftar. Bisa juga hanya memakai satu folder di dalamnya.</p></li>
+        <li><img src="screenshots/stepper-drive.png" alt="Dialog Tambah drive, langkah Drive dengan nama, lokasi, dan batas cache" width="1720" height="1320" loading="lazy"><h3>Beri nama drive</h3><p>Nama ini yang tampil di file manager. Atur juga batas cache dan apakah drive dipasang otomatis.</p></li>
+        <li><img src="screenshots/stepper-selesai.png" alt="Dialog Tambah drive, langkah Selesai dengan tombol Buka di file manager" width="1720" height="1320" loading="lazy"><h3>Selesai</h3><p>Drive langsung dipasang dan muncul di file manager, berdampingan dengan disk lokal.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="how" class="soft">
+    <div class="wrap">
+      <h2>Cara kerja</h2>
+      <p class="sub">Awan Drive adalah antarmuka dan pengelola proses di atas <a href="https://rclone.org">rclone</a> yang ikut dibundel.</p>
+      <ol class="pipe">
+        <li><b>Jendela</b>stepper dan daftar drive</li>
+        <li class="me"><b>Rust core</b>pengaturan, kunci, siklus mount</li>
+        <li><b>rclone mount</b>FUSE di Ubuntu, WinFsp di Windows</li>
+        <li><b>Bucket</b>lewat protokol S3</li>
+      </ol>
+      <ul class="points">
+        <li>Rclone yang me-mount bucket dan berbicara protokol S3.</li>
+        <li>Awan Drive mengurus penyiapan, penyimpanan kredensial, siklus hidup mount, tray, dan autostart.</li>
+        <li>Di Ubuntu drive muncul di <code>~/AwanDrive/&lt;nama drive&gt;</code> dan tampil di sidebar aplikasi Files. Di Windows drive memakai huruf pilihan Anda, misalnya <code>S:</code>, dan tampil di <i>This PC</i>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Pasang</h2>
+      <p class="sub">Installer dibuat oleh GitHub Actions untuk setiap tag versi. Selama belum ada rilis yang diterbitkan, bangun dari kode sumber.</p>
+      <div class="install">
+        <div><h3>Ubuntu</h3><p>Unduh berkas <code>.deb</code> dari <a href="https://github.com/xfrends/awan-drive/releases">halaman Releases</a>, lalu pasang. Paket <code>fuse3</code> ikut terpasang sebagai dependensi.</p>
+<pre>sudo apt install ./awan-drive_*.deb</pre></div>
+        <div><h3>Windows</h3><p>Jalankan installer <code>.exe</code> dari <a href="https://github.com/xfrends/awan-drive/releases">halaman Releases</a>. Bila <a href="https://winfsp.dev">WinFsp</a> belum ada, installer memasangnya dan Windows meminta izin administrator.</p></div>
+        <div><h3>Dari kode sumber</h3><p>Butuh Rust, Node.js, dan library sistem untuk Tauri (daftarnya ada di README). Perintah ini mengunduh rclone sekali lalu membuat installer untuk sistem Anda.</p>
+<pre>git clone https://github.com/xfrends/awan-drive.git
+cd awan-drive
+npm install
+npm run app:build</pre></div>
+      </div>
+      <p class="need">Unduhan ada di <a href="https://github.com/xfrends/awan-drive/releases">halaman Releases</a>. Panduan lengkap, daftar penyedia, dan troubleshooting ada di <a href="https://github.com/xfrends/awan-drive#readme">README</a>.</p>
+      <p class="need"><b>Status: versi awal.</b> Pendekatan mount dan core Rust sudah diuji di Ubuntu 24.04. Paket installer belum diuji dengan tangan, dan Windows belum diuji sama sekali.</p>
+    </div>
+  </section>
+
+  <section id="limits" class="soft">
+    <div class="wrap">
+      <h2>Batasan</h2>
+      <ul class="limits">
+        <li>Bukan sinkronisasi dua arah. Tanpa internet, hanya file yang sudah ada di cache yang bisa dibuka.</li>
+        <li>Tidak ada ikon status per file di file manager, dan tidak ada link berbagi.</li>
+        <li>S3 bukan filesystem: mengganti nama folder besar berarti menyalin lalu menghapus setiap objek, jadi lambat. Waktu modifikasi yang tampil adalah waktu unggah.</li>
+        <li>Perubahan yang dibuat pihak lain di bucket baru terlihat setelah daftar folder dimuat ulang, paling lama 1 menit.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Awan Drive oleh <a href="https://frendi.web.id">Frendi Triarista</a></span>
+    <span>Open source dengan <a href="https://github.com/xfrends/awan-drive/blob/main/LICENSE">lisensi Apache 2.0</a>. Fork wajib mempertahankan kredit di <a href="https://github.com/xfrends/awan-drive/blob/main/NOTICE">NOTICE</a>.</span>
+  </div>
+</footer>
+
+</body>
+</html>
