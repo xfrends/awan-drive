@@ -486,8 +486,10 @@ fn walk(dir: &Path, mut visit: impl FnMut(&Path, &fs::Metadata)) {
         let mut entries: Vec<_> = entries.flatten().collect();
         entries.sort_by_key(|entry| entry.file_name());
         for entry in entries {
-            // `DirEntry::metadata` does not follow symbolic links.
-            let Ok(meta) = entry.metadata() else { continue };
+            // Read from the file itself, not following links. `DirEntry::metadata` would be
+            // cheaper, but on Windows it returns the copy kept in the folder's index, which NTFS
+            // updates late: right after a write, two walks could then see different sizes/times.
+            let Ok(meta) = fs::symlink_metadata(entry.path()) else { continue };
             visit(&entry.path(), &meta);
             if meta.is_dir() {
                 stack.push(entry.path());
