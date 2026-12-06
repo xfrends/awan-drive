@@ -130,6 +130,7 @@ h1 {
 }
 
 .nav {
+  position: relative;
   display: grid;
   gap: 1px;
   padding: 9px 16px 10px 24px;
@@ -147,9 +148,41 @@ h1 {
   font-weight: 500;
 }
 
-.nav span {
-  color: var(--muted);
+/* The description of a section, shown beside it on hover or keyboard focus. */
+.nav[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 20;
+  top: 50%;
+  left: calc(100% + 10px);
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--bg);
   font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+
+.nav[data-tip]:hover::after,
+.nav[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(0, -50%);
+  transition-delay: 0.35s;
+}
+
+.nav[data-tip]:focus-visible::after {
+  transition-delay: 0s;
 }
 
 .nav:hover {
@@ -160,8 +193,7 @@ h1 {
   background: var(--accent-soft);
 }
 
-.nav[aria-current] strong,
-.nav[aria-current] span {
+.nav[aria-current] strong {
   color: var(--accent);
 }
 
@@ -175,13 +207,25 @@ main {
   gap: 14px;
 }
 
+/* A panel fills at most the window height; its list scrolls under a fixed head. */
 .panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
 }
 
+.panel > .drive-list,
+.panel > .list-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .panel-head {
+  flex: none;
   display: grid;
   justify-items: start;
   gap: 8px;
@@ -316,7 +360,9 @@ main {
 }
 
 .drive-body {
-  flex: 1 1 220px;
+  /* Small basis: the buttons stay on the right at the default window width and only drop
+     below the text when the window is really narrow. */
+  flex: 1 1 150px;
   min-width: 0;
   display: grid;
   gap: 3px;
@@ -371,6 +417,12 @@ main {
 
 .path {
   font-family: ui-monospace, 'Cascadia Mono', 'Ubuntu Mono', monospace;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.drive-note {
+  color: var(--muted);
   font-size: 12.5px;
   overflow-wrap: anywhere;
 }
@@ -530,6 +582,7 @@ main {
 
 input[type='text'],
 input[type='password'],
+input[type='number'],
 select {
   width: 100%;
   padding: 8px 10px;
@@ -600,6 +653,71 @@ code {
   accent-color: var(--accent);
 }
 
+.modes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.modes legend {
+  padding: 0;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.mode:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.mode:has(input:disabled) {
+  cursor: default;
+}
+
+.mode:has(input:disabled:not(:checked)) {
+  opacity: 0.55;
+}
+
+.mode input {
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.mode span {
+  display: grid;
+  gap: 2px;
+}
+
+.mode strong {
+  font-weight: 600;
+}
+
+.space {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--idle-bg);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.space.short {
+  background: var(--error-bg);
+  color: var(--error);
+}
+
 .pane.done {
   justify-items: start;
   align-content: center;
@@ -627,4 +745,83 @@ code {
 .status.error {
   background: var(--error-bg);
   color: var(--error);
+}
+
+/* SSH host dialog */
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.field-row .grow,
+.field-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-row .btn {
+  flex: none;
+}
+
+.field.port {
+  width: 96px;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.segmented legend {
+  margin-bottom: 5px;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.segmented label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.segmented label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.segmented input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.panel-head .note {
+  font-size: 12.5px;
+}
+
+.badge.source {
+  background: var(--idle-bg);
+  color: var(--muted);
+}
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+select.compact {
+  flex: none;
+  width: auto;
+  min-width: 140px;
 }

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "terminal",
+  "description": "The terminal window may close itself and copy and paste text.",
+  "windows": ["terminal"],
+  "permissions": ["core:window:allow-close", "core:window:allow-destroy", "clipboard-manager:allow-read-text", "clipboard-manager:allow-write-text"]
+}

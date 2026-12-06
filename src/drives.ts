@@ -1,6 +1,8 @@
 /** The drive list: one row per drive with its status and actions. */
 import { api, asAppError, type AppError, type DriveView } from './api.ts';
 import { ask } from './confirm.ts';
+import { formatBytes, spaceShortfall } from './format.ts';
+import { locale, t } from './i18n.ts';
 import { messageOf } from './messages.ts';
 
 const list = document.querySelector<HTMLUListElement>('#drive-list')!;
@@ -42,22 +44,56 @@ function button(label: string, className: string, action: () => void, disabled =
   return el;
 }
 
-function statusOf(drive: DriveView): { text: string; kind: string; detail?: string } {
+/** The bisync safety stops: the user decides, through "Sinkronkan", whether to go past them. */
+const SAFETY_STOPS = ['mirror_local_empty', 'mirror_bucket_empty', 'mirror_too_many_changes'];
+
+function clock(unixSeconds: number): string {
+  return new Date(unixSeconds * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
+}
+
+function statusOf(drive: DriveView): { text: string; kind: string; detail?: string; note?: string } {
   const status = drive.status;
-  if (busy.has(drive.id)) return { text: 'Memproses…', kind: 'working' };
+  if (busy.has(drive.id)) return { text: t('drive.working'), kind: 'working' };
   switch (status.state) {
+    case 'mirroring': {
+      const note = status.lastSynced ? t('drive.lastSynced', { time: clock(status.lastSynced) }) : undefined;
+      const problem = status.problem;
+      if (problem?.code === 'endpoint_unreachable') {
+        return { text: t('drive.offline'), kind: 'idle', note: t('drive.offlineNote') };
+      }
+      if (problem?.code === 'disk_space_low') {
+        const short = spaceShortfall(problem.detail);
+        const sizes = short ? t('drive.diskShortSizes', { needed: formatBytes(short.needed), free: formatBytes(short.free) }) : '';
+        return {
+          text: t('drive.diskShort'),
+          kind: 'error',
+          detail: t('drive.diskShortDetail', { message: messageOf(problem), sizes }),
+          note,
+        };
+      }
+      if (problem?.code === 'disk_full') {
+        return { text: t('drive.diskFull'), kind: 'error', detail: t('drive.diskFullDetail', { message: messageOf(problem) }), note };
+      }
+      if (problem && SAFETY_STOPS.includes(problem.code)) {
+        return { text: t('drive.syncHeld'), kind: 'working', detail: t('drive.syncHeldDetail', { message: messageOf(problem) }) };
+      }
+      if (problem) return { text: t('drive.syncFailed'), kind: 'error', detail: `${messageOf(problem)} (${problem.detail})`, note };
+      if (status.syncing) return { text: t('drive.syncing'), kind: 'working', note };
+      if (status.changesWaiting || !status.lastSynced) return { text: t('drive.syncWaiting'), kind: 'working', note };
+      return { text: t('drive.synced'), kind: 'ok', note };
+    }
     case 'starting':
-      return { text: 'Memasang…', kind: 'working' };
+      return { text: t('drive.mounting'), kind: 'working' };
     case 'mounted': {
       const uploads = status.uploadsInProgress + status.uploadsQueued;
       return uploads > 0
-        ? { text: `Mengunggah ${uploads} file`, kind: 'working' }
-        : { text: 'Terpasang', kind: 'ok' };
+        ? { text: t('drive.uploading', { count: uploads }), kind: 'working' }
+        : { text: t('drive.mounted'), kind: 'ok' };
     }
     case 'failed':
-      return { text: 'Gagal dipasang', kind: 'error', detail: status.detail };
+      return { text: t('drive.mountFailed'), kind: 'error', detail: status.detail };
     default:
-      return { text: 'Tidak terpasang', kind: 'idle' };
+      return { text: drive.mode === 'mirror' ? t('drive.syncStopped') : t('drive.notMounted'), kind: 'idle' };
   }
 }
 
@@ -68,7 +104,8 @@ function render(): void {
       const item = document.createElement('li');
       item.className = 'drive';
       const status = statusOf(drive);
-      const mounted = drive.status.state === 'mounted';
+      const mounted = drive.status.state === 'mounted' || drive.status.state === 'mirroring';
+      const mirror = drive.mode === 'mirror';
       const locked = busy.has(drive.id) || drive.status.state === 'starting';
 
       const icon = document.createElement('span');
@@ -89,7 +126,8 @@ function render(): void {
       const meta = document.createElement('div');
       meta.className = 'drive-meta';
       const source = document.createElement('span');
-      source.textContent = drive.prefix ? `${drive.bucket}/${drive.prefix}` : drive.bucket;
+      const modeLabel = mirror ? t('drive.modeMirror') : drive.mode === 'direct' ? t('drive.modeDirect') : '';
+      source.textContent = (drive.prefix ? `${drive.bucket}/${drive.prefix}` : drive.bucket) + modeLabel;
       const location = document.createElement('span');
       location.className = 'path';
       location.textContent = drive.mountPoint;
@@ -97,20 +135,40 @@ function render(): void {
 
       const actions = document.createElement('div');
       actions.className = 'drive-actions';
-      if (mounted) {
+      if (mirror && mounted) {
         actions.append(
-          button('Buka', 'btn outline', () => void open(drive), locked),
-          button('Lepas', 'btn', () => void unmount(drive), locked),
+          button(t('drive.open'), 'btn outline', () => void open(drive), locked),
+          button(t('drive.sync'), 'btn', () => void syncNow(drive), locked),
+          button(t('drive.stop'), 'btn', () => void unmount(drive), locked),
+        );
+      } else if (mirror) {
+        // The folder is usable while syncing is stopped; changes go out at the next start.
+        actions.append(
+          button(t('drive.open'), 'btn', () => void open(drive), locked),
+          button(t('drive.start'), 'btn outline', () => void mount(drive), locked),
+          button(t('drive.edit'), 'btn', () => onEdit(drive), locked),
+          button(t('drive.remove'), 'btn', () => void remove(drive), locked),
+        );
+      } else if (mounted) {
+        actions.append(
+          button(t('drive.open'), 'btn outline', () => void open(drive), locked),
+          button(t('drive.unmount'), 'btn', () => void unmount(drive), locked),
         );
       } else {
         actions.append(
-          button('Pasang', 'btn outline', () => void mount(drive), locked),
-          button('Ubah', 'btn', () => onEdit(drive), locked),
-          button('Hapus', 'btn', () => void remove(drive), locked),
+          button(t('drive.mount'), 'btn outline', () => void mount(drive), locked),
+          button(t('drive.edit'), 'btn', () => onEdit(drive), locked),
+          button(t('drive.remove'), 'btn', () => void remove(drive), locked),
         );
       }
 
       body.append(head, meta);
+      if (status.note) {
+        const note = document.createElement('p');
+        note.className = 'drive-note';
+        note.textContent = status.note;
+        body.append(note);
+      }
       if (status.detail) {
         const detail = document.createElement('p');
         detail.className = 'drive-error';
@@ -166,27 +224,46 @@ async function unmount(drive: DriveView): Promise<void> {
   if (!failure) return;
   const question =
     failure.code === 'uploads_pending'
-      ? {
-          title: 'Masih ada file yang diunggah',
-          text: `Ada ${failure.detail} file di "${drive.name}" yang belum selesai diunggah. Kalau dilepas sekarang, unggahannya dilanjutkan saat drive dipasang lagi.`,
-        }
+      ? { title: t('drive.uploadsTitle'), text: t('drive.uploadsText', { count: failure.detail, name: drive.name }) }
       : failure.code === 'drive_in_use'
-        ? {
-            title: 'Drive sedang dipakai',
-            text: `Ada program yang masih membuka file di "${drive.name}". Tutup file itu dulu, atau lepas paksa (perubahan yang belum disimpan di program itu bisa hilang).`,
-          }
+        ? { title: t('drive.inUseTitle'), text: t('drive.inUseText', { name: drive.name }) }
         : null;
   if (!question) return showError(failure);
-  if (!(await ask({ ...question, confirm: 'Lepas sekarang', danger: true }))) return;
+  if (!(await ask({ ...question, confirm: t('drive.unmountNow'), danger: true }))) return;
   const forced = await act(drive, () => api.unmountDrive(drive.id, true));
   if (forced) showError(forced);
 }
 
+/** Sync a mirror drive now. Going past a safety stop is the user's call, so ask first. */
+async function syncNow(drive: DriveView): Promise<void> {
+  const code = drive.status.state === 'mirroring' ? drive.status.problem?.code : undefined;
+  const question =
+    code === 'mirror_local_empty'
+      ? { title: t('drive.redownloadTitle'), text: t('drive.redownloadText', { name: drive.name }), confirm: t('drive.redownload') }
+      : code === 'mirror_bucket_empty'
+        ? {
+            title: t('drive.reuploadTitle'),
+            text: t('drive.reuploadText', { bucket: drive.bucket, name: drive.name }),
+            confirm: t('drive.reupload'),
+          }
+        : code === 'mirror_too_many_changes'
+          ? {
+              title: t('drive.bigChangeTitle'),
+              text: t('drive.bigChangeText', { name: drive.name }),
+              confirm: t('drive.continue'),
+              danger: true,
+            }
+          : null;
+  if (question && !(await ask(question))) return;
+  const failure = await act(drive, () => api.syncDrive(drive.id));
+  if (failure) showError(failure);
+}
+
 async function remove(drive: DriveView): Promise<void> {
   const sure = await ask({
-    title: `Hapus drive "${drive.name}"?`,
-    text: 'Pengaturan, secret key tersimpan, dan cache drive ini dihapus dari komputer. Isi bucket tidak disentuh.',
-    confirm: 'Hapus drive',
+    title: t('drive.removeTitle', { name: drive.name }),
+    text: drive.mode === 'mirror' ? t('drive.removeMirror', { path: drive.mountPoint }) : t('drive.removeStream'),
+    confirm: t('drive.removeConfirm'),
     danger: true,
   });
   if (!sure) return;

@@ -1,0 +1,395 @@
+/* Terminal window: a tab bar, then the active tab's panes. Questions and errors sit on top of a pane. */
+@import '@xterm/xterm/css/xterm.css';
+
+:root {
+  --bg: #11151b;
+  --bar: #0b0e13;
+  --panel: #1a2029;
+  --line: #2c3542;
+  --text: #e6ebf2;
+  --muted: #98a4b5;
+  --accent: #4c8dff;
+  --accent-text: #0b1220;
+  --error: #ff8a80;
+  font-family: system-ui, -apple-system, 'Segoe UI', Ubuntu, Cantarell, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Tab bar */
+.tabbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 6px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  flex: none;
+  width: 180px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: var(--panel);
+}
+
+.tab[aria-selected='true'] {
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.tab .kind {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.tab .kind.ssh {
+  background: var(--accent);
+}
+
+.tab .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab .count {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab .icon-btn {
+  width: 20px;
+  height: 20px;
+}
+
+.tab .icon-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Panes */
+.views {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.split {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split[data-dir='column'] {
+  flex-direction: column;
+}
+
+.divider {
+  flex: none;
+  background: var(--line);
+}
+
+.split[data-dir='row'] > .divider {
+  width: 4px;
+  cursor: col-resize;
+}
+
+.split[data-dir='column'] > .divider {
+  height: 4px;
+  cursor: row-resize;
+}
+
+.divider:hover,
+.divider.dragging {
+  background: var(--accent);
+}
+
+.pane {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  min-height: 40px;
+  border: 1px solid transparent;
+}
+
+/* Only marked when there is more than one pane to tell apart. */
+.view.multi .pane.active {
+  border-color: var(--accent);
+}
+
+.pane .term {
+  position: absolute;
+  inset: 4px 0 0 6px;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgb(10 14 20 / 0.72);
+}
+
+.overlay.window {
+  position: fixed;
+  z-index: 20;
+}
+
+.card {
+  width: min(460px, 100%);
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.4);
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.card.error h2 {
+  color: var(--error);
+}
+
+.card code {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-family: ui-monospace, 'Cascadia Mono', 'Ubuntu Mono', monospace;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.btn.primary.danger {
+  border-color: var(--error);
+  background: var(--error);
+}
+
+/* Menu: new tab, and right-click on a pane */
+.menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 220px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:hover:not(:disabled),
+.menu button:focus-visible {
+  background: var(--line);
+  outline: none;
+}
+
+.menu button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.menu .hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.menu .sub {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.menu hr {
+  margin: 5px 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.menu .heading {
+  padding: 6px 10px 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Shown for a moment when the text size changes. */
+.zoom-level {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel, #1a2029);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+  pointer-events: none;
+}

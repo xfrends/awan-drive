@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal SSH di Awan Drive</title>
+<meta name="description" content="Fitur tambahan Awan Drive: simpan server SSH dengan password atau private key, tersinkron dengan ~/.ssh/config, lalu buka terminal dalam tab dan panel split.">
+<link rel="canonical" href="https://xfrends.github.io/awan-drive/ssh.html">
+<link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/ssh.html">
+<link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/ssh.html">
+<link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/ssh.html">
+<meta property="og:title" content="Terminal SSH di Awan Drive">
+<meta property="og:description" content="Fitur tambahan Awan Drive: simpan server SSH dengan password atau private key, tersinkron dengan ~/.ssh/config, lalu buka terminal dalam tab dan panel split.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/terminal-split.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a>
+    <nav>
+      <a href="./#start">Cara pakai</a>
+      <a href="features.html">Fitur</a>
+      <a href="ssh.html" aria-current="page">Terminal SSH</a>
+      <a href="./#faq">FAQ</a>
+      <span class="lang" role="group" aria-label="Pilih bahasa"><span aria-current="true">ID</span><a class="lang-link" href="en/ssh.html" lang="en" hreflang="en">EN</a></span>
+      <a class="gh" href="https://github.com/xfrends/awan-drive" aria-label="Kode sumber di GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <a class="btn" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Unduh</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="sub-page">
+  <div class="sub-hero dark">
+    <div class="wrap">
+      <a class="back" href="./">← Kembali ke beranda</a>
+      <span class="eyebrow">Fitur tambahan · opsional</span>
+      <h1>Terminal SSH dan lokal,<br>di aplikasi yang sama.</h1>
+      <p class="lead">Selain drive, Awan Drive bisa menyimpan server dan membuka terminal ke sana. Ada di menu <b>SSH</b> yang terpisah; drive tetap bisa dipakai tanpa menyentuhnya.</p>
+    </div>
+  </div>
+  <div class="bands">
+    <div class="band tint-night-blue">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Daftar server, tersinkron dengan <code>~/.ssh/config</code></h3><p>Host yang sudah ada di <code>~/.ssh/config</code> langsung muncul, dan yang Anda tambah atau ubah di aplikasi ditulis balik ke sana. Bisa impor dan ekspor juga.</p></div>
+        <div class="feat-media"><img class="feat-shot" src="screenshots/ssh-host.png" alt="Panel SSH berisi tiga host dari ~/.ssh/config dengan tombol Hubungkan, Ubah, dan Hapus" width="1720" height="1200" loading="lazy"></div>
+      </article>
+    </div>
+    <div class="band tint-night-teal">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Password atau private key</h3><p>Pilih cara login per host. Password dan passphrase disimpan di penyimpanan kunci sistem; untuk private key (PEM) hanya lokasi filenya yang dicatat.</p></div>
+        <div class="feat-media"><img class="feat-shot" src="screenshots/ssh-dialog.png" alt="Dialog Tambah host dengan alias, alamat, username, cara login private key, dan lokasi file key" width="1720" height="1520" loading="lazy"></div>
+      </article>
+    </div>
+    <div class="band tint-night-violet">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Tab dan split seperti Terminator</h3><p>Semua sesi ada di satu jendela, masing-masing di tab. Bagi panel atas-bawah atau kiri-kanan, lalu pilih isinya: host yang sama, host lain, atau terminal lokal.</p></div>
+        <div class="feat-media"><img class="feat-shot" src="screenshots/terminal-split.png" alt="Jendela terminal dengan dua tab; tab pertama dibagi tiga panel dan menu pilihan isi panel baru terbuka" width="2000" height="1120" loading="lazy"></div>
+      </article>
+    </div>
+    <div class="band tint-night-amber">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Kerja cepat dengan keyboard</h3><p>Shortcut mengikuti Terminator, jadi terasa familier bila Anda sudah terbiasa.</p></div>
+        <div class="feat-media"><ul class="ill kb" aria-hidden="true"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd></span><span>Tab terminal lokal baru</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span><span>Bagi atas-bawah</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></span><span>Bagi kiri-kanan</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>W</kbd></span><span>Tutup panel</span></li><li><span class="kbd"><kbd>Alt + panah</kbd></span><span>Pindah antarpanel</span></li><li><span class="kbd"><kbd>Ctrl+PgUp / PgDn</kbd></span><span>Pindah antartab</span></li><li><span class="kbd"><kbd>Ctrl+Shift+C / V</kbd></span><span>Salin / tempel</span></li><li><span class="kbd"><kbd>Ctrl + / − / 0</kbd></span><span>Perbesar, perkecil, normalkan teks</span></li></ul></div>
+      </article>
+    </div>
+    <div class="band tint-night-rose">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Kunci server dicek</h3><p>Saat pertama terhubung, sidik jari kunci server ditampilkan untuk Anda bandingkan dan setujui. Bila kemudian kuncinya berubah, koneksi ditolak sampai Anda memutuskan.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Kunci yang disetujui disimpan per host dan port</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Password, passphrase, dan isi key tidak pernah ditulis ke file aplikasi</span></li></ul></div>
+        <div class="feat-media"><div class="ill fp" aria-hidden="true"><div class="fp-term"><span>deploy@web-01</span></div><div class="fp-card"><span class="fp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h4>Percayai server ini?</h4><p>203.0.113.10 belum pernah dihubungi dari komputer ini.</p><code>SHA256:Wq3nY0b+7cT2kE5vR9aL1xM8dF4hJ6sP0uZ2iO7gN3e</code><div class="fp-actions"><span class="fp-b">Tutup panel</span><span class="fp-b on">Percayai dan hubungkan</span></div></div></div></div>
+      </article>
+    </div>
+  </div>
+
+  <section class="cta-band">
+    <div class="wrap">
+      <h2>Coba Awan Drive</h2>
+      <p>Drive untuk bucket Anda, plus terminal SSH bila perlu.</p>
+      <a class="btn btn-dl invert" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Awan Drive oleh <a href="https://frendi.web.id">Frendi Triarista</a></span>
+    <span>Open source dengan <a href="https://github.com/xfrends/awan-drive/blob/main/LICENSE">lisensi Apache 2.0</a>. Fork wajib mempertahankan kredit di <a href="https://github.com/xfrends/awan-drive/blob/main/NOTICE">NOTICE</a>.</span>
+  </div>
+</footer>
+
+</body>
+</html>

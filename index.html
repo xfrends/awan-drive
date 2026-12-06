@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
+    <!-- Text comes from src/i18n.ts through the data-i18n* attributes (filled in by main.ts). -->
     <header class="top">
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
         <rect width="32" height="32" rx="8" fill="var(--accent)"></rect>
@@ -18,17 +19,18 @@
 
     <!-- Sections on the left, the chosen one on the right (main.ts switches them). -->
     <div class="layout">
-      <nav class="side" aria-label="Bagian">
-        <button type="button" class="nav" data-view="drives" aria-current="page">
-          <strong>Drive saya</strong>
-          <span>Bucket yang terhubung</span>
+      <nav class="side" data-i18n-label="nav.label">
+        <button type="button" class="nav" data-view="drives" data-i18n-tip="nav.drives.tip" aria-current="page">
+          <strong data-i18n="nav.drives"></strong>
         </button>
-        <button type="button" class="nav" data-view="settings">
-          <strong>Pengaturan</strong>
-          <span>Jalan saat login dan keluar</span>
+        <button type="button" class="nav" data-view="ssh" data-i18n-tip="nav.ssh.tip">
+          <strong data-i18n="nav.ssh"></strong>
+        </button>
+        <button type="button" class="nav" data-view="settings" data-i18n-tip="nav.settings.tip">
+          <strong data-i18n="nav.settings"></strong>
         </button>
         <span class="spacer"></span>
-        <a id="credit" class="credit" href="https://frendi.web.id" title="Buka frendi.web.id">
+        <a id="credit" class="credit" href="https://frendi.web.id" data-i18n-title="credit.title">
           <span>by</span>
           <img src="/src/assets/frendi-logo.png" alt="" width="18" height="18" />
           <span>frendi.web.id</span>
@@ -40,115 +42,163 @@
 
         <section class="panel" data-panel="drives" aria-labelledby="drives-title">
           <div class="panel-head">
-            <h2 id="drives-title">Drive saya</h2>
-            <p>
-              Hubungkan bucket dari penyimpanan S3-compatible, lalu bucket itu muncul sebagai drive di file manager,
-              berdampingan dengan disk lokal.
-            </p>
-            <button id="add-drive" type="button" class="btn outline">Tambah drive</button>
+            <h2 id="drives-title" data-i18n="drives.title"></h2>
+            <p data-i18n="drives.lead"></p>
+            <button id="add-drive" type="button" class="btn outline" data-i18n="drives.add"></button>
           </div>
-          <p id="empty" class="empty" hidden>Belum ada drive. Tambahkan bucket pertama Anda untuk memulai.</p>
-          <ul id="drive-list" class="drive-list" aria-label="Daftar drive"></ul>
+          <p id="empty" class="empty" data-i18n="drives.empty" hidden></p>
+          <ul id="drive-list" class="drive-list" data-i18n-label="drives.list"></ul>
+        </section>
+
+        <section class="panel" data-panel="ssh" aria-labelledby="ssh-title" hidden>
+          <div class="panel-head">
+            <h2 id="ssh-title" data-i18n="ssh.title"></h2>
+            <p data-i18n="ssh.lead"></p>
+            <p class="note" data-i18n-html="ssh.note"></p>
+            <div class="head-actions">
+              <button id="open-local" type="button" class="btn" data-i18n="ssh.local"></button>
+              <button id="import-hosts" type="button" class="btn" data-i18n="ssh.import"></button>
+              <button id="export-hosts" type="button" class="btn" data-i18n="ssh.export"></button>
+              <button id="add-host" type="button" class="btn outline" data-i18n="ssh.add"></button>
+            </div>
+          </div>
+          <p id="hosts-empty" class="empty" data-i18n="ssh.empty" hidden></p>
+          <ul id="host-list" class="drive-list" data-i18n-label="ssh.list"></ul>
         </section>
 
         <section class="panel" data-panel="settings" aria-labelledby="settings-title" hidden>
           <div class="panel-head">
-            <h2 id="settings-title">Pengaturan</h2>
-            <p>Atur cara Awan Drive berjalan di komputer ini.</p>
+            <h2 id="settings-title" data-i18n="settings.title"></h2>
+            <p data-i18n="settings.lead"></p>
           </div>
-          <div class="row">
-            <label class="check">
-              <input id="autostart" type="checkbox" />
-              <span>Jalankan Awan Drive saat login</span>
-            </label>
-          </div>
-          <div class="row">
-            <div class="row-text">
-              <strong>Keluar dari Awan Drive</strong>
-              <span>Melepas semua drive lalu menutup aplikasi.</span>
+          <div class="list-body">
+            <div class="row">
+              <div class="row-text">
+                <strong data-i18n="settings.language"></strong>
+                <span data-i18n="settings.languageHint"></span>
+              </div>
+              <select id="language" class="compact" data-i18n-label="settings.language"></select>
             </div>
-            <button id="quit" type="button" class="btn">Keluar</button>
+            <div class="row">
+              <label class="check">
+                <input id="autostart" type="checkbox" />
+                <span data-i18n="settings.autostart"></span>
+              </label>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <strong data-i18n="settings.quitTitle"></strong>
+                <span data-i18n="settings.quitText"></span>
+              </div>
+              <button id="quit" type="button" class="btn" data-i18n="settings.quit"></button>
+            </div>
           </div>
         </section>
       </main>
     </div>
 
-    <!-- Setup dialog: Penyedia -> Kredensial -> Bucket -> Drive -> Selesai (stepper.ts). -->
+    <!-- Setup dialog: Provider -> Credentials -> Bucket -> Drive -> Done (stepper.ts). -->
     <dialog id="wizard" class="dialog wizard">
       <form method="dialog" novalidate>
-        <h2 id="wz-title">Tambah drive</h2>
-        <ol id="wz-steps" class="steps" aria-label="Langkah">
-          <li data-step="1"><span class="num">1</span><span>Penyedia</span></li>
-          <li data-step="2"><span class="num">2</span><span>Kredensial</span></li>
-          <li data-step="3"><span class="num">3</span><span>Bucket</span></li>
-          <li data-step="4"><span class="num">4</span><span>Drive</span></li>
-          <li data-step="5"><span class="num">5</span><span>Selesai</span></li>
+        <h2 id="wz-title"></h2>
+        <ol id="wz-steps" class="steps" data-i18n-label="wz.steps">
+          <li data-step="1"><span class="num">1</span><span data-i18n="wz.step1"></span></li>
+          <li data-step="2"><span class="num">2</span><span data-i18n="wz.step2"></span></li>
+          <li data-step="3"><span class="num">3</span><span data-i18n="wz.step3"></span></li>
+          <li data-step="4"><span class="num">4</span><span data-i18n="wz.step4"></span></li>
+          <li data-step="5"><span class="num">5</span><span data-i18n="wz.step5"></span></li>
         </ol>
 
-        <section class="pane" data-pane="1" aria-label="Pilih penyedia">
-          <p class="lead">Di mana bucket Anda disimpan?</p>
+        <section class="pane" data-pane="1" data-i18n-label="wz.pickProvider">
+          <p class="lead" data-i18n="wz.whereStored"></p>
           <div id="wz-providers" class="providers"></div>
         </section>
 
-        <section class="pane" data-pane="2" aria-label="Kredensial" hidden>
-          <p class="lead">Kredensial <strong id="wz-provider-name"></strong></p>
+        <section class="pane" data-pane="2" data-i18n-label="wz.credentials" hidden>
+          <p class="lead"><span data-i18n="wz.credentialsFor"></span> <strong id="wz-provider-name"></strong></p>
           <label id="wz-endpoint-field" class="field">
-            <span>Endpoint</span>
+            <span data-i18n="wz.endpoint"></span>
             <input id="wz-endpoint" type="text" inputmode="url" autocomplete="off" spellcheck="false" />
             <small id="wz-endpoint-hint"></small>
           </label>
           <label id="wz-region-field" class="field">
-            <span>Region</span>
+            <span data-i18n="wz.region"></span>
             <input id="wz-region" type="text" autocomplete="off" spellcheck="false" />
           </label>
           <label class="field">
-            <span>Access key ID</span>
+            <span data-i18n="wz.accessKey"></span>
             <input id="wz-access" type="text" autocomplete="off" spellcheck="false" />
           </label>
           <label class="field">
-            <span>Secret access key</span>
+            <span data-i18n="wz.secretKey"></span>
             <input id="wz-secret" type="password" autocomplete="off" spellcheck="false" />
-            <small>Disimpan di penyimpanan kunci sistem, bukan di file biasa.</small>
+            <small data-i18n="wz.secretHint"></small>
           </label>
           <details class="advanced">
-            <summary>Lanjutan</summary>
+            <summary data-i18n="wz.advanced"></summary>
             <label class="check">
               <input id="wz-pathstyle" type="checkbox" />
-              <span>Pakai alamat gaya path (<code>endpoint/bucket</code>), untuk server yang tidak mendukung subdomain bucket</span>
+              <span data-i18n-html="wz.pathStyle"></span>
             </label>
           </details>
         </section>
 
-        <section class="pane" data-pane="3" aria-label="Pilih bucket" hidden>
+        <section class="pane" data-pane="3" data-i18n-label="wz.pickBucket" hidden>
           <p id="wz-bucket-lead" class="lead"></p>
-          <div id="wz-buckets" class="buckets" role="radiogroup" aria-label="Bucket"></div>
+          <div id="wz-buckets" class="buckets" role="radiogroup" data-i18n-label="wz.buckets"></div>
           <label id="wz-bucket-manual-field" class="field">
-            <span>Nama bucket</span>
+            <span data-i18n="wz.bucketName"></span>
             <input id="wz-bucket-manual" type="text" autocomplete="off" spellcheck="false" />
           </label>
           <label class="field">
-            <span>Folder di dalam bucket (opsional)</span>
-            <input id="wz-prefix" type="text" autocomplete="off" spellcheck="false" placeholder="mis. tim/dokumen" />
-            <small>Kosongkan untuk memakai seluruh isi bucket.</small>
+            <span data-i18n="wz.prefix"></span>
+            <input id="wz-prefix" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="wz.prefixPlaceholder" />
+            <small data-i18n="wz.prefixHint"></small>
           </label>
         </section>
 
-        <section class="pane" data-pane="4" aria-label="Pengaturan drive" hidden>
+        <section class="pane" data-pane="4" data-i18n-label="wz.driveSettings" hidden>
+          <fieldset class="field modes">
+            <legend data-i18n="wz.modes"></legend>
+            <label class="mode">
+              <input type="radio" name="wz-mode" value="direct" />
+              <span>
+                <strong data-i18n="wz.direct"></strong>
+                <small data-i18n="wz.directText"></small>
+              </span>
+            </label>
+            <label class="mode">
+              <input type="radio" name="wz-mode" value="stream" checked />
+              <span>
+                <strong data-i18n="wz.stream"></strong>
+                <small data-i18n="wz.streamText"></small>
+              </span>
+            </label>
+            <label class="mode">
+              <input type="radio" name="wz-mode" value="mirror" />
+              <span>
+                <strong data-i18n="wz.mirror"></strong>
+                <small data-i18n="wz.mirrorText"></small>
+              </span>
+            </label>
+            <small id="wz-mode-note" hidden></small>
+            <p id="wz-space" class="space" role="status" hidden></p>
+          </fieldset>
           <label class="field">
-            <span>Nama drive</span>
+            <span data-i18n="wz.name"></span>
             <input id="wz-name" type="text" maxlength="40" autocomplete="off" />
-            <small>Nama ini yang tampil di file manager.</small>
+            <small data-i18n="wz.nameHint"></small>
           </label>
           <label id="wz-letter-field" class="field">
-            <span>Huruf drive</span>
+            <span data-i18n="wz.letter"></span>
             <select id="wz-letter"></select>
           </label>
           <div id="wz-location-field" class="field">
-            <span>Lokasi</span>
+            <span data-i18n="wz.location"></span>
             <output id="wz-location" class="path"></output>
           </div>
-          <label class="field">
-            <span>Batas cache di komputer ini</span>
+          <label id="wz-cache-field" class="field">
+            <span data-i18n="wz.cache"></span>
             <select id="wz-cache">
               <option value="5">5 GB</option>
               <option value="10" selected>10 GB</option>
@@ -156,27 +206,81 @@
               <option value="50">50 GB</option>
               <option value="100">100 GB</option>
             </select>
-            <small>File yang dibuka atau baru disalin disimpan sementara di sini supaya cepat.</small>
+            <small data-i18n="wz.cacheHint"></small>
           </label>
           <label class="check">
             <input id="wz-automount" type="checkbox" checked />
-            <span>Pasang drive ini otomatis saat Awan Drive dijalankan</span>
+            <span id="wz-automount-label"></span>
           </label>
         </section>
 
-        <section class="pane done" data-pane="5" aria-label="Selesai" hidden>
+        <section class="pane done" data-pane="5" data-i18n-label="wz.step5" hidden>
           <h3 id="wz-done-title"></h3>
           <p id="wz-done-text"></p>
-          <button id="wz-open" type="button" class="btn primary">Buka di file manager</button>
+          <button id="wz-open" type="button" class="btn primary" data-i18n="wz.openFiles"></button>
         </section>
 
         <p id="wz-status" class="status" role="status" hidden></p>
 
         <div class="actions">
-          <button id="wz-back" type="button" class="btn">Kembali</button>
+          <button id="wz-back" type="button" class="btn" data-i18n="common.back"></button>
           <span class="spacer"></span>
-          <button id="wz-cancel" type="button" class="btn">Batal</button>
-          <button id="wz-next" type="submit" class="btn primary">Lanjut</button>
+          <button id="wz-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="wz-next" type="submit" class="btn primary"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Add or change an SSH host (hosts.ts). -->
+    <dialog id="host-dialog" class="dialog">
+      <form method="dialog" novalidate>
+        <h2 id="hd-title"></h2>
+        <label class="field">
+          <span id="hd-name-label"></span>
+          <input id="hd-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" />
+          <small id="hd-name-hint" data-i18n-html="hd.aliasHint"></small>
+        </label>
+        <div class="field-row">
+          <label class="field grow">
+            <span data-i18n="hd.host"></span>
+            <input id="hd-host" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="hd.hostPlaceholder" />
+          </label>
+          <label class="field port">
+            <span data-i18n="hd.port"></span>
+            <input id="hd-port" type="number" min="1" max="65535" value="22" />
+          </label>
+        </div>
+        <label class="field">
+          <span data-i18n="hd.user"></span>
+          <input id="hd-user" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="hd.userPlaceholder" />
+        </label>
+        <fieldset class="field segmented">
+          <legend data-i18n="hd.method"></legend>
+          <label><input type="radio" name="hd-method" value="password" checked /><span data-i18n="hd.password"></span></label>
+          <label><input type="radio" name="hd-method" value="key" /><span data-i18n="hd.key"></span></label>
+        </fieldset>
+        <div id="hd-key-field" class="field" hidden>
+          <span data-i18n="hd.keyFile"></span>
+          <div class="field-row">
+            <input id="hd-key" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="hd.keyPlaceholder" />
+            <button id="hd-key-pick" type="button" class="btn" data-i18n="hd.pickFile"></button>
+          </div>
+          <small data-i18n="hd.keyHint"></small>
+        </div>
+        <label class="field">
+          <span id="hd-secret-label"></span>
+          <input id="hd-secret" type="password" autocomplete="off" spellcheck="false" />
+          <small id="hd-secret-hint"></small>
+        </label>
+        <label class="check">
+          <input id="hd-sshconfig" type="checkbox" checked />
+          <span data-i18n-html="hd.sshConfig"></span>
+        </label>
+        <p id="hd-status" class="status error" role="status" hidden></p>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button id="hd-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="hd-save" type="submit" class="btn primary" data-i18n="common.save"></button>
         </div>
       </form>
     </dialog>
@@ -188,7 +292,7 @@
         <p id="confirm-text"></p>
         <div class="actions">
           <span class="spacer"></span>
-          <button type="submit" value="no" class="btn">Batal</button>
+          <button type="submit" value="no" class="btn" data-i18n="common.cancel"></button>
           <button id="confirm-yes" type="submit" value="yes" class="btn primary"></button>
         </div>
       </form>

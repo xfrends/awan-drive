@@ -1,6 +1,6 @@
 [package]
 name = "awan-core"
-description = "Awan Drive core: drive config, credentials, and rclone mount management (no GUI)"
+description = "Awan Drive core: drive config, credentials, rclone mount management, and SSH sessions (no GUI)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,3 +10,14 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 getrandom = "0.2"
 keyring = { version = "3", default-features = false, features = ["sync-secret-service", "crypto-rust", "windows-native"] }
+russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "cipher-aes-cbc", "kex-dh", "kex-ecdh", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+tokio = { version = "1", features = ["sync", "rt-multi-thread", "net", "time", "macros", "io-util"] }
+portable-pty = "0.9.0"
+anyhow = "1.0.105"
+
+# Free disk space, checked before a mirror drive downloads its bucket.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60", features = ["Win32_Storage_FileSystem"] }
