@@ -755,9 +755,14 @@ Host *
 
     #[test]
     fn identity_tokens() {
-        let home = home_dir().unwrap().to_string_lossy().into_owned();
-        assert_eq!(expand_identity("~/.ssh/id_%h", "web", "root", 22), format!("{home}/.ssh/id_web"));
-        assert_eq!(expand_identity("keys/%r@%h-%p", "web", "root", 2200), format!("{home}/.ssh/keys/root@web-2200"));
+        // Compared as paths: on Windows the home folder uses "\" and the rest keeps "/".
+        let home_path = home_dir().unwrap();
+        let home = home_path.to_string_lossy().into_owned();
+        assert_eq!(Path::new(&expand_identity("~/.ssh/id_%h", "web", "root", 22)), home_path.join(".ssh").join("id_web"));
+        assert_eq!(
+            Path::new(&expand_identity("keys/%r@%h-%p", "web", "root", 2200)),
+            home_path.join(".ssh").join("keys").join("root@web-2200")
+        );
         assert_eq!(contract_tilde(&format!("{home}/.ssh/id")), "~/.ssh/id");
     }
 }
