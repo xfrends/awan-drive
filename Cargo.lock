@@ -310,7 +310,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "awan-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "getrandom 0.2.17",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "awan-drive"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "awan-core",
  "serde",
