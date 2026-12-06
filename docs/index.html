@@ -35,19 +35,41 @@
 </header>
 
 <main id="top">
-  <div class="hero wrap">
-    <span class="eyebrow">Gratis · Open source · Windows dan Ubuntu</span>
-    <h1>Bucket S3 Anda,<br>muncul sebagai drive.</h1>
-    <p class="lead">Simpan file di penyimpanan cloud milik Anda sendiri (Amazon S3, Cloudflare R2, Wasabi, dan lainnya), lalu buka langsung dari file manager seperti folder biasa. Seperti Google Drive for desktop atau OneDrive, tetapi datanya ada di bucket Anda.</p>
-    <div class="cta">
-      <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
-        <span><b>Unduh Awan Drive</b><small data-dl-label data-any="untuk Windows dan Ubuntu" data-win="untuk Windows (.exe)" data-linux="untuk Ubuntu (.deb)">untuk Windows dan Ubuntu</small></span>
-      </a>
-      <a class="btn ghost lg" href="#start">Lihat cara pakai</a>
+  <div class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <span class="pill"><span class="dot"></span>Gratis · Open source · Windows dan Ubuntu</span>
+        <h1>Bucket S3 Anda,<br><span class="grad">muncul sebagai drive.</span></h1>
+        <p class="lead">Simpan file di penyimpanan cloud milik Anda sendiri, lalu buka langsung dari file manager seperti folder biasa. Seperti Google Drive for desktop, tetapi datanya ada di bucket Anda.</p>
+        <div class="cta">
+          <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+            <span><b>Unduh Awan Drive</b><small data-dl-label data-any="untuk Windows dan Ubuntu" data-win="untuk Windows (.exe)" data-linux="untuk Ubuntu (.deb)">untuk Windows dan Ubuntu</small></span>
+          </a>
+          <a class="btn ghost lg" href="#start">Lihat cara pakai</a>
+        </div>
+        <ul class="hero-trust"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Tanpa akun</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Secret key di keyring sistem</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Bisa offline (mode mirror)</li></ul>
+      </div>
+      <div class="hero-media">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
+            <button class="motion-toggle" type="button" aria-pressed="false" data-pause="Jeda animasi" data-play="Putar animasi" aria-label="Jeda animasi"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
+          </div>
+          <video class="demo" autoplay muted loop playsinline preload="auto" poster="media/demo-poster.jpg" width="1440" height="1140" aria-label="Rekaman Awan Drive: menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul terpasang di daftar">
+            <source src="media/demo.webm" type="video/webm">
+            <source src="media/demo.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="float f1" aria-hidden="true"><span class="s ok"></span><b>Foto Keluarga</b>Terpasang</div>
+        <div class="float f2" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8m0-4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg><b>Proyek Tim</b>Tersinkron</div>
+        <div class="float f3" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg>Mengunggah 2 file…</div>
+      </div>
     </div>
-    <p class="cta-note">Tanpa daftar akun. File Anda langsung ke penyedia penyimpanan, tidak lewat server kami.</p>
-    <div class="shot"><img src="screenshots/daftar-drive.png" alt="Jendela Awan Drive: menu di kiri dan panel Drive saya berisi tiga drive di kanan" width="1720" height="1200"></div>
+    <div class="wrap works">
+      <span>Bekerja dengan</span>
+      <ul><li>Amazon S3</li><li>Cloudflare R2</li><li>Backblaze B2</li><li>Wasabi</li><li>DigitalOcean Spaces</li><li>MinIO</li></ul>
+    </div>
   </div>
 
   <section id="start" class="soft">
@@ -213,6 +235,20 @@ npm run app:build</pre>
   document.querySelectorAll('[data-dl-label]').forEach(function (el) { el.textContent = el.getAttribute('data-' + os); });
   var card = document.querySelector('.dl-card[data-os="' + os + '"]');
   if (card) { card.classList.add('mine'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
+})();
+// The demo video: paused for people who ask for less motion, and a button to pause or play it.
+(function () {
+  var video = document.querySelector('video.demo');
+  var toggle = document.querySelector('.motion-toggle');
+  if (!video || !toggle) return;
+  function show(playing) {
+    toggle.setAttribute('aria-pressed', String(!playing));
+    toggle.setAttribute('aria-label', toggle.getAttribute(playing ? 'data-pause' : 'data-play'));
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); show(false); }
+  toggle.addEventListener('click', function () {
+    if (video.paused) { video.play(); show(true); } else { video.pause(); show(false); }
+  });
 })();
 </script>
 </body>

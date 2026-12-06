@@ -35,19 +35,41 @@
 </header>
 
 <main id="top">
-  <div class="hero wrap">
-    <span class="eyebrow">Free · Open source · Windows and Ubuntu</span>
-    <h1>Your S3 bucket,<br>showing up as a drive.</h1>
-    <p class="lead">Keep files in cloud storage you own (Amazon S3, Cloudflare R2, Wasabi, and more), then open them straight from your file manager like any folder. Like Google Drive for desktop or OneDrive, but the data lives in your own bucket.</p>
-    <div class="cta">
-      <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
-        <span><b>Download Awan Drive</b><small data-dl-label data-any="for Windows and Ubuntu" data-win="for Windows (.exe)" data-linux="for Ubuntu (.deb)">for Windows and Ubuntu</small></span>
-      </a>
-      <a class="btn ghost lg" href="#start">See how it works</a>
+  <div class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <span class="pill"><span class="dot"></span>Free · Open source · Windows and Ubuntu</span>
+        <h1>Your S3 bucket,<br><span class="grad">showing up as a drive.</span></h1>
+        <p class="lead">Keep files in cloud storage you own, then open them straight from your file manager like any folder. Like Google Drive for desktop, but the data lives in your own bucket.</p>
+        <div class="cta">
+          <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+            <span><b>Download Awan Drive</b><small data-dl-label data-any="for Windows and Ubuntu" data-win="for Windows (.exe)" data-linux="for Ubuntu (.deb)">for Windows and Ubuntu</small></span>
+          </a>
+          <a class="btn ghost lg" href="#start">How it works</a>
+        </div>
+        <ul class="hero-trust"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No account</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Secret key in the system keyring</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Works offline (mirror mode)</li></ul>
+      </div>
+      <div class="hero-media">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
+            <button class="motion-toggle" type="button" aria-pressed="false" data-pause="Pause animation" data-play="Play animation" aria-label="Pause animation"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
+          </div>
+          <video class="demo" autoplay muted loop playsinline preload="auto" poster="../media/demo-poster-en.jpg" width="1440" height="1140" aria-label="A recording of Awan Drive: adding a Cloudflare R2 drive in five steps, then the drive shows up mounted in the list">
+            <source src="../media/demo-en.webm" type="video/webm">
+            <source src="../media/demo-en.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="float f1" aria-hidden="true"><span class="s ok"></span><b>Family Photos</b>Mounted</div>
+        <div class="float f2" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8m0-4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg><b>Team Projects</b>Synced</div>
+        <div class="float f3" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg>Uploading 2 files…</div>
+      </div>
     </div>
-    <p class="cta-note">No account needed. Your files go straight to your storage provider, never through our servers.</p>
-    <div class="shot"><img src="../screenshots/daftar-drive-en.png" alt="The Awan Drive window: the menu on the left and the My drives panel with three drives on the right" width="1720" height="1200"></div>
+    <div class="wrap works">
+      <span>Works with</span>
+      <ul><li>Amazon S3</li><li>Cloudflare R2</li><li>Backblaze B2</li><li>Wasabi</li><li>DigitalOcean Spaces</li><li>MinIO</li></ul>
+    </div>
   </div>
 
   <section id="start" class="soft">
@@ -213,6 +235,20 @@ npm run app:build</pre>
   document.querySelectorAll('[data-dl-label]').forEach(function (el) { el.textContent = el.getAttribute('data-' + os); });
   var card = document.querySelector('.dl-card[data-os="' + os + '"]');
   if (card) { card.classList.add('mine'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
+})();
+// The demo video: paused for people who ask for less motion, and a button to pause or play it.
+(function () {
+  var video = document.querySelector('video.demo');
+  var toggle = document.querySelector('.motion-toggle');
+  if (!video || !toggle) return;
+  function show(playing) {
+    toggle.setAttribute('aria-pressed', String(!playing));
+    toggle.setAttribute('aria-label', toggle.getAttribute(playing ? 'data-pause' : 'data-play'));
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { video.removeAttribute('autoplay'); video.pause(); show(false); }
+  toggle.addEventListener('click', function () {
+    if (video.paused) { video.play(); show(true); } else { video.pause(); show(false); }
+  });
 })();
 </script>
 </body>
