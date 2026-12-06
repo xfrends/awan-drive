@@ -375,3 +375,21 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Shown for a moment when the text size changes. */
+.zoom-level {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel, #1a2029);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+  pointer-events: none;
+}

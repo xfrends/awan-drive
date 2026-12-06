@@ -7,7 +7,8 @@
  *
  * Shortcuts follow Terminator: Ctrl+Shift+O / E split the active pane top-bottom / left-right,
  * Ctrl+Shift+W closes it, Ctrl+Shift+T opens a local tab, Ctrl+Shift+C / V copy and paste,
- * Alt+arrows move between panes, Ctrl+PageUp / PageDown move between tabs.
+ * Alt+arrows move between panes, Ctrl+PageUp / PageDown move between tabs, Ctrl + "+" / "-" / 0
+ * (or Ctrl + mouse wheel) zoom the text of every pane.
  */
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -49,6 +50,67 @@ const menuEl = document.querySelector<HTMLElement>('#menu')!;
 let hosts: SshHost[] = [];
 const tabs: Tab[] = [];
 let current: Tab | null = null;
+
+// ---------- Text size ----------
+// One size for every pane in the window (like Terminator's zoom), remembered across sessions.
+
+const FONT_KEY = 'awan-drive.terminalFontSize';
+const FONT_DEFAULT = 14;
+const FONT_MIN = 8;
+const FONT_MAX = 36;
+let fontSize = savedFontSize();
+
+function savedFontSize(): number {
+  try {
+    const size = Number(localStorage.getItem(FONT_KEY));
+    return Number.isInteger(size) && size >= FONT_MIN && size <= FONT_MAX ? size : FONT_DEFAULT;
+  } catch {
+    return FONT_DEFAULT; // storage can be unavailable; the default still works
+  }
+}
+
+/** Zoom in (+1), out (-1), or back to the default (0). */
+function zoom(step: 1 | -1 | 0): void {
+  const next = step === 0 ? FONT_DEFAULT : Math.min(FONT_MAX, Math.max(FONT_MIN, fontSize + step));
+  if (next !== fontSize) {
+    fontSize = next;
+    try {
+      localStorage.setItem(FONT_KEY, String(fontSize));
+    } catch {
+      // not remembered, but applied
+    }
+    for (const tab of tabs) {
+      for (const pane of leaves(tab.root)) {
+        pane.term.options.fontSize = fontSize;
+        pane.refit();
+      }
+    }
+  }
+  showZoomLevel();
+}
+
+const zoomEl = document.createElement('div');
+zoomEl.className = 'zoom-level';
+zoomEl.setAttribute('role', 'status');
+zoomEl.hidden = true;
+document.body.append(zoomEl);
+let zoomTimer = 0;
+
+function showZoomLevel(): void {
+  zoomEl.textContent = t('term.zoomLevel', { percent: Math.round((fontSize / FONT_DEFAULT) * 100) });
+  zoomEl.hidden = false;
+  clearTimeout(zoomTimer);
+  zoomTimer = window.setTimeout(() => (zoomEl.hidden = true), 900);
+}
+
+/** Ctrl + "+"/"=", Ctrl + "-", Ctrl + 0 (also on the number pad). */
+function zoomStepOf(event: KeyboardEvent): 1 | -1 | 0 | null {
+  if (!event.ctrlKey || event.altKey || event.metaKey) return null;
+  if (event.key === '+' || event.key === '=' || event.code === 'NumpadAdd') return 1;
+  if (event.key === '-' || event.key === '_' || event.code === 'NumpadSubtract') return -1;
+  if (!event.shiftKey && (event.key === '0' || event.code === 'Numpad0')) return 0;
+  return null;
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -107,7 +169,7 @@ class Pane {
     this.term = new Terminal({
       cursorBlink: true,
       fontFamily: "ui-monospace, 'Cascadia Mono', 'Ubuntu Mono', 'DejaVu Sans Mono', monospace",
-      fontSize: 14,
+      fontSize,
       scrollback: 10000,
       allowProposedApi: false,
       theme: { background: '#11151b', foreground: '#e6ebf2', cursor: '#4c8dff', selectionBackground: '#2c4a7a' },
@@ -516,6 +578,12 @@ function cycleTab(step: number): void {
 /** Handle a window shortcut. True when it was one (the terminal must not see the key then). */
 function handleShortcut(event: KeyboardEvent, pane: Pane | null = current?.active ?? null): boolean {
   if (event.type !== 'keydown') return false;
+  const zoomStep = zoomStepOf(event);
+  if (zoomStep !== null) {
+    event.preventDefault();
+    zoom(zoomStep);
+    return true;
+  }
   const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
   if (event.ctrlKey && event.shiftKey && !event.altKey) {
     const actions: Record<string, () => void> = {
@@ -662,6 +730,10 @@ function showPaneMenu(pane: Pane, x: number, y: number): void {
       { label: t('term.newLocalTab'), hint: 'Ctrl+Shift+T', run: () => addTab({ kind: 'local' }) },
       { label: t('term.clear'), run: () => pane.term.clear() },
       'separator',
+      { label: t('term.zoomIn'), hint: 'Ctrl++', disabled: fontSize >= FONT_MAX, run: () => zoom(1) },
+      { label: t('term.zoomOut'), hint: 'Ctrl+-', disabled: fontSize <= FONT_MIN, run: () => zoom(-1) },
+      { label: t('term.zoomReset'), hint: 'Ctrl+0', disabled: fontSize === FONT_DEFAULT, run: () => zoom(0) },
+      'separator',
       { label: t('term.closePaneShort'), hint: 'Ctrl+Shift+W', run: () => closePane(pane) },
     ],
     x,
@@ -740,6 +812,17 @@ async function init(): Promise<void> {
     if (!(event.target instanceof HTMLTextAreaElement)) handleShortcut(event);
   });
   addEventListener('resize', hideMenu);
+  // Ctrl + mouse wheel zooms too; caught before xterm, which would scroll instead.
+  viewsEl.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey || event.deltaY === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      zoom(event.deltaY < 0 ? 1 : -1);
+    },
+    { capture: true, passive: false },
+  );
 
   if (inApp) {
     void getCurrentWindow().onCloseRequested((event) => {

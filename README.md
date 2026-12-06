@@ -265,6 +265,7 @@ Daftar host tersinkron dua arah dengan `~/.ssh/config`, file yang juga dibaca pe
 | Ctrl+Shift+C / Ctrl+Shift+V | Salin / tempel |
 | Alt+panah | Pindah ke panel di sebelahnya |
 | Ctrl+PageUp / Ctrl+PageDown | Pindah tab |
+| Ctrl++ / Ctrl+- / Ctrl+0 (atau Ctrl+scroll) | Perbesar / perkecil / ukuran teks normal, untuk semua panel; ukurannya diingat |
 | Ctrl+Shift+Q | Tutup jendela terminal |
 
 ### Pengaturan dan tray
