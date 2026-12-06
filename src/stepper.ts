@@ -1,18 +1,29 @@
 /**
  * Setup dialog for adding a drive (and changing one).
  *
- * 1. Penyedia   : pick the storage service; it presets the next step
- * 2. Kredensial : endpoint, region, keys -> "Tes koneksi" checks them and lists the buckets
- * 3. Bucket     : pick a bucket (or type it when the key may not list buckets) -> checked
- * 4. Drive      : name, location, cache size -> saved and mounted
- * 5. Selesai    : open the drive in the file manager
+ * 1. Provider    : pick the storage service; it presets the next step
+ * 2. Credentials : endpoint, region, keys -> "Test connection" checks them and lists the buckets
+ * 3. Bucket      : pick a bucket (or type it when the key may not list buckets) -> checked
+ * 4. Drive       : stream or mirror, name, location, cache size -> saved and mounted (or synced)
+ * 5. Done        : open the drive in the file manager
  *
  * Changing a drive opens at step 2 with everything filled in; the secret key may be left
- * empty to keep the saved one.
+ * empty to keep the saved one. Its mode (stream or mirror) cannot be changed.
  */
-import { api, asAppError, type Connection, type DriveView, type PlatformInfo } from './api.ts';
+import {
+  api,
+  asAppError,
+  DISK_RESERVE_BYTES,
+  type Connection,
+  type DriveMode,
+  type DriveView,
+  type MirrorSpace,
+  type PlatformInfo,
+} from './api.ts';
+import { formatBytes } from './format.ts';
+import { t, type Key } from './i18n.ts';
 import { messageOf } from './messages.ts';
-import { PROVIDERS, providerOf, type Provider } from './providers.ts';
+import { PROVIDERS, providerLabel, providerOf, regionPlaceholder, type Provider } from './providers.ts';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -36,13 +47,18 @@ const bucketList = $('#wz-buckets');
 const bucketManualField = $('#wz-bucket-manual-field');
 const bucketManual = $<HTMLInputElement>('#wz-bucket-manual');
 const prefix = $<HTMLInputElement>('#wz-prefix');
+const modeInputs = [...dialog.querySelectorAll<HTMLInputElement>('input[name="wz-mode"]')];
+const modeNote = $('#wz-mode-note');
+const spaceOut = $('#wz-space');
 const nameInput = $<HTMLInputElement>('#wz-name');
 const letterField = $('#wz-letter-field');
 const letter = $<HTMLSelectElement>('#wz-letter');
 const locationField = $('#wz-location-field');
 const locationOut = $('#wz-location');
+const cacheField = $('#wz-cache-field');
 const cache = $<HTMLSelectElement>('#wz-cache');
 const autoMount = $<HTMLInputElement>('#wz-automount');
+const autoMountLabel = $('#wz-automount-label');
 const doneTitle = $('#wz-done-title');
 const doneText = $('#wz-done-text');
 const openBtn = $<HTMLButtonElement>('#wz-open');
@@ -52,7 +68,7 @@ const cancelBtn = $<HTMLButtonElement>('#wz-cancel');
 const nextBtn = $<HTMLButtonElement>('#wz-next');
 
 type Step = 1 | 2 | 3 | 4 | 5;
-const NEXT_LABEL: Record<Step, string> = { 1: 'Lanjut', 2: 'Tes koneksi', 3: 'Lanjut', 4: 'Buat drive', 5: 'Selesai' };
+const NEXT_LABEL: Record<Step, Key> = { 1: 'common.next', 2: 'wz.testConnection', 3: 'common.next', 4: 'wz.create', 5: 'common.done' };
 
 let platform: PlatformInfo;
 let onChanged: () => void = () => {};
@@ -66,6 +82,8 @@ let chosenBucket = '';
 /** Id of the drive once saved (step 5 opens it). */
 let savedId: string | null = null;
 let busy = false;
+/** Sizing of the chosen bucket for a mirror copy, started when Mirror is chosen. */
+let space: { key: string; result: Promise<MirrorSpace | null> } | null = null;
 
 function setStatus(message: string, kind: 'info' | 'error' = 'info'): void {
   status.textContent = message;
@@ -88,11 +106,12 @@ function goTo(next: Step): void {
     if (n === next) item.setAttribute('aria-current', 'step');
     else item.removeAttribute('aria-current');
   }
-  nextBtn.textContent = editing && next === 4 ? 'Simpan' : NEXT_LABEL[next];
+  nextBtn.textContent = editing && next === 4 ? t('common.save') : t(NEXT_LABEL[next]);
   nextBtn.hidden = next === 1; // step 1 advances by picking a card
   backBtn.hidden = next === 1 || next === 5;
   cancelBtn.hidden = next === 5;
   setStatus('');
+  if (next === 4) showModeFields();
   panes.find((pane) => !pane.hidden)?.querySelector<HTMLElement>('input:not([type=checkbox]), select')?.focus();
 }
 
@@ -100,14 +119,14 @@ function goTo(next: Step): void {
 
 function pickProvider(next: Provider, keepValues = false): void {
   provider = next;
-  providerName.textContent = next.label;
+  providerName.textContent = providerLabel(next);
   endpointField.hidden = !next.endpoint;
   regionField.hidden = !next.region;
   if (next.endpoint) {
     endpoint.placeholder = next.endpoint.placeholder;
-    endpointHint.textContent = next.endpoint.hint;
+    endpointHint.textContent = t(next.endpoint.hint);
   }
-  if (next.region) region.placeholder = next.region.placeholder;
+  if (next.region) region.placeholder = regionPlaceholder(next);
   if (!keepValues) {
     endpoint.value = next.endpoint?.value ?? '';
     region.value = next.region?.value ?? '';
@@ -135,10 +154,10 @@ const typedSecret = () => secret.value || null;
 
 async function testConnection(): Promise<void> {
   const required: [HTMLInputElement, boolean, string][] = [
-    [endpoint, Boolean(provider.endpoint), 'Isi endpoint dulu.'],
-    [region, Boolean(provider.region?.required), 'Isi region dulu.'],
-    [access, true, 'Isi access key ID dulu.'],
-    [secret, !editing, 'Isi secret access key dulu.'],
+    [endpoint, Boolean(provider.endpoint), t('wz.needEndpoint')],
+    [region, Boolean(provider.region?.required), t('wz.needRegion')],
+    [access, true, t('wz.needAccess')],
+    [secret, !editing, t('wz.needSecret')],
   ];
   for (const [input, needed, message] of required) {
     if (needed && !input.value.trim()) {
@@ -147,7 +166,7 @@ async function testConnection(): Promise<void> {
       return;
     }
   }
-  setBusy(true, 'Menghubungi penyimpanan…');
+  setBusy(true, t('wz.contacting'));
   try {
     buckets = await api.listBuckets(connection(), typedSecret(), editing?.id ?? null);
   } catch (err) {
@@ -173,10 +192,10 @@ function showBuckets(): void {
   bucketList.hidden = manual;
   bucketLead.textContent =
     buckets === null
-      ? 'Koneksi berhasil, tetapi key ini tidak boleh melihat daftar bucket. Ketik nama bucket yang boleh diaksesnya.'
+      ? t('wz.noList')
       : buckets.length === 0
-        ? 'Koneksi berhasil, tetapi belum ada bucket. Buat bucket di penyedia Anda, atau ketik namanya.'
-        : 'Koneksi berhasil. Pilih bucket yang akan dijadikan drive.';
+        ? t('wz.noBuckets')
+        : t('wz.pickOne');
   if (!chosenBucket && buckets?.length) chosenBucket = buckets[0]!;
   bucketManual.value = chosenBucket;
   bucketList.replaceChildren(
@@ -202,11 +221,11 @@ async function checkBucket(): Promise<void> {
     ? bucketManual.value.trim()
     : (bucketList.querySelector<HTMLInputElement>('input:checked')?.value ?? '');
   if (!chosenBucket) {
-    setStatus(manual ? 'Ketik nama bucket dulu.' : 'Pilih satu bucket dulu.', 'error');
+    setStatus(manual ? t('wz.typeBucket') : t('wz.chooseBucket'), 'error');
     return;
   }
   prefix.value = prefix.value.trim().replace(/^\/+|\/+$/g, '');
-  setBusy(true, 'Memeriksa bucket…');
+  setBusy(true, t('wz.checkingBucket'));
   try {
     await api.checkBucket(connection(), typedSecret(), editing?.id ?? null, chosenBucket, prefix.value);
   } catch (err) {
@@ -229,37 +248,119 @@ function suggestName(bucket: string): string {
 
 // ---------- Step 4: drive ----------
 
+function mode(): DriveMode {
+  const value = modeInputs.find((input) => input.checked)?.value;
+  return value === 'mirror' || value === 'direct' ? value : 'stream';
+}
+
+function setMode(value: DriveMode): void {
+  for (const input of modeInputs) input.checked = input.value === value;
+}
+
+/** Mirror drives are a folder (no drive letter, no cache limit); stream drives are mounted. */
+function showModeFields(): void {
+  const mirror = mode() === 'mirror';
+  const windows = platform.os === 'windows';
+  // Only "Stream + cache" keeps a cache; direct drives keep none, mirror drives a full copy.
+  cacheField.hidden = mode() !== 'stream';
+  letterField.hidden = !windows || mirror;
+  locationField.hidden = windows && !mirror;
+  autoMountLabel.textContent = mirror ? t('wz.autoSync') : t('wz.autoMount');
+  showLocation();
+  spaceOut.hidden = !mirror || step !== 4;
+  if (mirror && step === 4) void measureSpace();
+}
+
+function showSpace(text: string, short = false): void {
+  spaceOut.textContent = text;
+  spaceOut.classList.toggle('short', short);
+}
+
+/**
+ * Size the bucket against the free disk space, once per bucket and folder. Listing a large
+ * bucket takes a while, so this starts as soon as Mirror is chosen; "Buat drive" waits for it.
+ */
+function measureSpace(): Promise<MirrorSpace | null> {
+  const key = `${chosenBucket}/${prefix.value}`;
+  if (space?.key === key) return space.result;
+  showSpace(t('wz.measuring'));
+  const result = api
+    .mirrorSpace(connection(), typedSecret(), editing?.id ?? null, chosenBucket, prefix.value, mountPoint())
+    .then((found) => {
+      if (space?.key === key) describeSpace(found);
+      return found;
+    })
+    .catch((err) => {
+      const error = asAppError(err);
+      // Not knowing must not block: the sync checks again before it downloads anything.
+      if (space?.key === key) showSpace(t('wz.measureFailed', { message: messageOf(error) }));
+      return null;
+    });
+  space = { key, result };
+  return result;
+}
+
+function describeSpace(found: MirrorSpace): void {
+  const contents = t(prefix.value ? 'wz.contentsFolder' : 'wz.contentsBucket', { size: formatBytes(found.bucketBytes) });
+  const free = found.freeBytes === null ? '' : t('wz.freeSpace', { size: formatBytes(found.freeBytes) });
+  if (found.enough) {
+    showSpace(t('wz.enough', { contents, free }));
+    return;
+  }
+  const needed = formatBytes(found.neededBytes + DISK_RESERVE_BYTES);
+  showSpace(t('wz.notEnough', { contents, free, needed, reserve: formatBytes(DISK_RESERVE_BYTES) }), true);
+}
+
+/** Where the drive goes: `<base>/<name>` for a folder, or the chosen letter on Windows. */
+function locationBase(): { base: string; sep: string } {
+  const sep = platform.os === 'windows' ? '\\' : '/';
+  return { base: mode() === 'mirror' ? platform.mirrorBase : platform.mountBase, sep };
+}
+
 function mountPoint(): string {
-  return platform.os === 'windows' ? letter.value : `${platform.mountBase}/${nameInput.value.trim()}`;
+  if (platform.os === 'windows' && mode() !== 'mirror') return letter.value;
+  const { base, sep } = locationBase();
+  return `${base}${sep}${nameInput.value.trim()}`;
 }
 
 function showLocation(): void {
-  locationOut.textContent = nameInput.value.trim() ? mountPoint() : `${platform.mountBase}/…`;
+  const { base, sep } = locationBase();
+  locationOut.textContent = nameInput.value.trim() ? mountPoint() : `${base}${sep}…`;
 }
 
 async function saveAndMount(): Promise<void> {
   const name = nameInput.value.trim();
   if (!name) {
-    setStatus('Isi nama drive dulu.', 'error');
+    setStatus(t('wz.needName'), 'error');
     nameInput.focus();
     return;
   }
   if (/[\\/:*?"<>|]/.test(name)) {
-    setStatus('Nama drive tidak boleh memuat \\ / : * ? " < > |', 'error');
+    setStatus(t('wz.badName'), 'error');
     nameInput.focus();
     return;
   }
-  if (platform.os === 'windows' && !letter.value) {
-    setStatus('Tidak ada huruf drive yang kosong.', 'error');
+  if (platform.os === 'windows' && mode() !== 'mirror' && !letter.value) {
+    setStatus(t('wz.noLetter'), 'error');
     return;
   }
-  setBusy(true, 'Menyimpan drive…');
+  if (mode() === 'mirror') {
+    setBusy(true, t('wz.measuring'));
+    const found = await measureSpace();
+    setBusy(false);
+    if (found && !found.enough) {
+      setStatus(t('wz.mirrorNoSpace'), 'error');
+      return;
+    }
+  }
+  setBusy(true, t('wz.saving'));
   let id: string;
   try {
     const saved = await api.saveDrive({
       ...connection(),
       id: editing?.id ?? null,
       name,
+      mode: mode(),
       secretAccessKey: typedSecret(),
       bucket: chosenBucket,
       prefix: prefix.value,
@@ -277,19 +378,22 @@ async function saveAndMount(): Promise<void> {
   savedId = id;
   onChanged();
 
-  setStatus('Memasang drive…');
+  const mirror = mode() === 'mirror';
+  setStatus(mirror ? t('wz.startingSync') : t('wz.mounting'));
   try {
     await api.mountDrive(id);
-    doneTitle.textContent = `"${name}" sudah terpasang`;
-    doneText.textContent =
-      platform.os === 'windows'
-        ? `Drive ${letter.value} sekarang muncul di File Explorer, berdampingan dengan disk lokal. Salin file dari dan ke sana seperti folder biasa.`
-        : 'Drive sekarang muncul di aplikasi Files, berdampingan dengan disk lokal. Salin file dari dan ke sana seperti folder biasa.';
+    if (mirror) {
+      doneTitle.textContent = t('wz.mirrorReady', { name });
+      doneText.textContent = t('wz.mirrorReadyText', { path: mountPoint() });
+    } else {
+      doneTitle.textContent = t('wz.mounted', { name });
+      doneText.textContent = platform.os === 'windows' ? t('wz.mountedWindows', { letter: letter.value }) : t('wz.mountedLinux');
+    }
     openBtn.hidden = false;
   } catch (err) {
     const error = asAppError(err);
-    doneTitle.textContent = `"${name}" tersimpan, tetapi belum terpasang`;
-    doneText.textContent = `${messageOf(error)} (${error.detail}) Anda bisa mencoba memasangnya lagi dari daftar drive.`;
+    doneTitle.textContent = mirror ? t('wz.savedNotSynced', { name }) : t('wz.savedNotMounted', { name });
+    doneText.textContent = t('wz.tryAgainLater', { message: messageOf(error), detail: error.detail });
     openBtn.hidden = true;
   }
   setBusy(false);
@@ -308,14 +412,20 @@ export async function openWizard(drive: DriveView | null = null): Promise<void> 
   editing = drive;
   buckets = null;
   savedId = null;
+  space = null;
   form.reset();
   // Drive letters come and go (USB sticks), so ask again each time.
   platform = await api.platformInfo();
-  letterField.hidden = platform.os !== 'windows';
-  locationField.hidden = platform.os === 'windows';
-  fillLetters(drive?.mountPoint ?? null);
-  title.textContent = drive ? `Ubah drive "${drive.name}"` : 'Tambah drive';
-  secret.placeholder = drive ? 'Kosongkan untuk memakai yang tersimpan' : '';
+  fillLetters(drive && drive.mode !== 'mirror' ? drive.mountPoint : null);
+  setMode(drive?.mode ?? 'stream');
+  // Stream langsung and Stream + cache are both mounts and may be swapped; mirror is a folder.
+  for (const input of modeInputs) {
+    input.disabled = drive !== null && (drive.mode === 'mirror' || input.value === 'mirror');
+  }
+  modeNote.hidden = drive === null;
+  modeNote.textContent = drive?.mode === 'mirror' ? t('wz.mirrorLocked') : t('wz.modeSwitch');
+  title.textContent = drive ? t('wz.edit', { name: drive.name }) : t('wz.add');
+  secret.placeholder = drive ? t('wz.secretKeep') : '';
 
   if (drive) {
     pickProvider(providerOf(drive), true);
@@ -344,9 +454,9 @@ export function initWizard(options: { onChanged: () => void }): void {
       card.type = 'button';
       card.className = 'provider';
       const label = document.createElement('strong');
-      label.textContent = item.label;
+      label.textContent = providerLabel(item);
       const note = document.createElement('span');
-      note.textContent = item.note;
+      note.textContent = t(item.note);
       card.append(label, note);
       card.addEventListener('click', () => {
         pickProvider(item);
@@ -376,6 +486,7 @@ export function initWizard(options: { onChanged: () => void }): void {
     if (busy) event.preventDefault();
   });
   nameInput.addEventListener('input', showLocation);
+  for (const input of modeInputs) input.addEventListener('change', showModeFields);
   openBtn.addEventListener('click', () => {
     if (savedId) void api.openDrive(savedId).catch(() => undefined);
     dialog.close();

@@ -2,10 +2,13 @@
 import { api, asAppError, onDrivesChanged, onQuitBlocked } from './api.ts';
 import { ask } from './confirm.ts';
 import { initDrives, refresh, showBanner, showError } from './drives.ts';
+import { initHosts, refreshHosts } from './hosts.ts';
+import { applyI18n, lang, LANGS, setLang, t, type Lang } from './i18n.ts';
 import { messageOf } from './messages.ts';
 import { initWizard, openWizard } from './stepper.ts';
 
 const autostart = document.querySelector<HTMLInputElement>('#autostart')!;
+const languageSelect = document.querySelector<HTMLSelectElement>('#language')!;
 const addButton = document.querySelector<HTMLButtonElement>('#add-drive')!;
 const navItems = [...document.querySelectorAll<HTMLButtonElement>('.nav')];
 const panels = [...document.querySelectorAll<HTMLElement>('[data-panel]')];
@@ -22,11 +25,34 @@ function showView(view: string): void {
   for (const panel of panels) panel.hidden = panel.dataset.panel !== view;
 }
 
+/** The language picker. Switching reloads this window, which redraws every text. */
+function initLanguage(): void {
+  languageSelect.replaceChildren(...LANGS.map((item) => new Option(item.label, item.id, false, item.id === lang())));
+  languageSelect.addEventListener('change', () => {
+    setLang(languageSelect.value as Lang);
+    void api.setLanguage(lang()).finally(() => location.reload());
+  });
+  // The tray menu is drawn by the backend; tell it which language to use.
+  void api.setLanguage(lang()).catch(() => {});
+}
+
 async function init(): Promise<void> {
+  applyI18n();
+  initLanguage();
   initDrives({ onEdit: (drive) => void openWizard(drive) });
   initWizard({ onChanged: () => void refresh() });
   addButton.addEventListener('click', () => void openWizard());
-  for (const item of navItems) item.addEventListener('click', () => showView(item.dataset.view!));
+  for (const item of navItems) {
+    item.addEventListener('click', () => {
+      showView(item.dataset.view!);
+      // ~/.ssh/config may have been edited outside the app meanwhile.
+      if (item.dataset.view === 'ssh') void refreshHosts();
+    });
+  }
+  addEventListener('focus', () => void refreshHosts());
+  // SSH does not need rclone, so it is set up before the startup check below.
+  initHosts();
+  void refreshHosts();
 
   document.querySelector<HTMLAnchorElement>('#credit')!.addEventListener('click', (event) => {
     event.preventDefault();
@@ -44,8 +70,8 @@ async function init(): Promise<void> {
   if (!platform.mountSupport) {
     showBanner(
       platform.os === 'windows'
-        ? 'WinFsp belum terpasang, jadi drive belum bisa dimunculkan di Explorer. Pasang dari winfsp.dev lalu buka ulang Awan Drive.'
-        : 'FUSE 3 belum terpasang, jadi drive belum bisa dipasang. Jalankan "sudo apt install fuse3" lalu buka ulang Awan Drive.',
+        ? t('startup.winfsp')
+        : t('startup.fuse'),
     );
   }
 
@@ -60,10 +86,17 @@ async function init(): Promise<void> {
   document.querySelector<HTMLButtonElement>('#quit')!.addEventListener('click', () => void api.quitApp(false));
   onQuitBlocked(async (info) => {
     const text =
-      info.pendingUploads > 0
-        ? `Masih ada ${info.pendingUploads} file yang belum selesai diunggah. Kalau keluar sekarang, unggahannya dilanjutkan saat drive dipasang lagi.`
-        : 'Ada program yang masih membuka file di salah satu drive. Kalau keluar sekarang, perubahan yang belum disimpan di program itu bisa hilang.';
-    if (await ask({ title: 'Keluar dari Awan Drive?', text, confirm: 'Keluar sekarang', danger: true })) {
+      info.sshSessions > 0
+        ? t('quit.sessions', { count: info.sshSessions })
+        : info.pendingUploads > 0
+          ? t('quit.uploads', { count: info.pendingUploads })
+          : t('quit.inUse');
+    if (!(await ask({ title: t('quit.title'), text, confirm: t('quit.confirm'), danger: true }))) return;
+    // Past the terminals, the drives still get their own checks.
+    if (info.sshSessions > 0) {
+      await api.termCloseAll();
+      await api.quitApp(false);
+    } else {
       await api.quitApp(true);
     }
   });

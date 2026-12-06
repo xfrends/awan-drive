@@ -4,6 +4,9 @@
 //! bundled rclone (`rclone`), the running mounts of stream drives (`mount`), and the sync of
 //! mirror drives (`mirror`). The desktop app is a thin layer
 //! of commands over it, and the tests drive it directly.
+//!
+//! SSH hosts and sessions (`ssh`) and local terminals (`terminal`) stand apart from `Core`: they need no rclone, so the
+//! app keeps them working even when the core could not start.
 
 pub mod config;
 pub mod error;
@@ -12,6 +15,9 @@ pub mod mount;
 pub mod platform;
 pub mod rclone;
 pub mod secrets;
+pub mod ssh;
+pub mod ssh_config;
+pub mod terminal;
 
 use config::{Connection, Drive, DriveMode, Store};
 use error::{AppError, Result};

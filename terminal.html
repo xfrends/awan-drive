@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Terminal — Awan Drive</title>
+    <link rel="stylesheet" href="/src/terminal.css" />
+  </head>
+  <body>
+    <!-- The one terminal window: tabs on top; each tab holds panes split like Terminator (terminal.ts). -->
+    <header class="tabbar">
+      <div id="tabs" class="tabs" role="tablist" data-i18n-label="term.tabs"></div>
+      <div class="new-tab">
+        <button id="new-tab" type="button" class="icon-btn" data-i18n-title="term.newTab" aria-haspopup="menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      </div>
+      <span class="spacer"></span>
+      <button id="split-h" type="button" class="icon-btn" data-i18n-title="term.splitH">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 12h16" /></svg>
+      </button>
+      <button id="split-v" type="button" class="icon-btn" data-i18n-title="term.splitV">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M12 4v16" /></svg>
+      </button>
+      <button id="close-pane" type="button" class="icon-btn" data-i18n-title="term.closePane">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
+      </button>
+    </header>
+
+    <main id="views" class="views"></main>
+
+    <!-- One menu element, reused for "new tab" and the right-click menu of a pane. -->
+    <div id="menu" class="menu" role="menu" hidden></div>
+
+    <!-- Asked when the window is closed while sessions are open. -->
+    <div id="quit" class="overlay window" role="dialog" aria-labelledby="quit-title" hidden>
+      <div class="card">
+        <h2 id="quit-title" data-i18n="term.closeWindowTitle"></h2>
+        <p id="quit-text"></p>
+        <div class="actions">
+          <button id="quit-no" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="quit-yes" type="button" class="btn primary danger" data-i18n="term.closeAll"></button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/terminal.ts"></script>
+  </body>
+</html>
