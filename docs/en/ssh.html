@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSH terminal in Awan Drive</title>
+<meta name="description" content="An extra in Awan Drive: save SSH servers with a password or private key, synced with ~/.ssh/config, then open terminals in tabs and split panes.">
+<link rel="canonical" href="https://xfrends.github.io/awan-drive/en/ssh.html">
+<link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/ssh.html">
+<link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/ssh.html">
+<link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/ssh.html">
+<meta property="og:title" content="SSH terminal in Awan Drive">
+<meta property="og:description" content="An extra in Awan Drive: save SSH servers with a password or private key, synced with ~/.ssh/config, then open terminals in tabs and split panes.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/terminal-split-en.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a>
+    <nav>
+      <a href="./#start">How to use</a>
+      <a href="features.html">Features</a>
+      <a href="ssh.html" aria-current="page">SSH terminal</a>
+      <a href="./#faq">FAQ</a>
+      <span class="lang" role="group" aria-label="Choose language"><a class="lang-link" href="../ssh.html" lang="id" hreflang="id">ID</a><span aria-current="true">EN</span></span>
+      <a class="gh" href="https://github.com/xfrends/awan-drive" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <a class="btn" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="sub-page">
+  <div class="sub-hero dark">
+    <div class="wrap">
+      <a class="back" href="./">← Back to home</a>
+      <span class="eyebrow">Extra feature · optional</span>
+      <h1>SSH and local terminals,<br>in the same app.</h1>
+      <p class="lead">Besides drives, Awan Drive can keep your servers and open a terminal to them. It lives in its own <b>SSH</b> section; drives work without ever touching it.</p>
+    </div>
+  </div>
+  <div class="bands">
+    <div class="band tint-night-blue">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>A server list, synced with <code>~/.ssh/config</code></h3><p>Hosts already in <code>~/.ssh/config</code> show up right away, and hosts you add or change in the app are written back there. Import and export too.</p></div>
+        <div class="feat-media"><img class="feat-shot" src="../screenshots/ssh-host-en.png" alt="The SSH panel with three hosts from ~/.ssh/config and Connect, Edit, and Remove buttons" width="1720" height="1200" loading="lazy"></div>
+      </article>
+    </div>
+    <div class="band tint-night-teal">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Password or private key</h3><p>Choose how each host logs in. Passwords and passphrases go into the system keyring; for a private key (PEM) only the file location is recorded.</p></div>
+        <div class="feat-media"><img class="feat-shot" src="../screenshots/ssh-dialog-en.png" alt="The Add host dialog with alias, address, username, private key login and key file location" width="1720" height="1520" loading="lazy"></div>
+      </article>
+    </div>
+    <div class="band tint-night-violet">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Tabs and splits like Terminator</h3><p>Every session lives in one window, each in a tab. Split a pane top/bottom or left/right, then pick what it opens: the same host, another host, or a local terminal.</p></div>
+        <div class="feat-media"><img class="feat-shot" src="../screenshots/terminal-split-en.png" alt="The terminal window with two tabs; the first is split into three panes and the menu for the new pane is open" width="2000" height="1120" loading="lazy"></div>
+      </article>
+    </div>
+    <div class="band tint-night-amber">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Fast with the keyboard</h3><p>Shortcuts follow Terminator, so they feel familiar if you already use it.</p></div>
+        <div class="feat-media"><ul class="ill kb" aria-hidden="true"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd></span><span>New local terminal tab</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span><span>Split top and bottom</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></span><span>Split left and right</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>W</kbd></span><span>Close pane</span></li><li><span class="kbd"><kbd>Alt + arrows</kbd></span><span>Move between panes</span></li><li><span class="kbd"><kbd>Ctrl+PgUp / PgDn</kbd></span><span>Move between tabs</span></li><li><span class="kbd"><kbd>Ctrl+Shift+C / V</kbd></span><span>Copy / paste</span></li></ul></div>
+      </article>
+    </div>
+    <div class="band tint-night-rose">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Server keys are checked</h3><p>On first connect the server's key fingerprint is shown for you to compare and approve. If the key later changes, the connection is refused until you decide.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Approved keys are kept per host and port</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Passwords, passphrases, and key contents are never written to the app's files</span></li></ul></div>
+        <div class="feat-media"><div class="ill fp" aria-hidden="true"><div class="fp-term"><span>deploy@web-01</span></div><div class="fp-card"><span class="fp-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h4>Trust this server?</h4><p>203.0.113.10 has not been contacted from this computer before.</p><code>SHA256:Wq3nY0b+7cT2kE5vR9aL1xM8dF4hJ6sP0uZ2iO7gN3e</code><div class="fp-actions"><span class="fp-b">Close pane</span><span class="fp-b on">Trust and connect</span></div></div></div></div>
+      </article>
+    </div>
+  </div>
+
+  <section class="cta-band">
+    <div class="wrap">
+      <h2>Try Awan Drive</h2>
+      <p>Drives for your bucket, plus an SSH terminal when you need one.</p>
+      <a class="btn btn-dl invert" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Awan Drive by <a href="https://frendi.web.id">Frendi Triarista</a></span>
+    <span>Open source under the <a href="https://github.com/xfrends/awan-drive/blob/main/LICENSE">Apache 2.0 license</a>. Forks must keep the credit in <a href="https://github.com/xfrends/awan-drive/blob/main/NOTICE">NOTICE</a>.</span>
+  </div>
+</footer>
+
+</body>
+</html>
