@@ -21,6 +21,8 @@ pub struct PlatformInfo {
     pub os: &'static str,
     /// Linux: the folder new drives are mounted under (`~/AwanDrive`). Windows: empty.
     pub mount_base: String,
+    /// The folder mirror drives keep their copy in (`~/AwanDrive`, `%USERPROFILE%\AwanDrive`).
+    pub mirror_base: String,
     /// Windows: drive letters not in use, e.g. `["S:", "T:"]`. Linux: empty.
     pub free_letters: Vec<String>,
     /// False when the mount component (FUSE 3 on Linux, WinFsp on Windows) is missing.
@@ -31,9 +33,64 @@ pub fn info() -> PlatformInfo {
     PlatformInfo {
         os: if cfg!(windows) { "windows" } else { "linux" },
         mount_base: mount_base().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+        mirror_base: mirror_base().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
         free_letters: free_letters(),
         mount_support: mount_support(),
     }
+}
+
+/// Where mirror drives keep their copy: `~/AwanDrive` on Linux (next to the mounted drives),
+/// `%USERPROFILE%\AwanDrive` on Windows.
+pub fn mirror_base() -> Option<PathBuf> {
+    let home = if cfg!(windows) { std::env::var_os("USERPROFILE") } else { std::env::var_os("HOME") };
+    home.map(PathBuf::from).filter(|p| p.is_absolute()).map(|home| home.join("AwanDrive"))
+}
+
+/// A mirror folder is always `<mirror base>/<drive name>`, so the app only ever syncs folders
+/// it made, and never a system location.
+pub fn validate_mirror_folder(folder: &str) -> Result<()> {
+    let base = mirror_base().ok_or_else(|| AppError::new("mount_point_invalid", "home directory is unknown"))?;
+    let path = Path::new(folder);
+    let name_ok = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| crate::config::validate_name(name).is_ok());
+    if path.parent() != Some(base.as_path()) || !name_ok {
+        return Err(AppError::new("mount_point_invalid", format!("the folder must be inside {}", base.display())));
+    }
+    Ok(())
+}
+
+/// Bytes this user may still write on the disk that holds `path`, or on the disk of its
+/// nearest existing parent when `path` does not exist yet. `None` when it cannot be read.
+pub fn free_space(path: &Path) -> Option<u64> {
+    let existing = path.ancestors().find(|ancestor| ancestor.exists())?;
+    free_space_at(existing)
+}
+
+#[cfg(unix)]
+#[allow(clippy::unnecessary_cast)] // the field types differ between Unix systems
+fn free_space_at(path: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    // SAFETY: `statvfs` only writes into the struct we pass, and `path` is a valid C string.
+    let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(path.as_ptr(), &mut stat) } != 0 {
+        return None;
+    }
+    // Blocks available to unprivileged users, not the ones kept for root.
+    Some((stat.f_bavail as u64).saturating_mul(stat.f_frsize as u64))
+}
+
+#[cfg(windows)]
+fn free_space_at(path: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    let mut available: u64 = 0;
+    // SAFETY: `wide` is NUL-terminated; the two totals we do not need may be null.
+    let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut available, std::ptr::null_mut(), std::ptr::null_mut()) };
+    (ok != 0).then_some(available)
 }
 
 // ---------- Linux (and other Unix) ----------
@@ -229,6 +286,25 @@ mod tests {
         assert!(validate_mount_point("/etc/awan").is_err());
         assert!(validate_mount_point("relative/path").is_err());
         assert!(validate_mount_point(&format!("{}/../etc", inside.display())).is_err());
+    }
+
+    #[test]
+    fn mirror_folder_is_a_named_folder_in_the_base() {
+        let base = mirror_base().unwrap();
+        assert!(validate_mirror_folder(base.join("Kantor").to_str().unwrap()).is_ok());
+        assert!(validate_mirror_folder(base.to_str().unwrap()).is_err());
+        assert!(validate_mirror_folder(base.join("a").join("b").to_str().unwrap()).is_err());
+        assert!(validate_mirror_folder(base.join("..").to_str().unwrap()).is_err());
+        assert!(validate_mirror_folder("/tmp/Kantor").is_err());
+    }
+
+    #[test]
+    fn free_space_of_a_folder_that_does_not_exist_yet() {
+        let home = home().unwrap();
+        let free = free_space(&home).expect("the home disk has a free size");
+        assert!(free > 0);
+        // A missing folder is measured on the disk of its nearest existing parent.
+        assert!(free_space(&home.join("awan-does-not-exist").join("deeper")).is_some());
     }
 
     #[test]

@@ -29,21 +29,47 @@ pub struct Connection {
     pub force_path_style: bool,
 }
 
+/// How a drive's files reach this computer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DriveMode {
+    /// `rclone mount`: files are fetched when opened and kept in a size-limited cache.
+    #[default]
+    Stream,
+    /// `rclone mount` without a read cache: every read streams from the bucket and nothing is
+    /// downloaded to disk. Files written to the drive wait on disk only until they are uploaded.
+    Direct,
+    /// `rclone bisync`: a full copy in a normal folder, kept in step with the bucket both ways.
+    Mirror,
+}
+
+impl DriveMode {
+    /// Stream and direct drives are mounted (`mount.rs`); mirror drives are synced (`mirror.rs`).
+    pub fn is_mounted(self) -> bool {
+        self != DriveMode::Mirror
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Drive {
     pub id: String,
     /// Shown as the drive's label in the file manager.
     pub name: String,
+    /// Drives saved before mirror mode existed are stream drives.
+    #[serde(default)]
+    pub mode: DriveMode,
     #[serde(flatten)]
     pub connection: Connection,
     pub bucket: String,
     /// Optional folder inside the bucket to use as the drive's root.
     #[serde(default)]
     pub prefix: String,
-    /// Linux: an absolute folder under the home directory. Windows: a drive letter like `S:`.
+    /// Stream: where the drive is mounted. Linux: an absolute folder under the home directory;
+    /// Windows: a drive letter like `S:`. Mirror: the folder that holds the copy, always
+    /// `<mirror base>/<name>` (see `platform::mirror_base`).
     pub mount_point: String,
-    /// Upper limit of the local file cache.
+    /// Upper limit of the local file cache (stream drives only; direct drives keep no cache).
     pub cache_gb: u32,
     /// Mount when the app starts.
     pub auto_mount: bool,
@@ -114,7 +140,10 @@ impl Drive {
         self.connection.validate()?;
         validate_bucket(&self.bucket)?;
         validate_prefix(&self.prefix)?;
-        crate::platform::validate_mount_point(&self.mount_point)?;
+        match self.mode {
+            DriveMode::Stream | DriveMode::Direct => crate::platform::validate_mount_point(&self.mount_point)?,
+            DriveMode::Mirror => crate::platform::validate_mirror_folder(&self.mount_point)?,
+        }
         if !(MIN_CACHE_GB..=MAX_CACHE_GB).contains(&self.cache_gb) {
             return Err(AppError::invalid("cache size is out of range"));
         }
@@ -223,6 +252,7 @@ mod tests {
         let drive = Drive {
             id: "d1".into(),
             name: "Kantor".into(),
+            mode: DriveMode::Mirror,
             connection: connection(),
             bucket: "files".into(),
             prefix: "".into(),
@@ -237,6 +267,15 @@ mod tests {
         assert!(text.contains("\"accessKeyId\": \"AKID\""));
         assert!(text.contains("\"mountPoint\""));
         assert!(!text.to_lowercase().contains("secret"));
+        assert!(text.contains("\"mode\": \"mirror\""));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn drives_without_a_mode_are_stream_drives() {
+        let json = r#"{"id":"d1","name":"Lama","provider":"Other","endpoint":"https://s3.example.com",
+            "accessKeyId":"AKID","bucket":"files","mountPoint":"/home/u/AwanDrive/Lama","cacheGb":10,"autoMount":false}"#;
+        let drive: Drive = serde_json::from_str(json).unwrap();
+        assert_eq!(drive.mode, DriveMode::Stream);
     }
 }

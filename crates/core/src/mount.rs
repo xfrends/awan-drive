@@ -32,6 +32,17 @@ pub enum DriveStatus {
     },
     /// The last mount attempt failed, or the mount died; `detail` says why.
     Failed { detail: String },
+    /// A mirror drive whose folder is being kept in step with its bucket (see `mirror.rs`).
+    Mirroring {
+        /// A sync is running right now.
+        syncing: bool,
+        /// Files in the folder changed since the last successful sync.
+        changes_waiting: bool,
+        /// Unix time of the last successful sync.
+        last_synced: Option<u64>,
+        /// Why the last sync failed (offline, a safety stop, ...). It is tried again.
+        problem: Option<AppError>,
+    },
 }
 
 struct Running {
