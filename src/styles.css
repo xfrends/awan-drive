@@ -581,6 +581,7 @@ main {
 }
 
 input[type='text'],
+input[type='search'],
 input[type='password'],
 input[type='number'],
 select {
@@ -818,6 +819,11 @@ code {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.panel-head .search {
+  margin-top: 6px;
+  max-width: 420px;
 }
 
 select.compact {

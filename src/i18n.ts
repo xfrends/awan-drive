@@ -38,6 +38,8 @@ const EN = {
   'ssh.add': 'Add host',
   'ssh.empty': 'No hosts yet. Add your first server to get started.',
   'ssh.list': 'Host list',
+  'ssh.search': 'Search hosts (name, address, user)',
+  'ssh.noMatch': 'No host matches “{query}”.',
 
   'settings.title': 'Settings',
   'settings.lead': 'Choose how Awan Drive runs on this computer.',
@@ -417,6 +419,8 @@ const ID: Record<Key, string> = {
   'ssh.add': 'Tambah host',
   'ssh.empty': 'Belum ada host. Tambahkan server pertama Anda untuk memulai.',
   'ssh.list': 'Daftar host',
+  'ssh.search': 'Cari host (nama, alamat, user)',
+  'ssh.noMatch': 'Tidak ada host yang cocok dengan “{query}”.',
 
   'settings.title': 'Pengaturan',
   'settings.lead': 'Atur cara Awan Drive berjalan di komputer ini.',

@@ -61,8 +61,11 @@
               <button id="export-hosts" type="button" class="btn" data-i18n="ssh.export"></button>
               <button id="add-host" type="button" class="btn outline" data-i18n="ssh.add"></button>
             </div>
+            <input id="host-search" type="search" class="search" autocomplete="off" spellcheck="false"
+              data-i18n-placeholder="ssh.search" data-i18n-label="ssh.search" hidden />
           </div>
           <p id="hosts-empty" class="empty" data-i18n="ssh.empty" hidden></p>
+          <p id="hosts-nomatch" class="empty" hidden></p>
           <ul id="host-list" class="drive-list" data-i18n-label="ssh.list"></ul>
         </section>
 

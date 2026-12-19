@@ -8,6 +8,8 @@ import { messageOf } from './messages.ts';
 
 const list = document.querySelector<HTMLUListElement>('#host-list')!;
 const empty = document.querySelector<HTMLElement>('#hosts-empty')!;
+const noMatch = document.querySelector<HTMLElement>('#hosts-nomatch')!;
+const search = document.querySelector<HTMLInputElement>('#host-search')!;
 
 const dialog = document.querySelector<HTMLDialogElement>('#host-dialog')!;
 const title = document.querySelector<HTMLElement>('#hd-title')!;
@@ -144,10 +146,22 @@ function button(label: string, className: string, action: () => void): HTMLButto
   return el;
 }
 
+/** Every word of the query must appear in the host's name, address, user or port. */
+function matches(host: SshHost, words: string[]): boolean {
+  const text = `${host.name} ${host.username}@${host.host}:${host.port}`.toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
 function render(): void {
+  const query = search.value.trim();
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = words.length ? hosts.filter((host) => matches(host, words)) : hosts;
   empty.hidden = hosts.length > 0;
+  search.hidden = hosts.length === 0 && !query;
+  noMatch.hidden = hosts.length === 0 || shown.length > 0;
+  if (!noMatch.hidden) noMatch.textContent = t('ssh.noMatch', { query });
   list.replaceChildren(
-    ...hosts.map((host) => {
+    ...shown.map((host) => {
       const item = document.createElement('li');
       item.className = 'drive';
 
@@ -262,6 +276,20 @@ async function exportHosts(): Promise<void> {
 }
 
 export function initHosts(): void {
+  search.addEventListener('input', render);
+  search.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !search.value) return;
+    search.value = '';
+    render();
+  });
+  // Ctrl/Cmd+F jumps to the search while the SSH panel is open.
+  addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() !== 'f' || !(event.ctrlKey || event.metaKey) || dialog.open) return;
+    if (search.hidden || search.closest<HTMLElement>('.panel')!.hidden) return;
+    event.preventDefault();
+    search.focus();
+    search.select();
+  });
   sshConfigInput.addEventListener('change', syncSource);
   document.querySelector<HTMLButtonElement>('#import-hosts')!.addEventListener('click', () => void importHosts());
   document.querySelector<HTMLButtonElement>('#export-hosts')!.addEventListener('click', () => void exportHosts());
