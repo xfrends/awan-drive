@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window and the terminal window may call the app's own commands and listen to its events.",
-  "windows": ["main", "terminal"],
+  "description": "The main window, the terminal window, the file windows and the database windows may call the app's own commands and listen to its events.",
+  "windows": ["main", "terminal", "files-*", "db-*"],
   "permissions": ["core:default"]
 }

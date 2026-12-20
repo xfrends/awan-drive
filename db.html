@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Database — Awan Drive</title>
+    <link rel="stylesheet" href="/src/db.css" />
+  </head>
+  <body>
+    <!-- A database window (db.ts): databases and tables on the left, tabs on the right. -->
+    <header class="topbar">
+      <span id="db-kind" class="kind"></span>
+      <strong id="db-name"></strong>
+      <span id="db-address" class="muted"></span>
+      <span class="spacer"></span>
+      <div id="tx-bar" class="tx-bar" hidden>
+        <span id="tx-text"></span>
+        <button id="tx-rollback" type="button" class="btn small" data-i18n="dbw.rollback"></button>
+        <button id="tx-commit" type="button" class="btn small primary" data-i18n="dbw.commit"></button>
+      </div>
+      <label class="toggle" data-i18n-title="dbw.safeTip">
+        <input id="safe-mode" type="checkbox" checked />
+        <span data-i18n="dbw.safe"></span>
+      </label>
+    </header>
+
+    <main class="db-main">
+      <aside class="tree">
+        <label class="tree-db">
+          <span data-i18n="dbw.database"></span>
+          <select id="database"></select>
+        </label>
+        <input id="table-filter" type="search" class="filter" autocomplete="off" spellcheck="false" data-i18n-placeholder="dbw.filterTables" />
+        <ul id="tables" class="tables" role="listbox" data-i18n-label="dbw.tables"></ul>
+        <p id="tables-empty" class="muted pad" data-i18n="dbw.noTables" hidden></p>
+      </aside>
+
+      <section class="work">
+        <nav id="tabs" class="tabs" role="tablist">
+          <button id="new-query" type="button" class="tab-add" data-i18n-title="dbw.newQuery" data-i18n-label="dbw.newQuery">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>SQL</span>
+          </button>
+        </nav>
+        <div id="pages" class="pages">
+          <div id="welcome" class="welcome">
+            <p data-i18n="dbw.welcome"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Connecting, or a problem connecting (db.ts `showState`). -->
+      <div id="state" class="overlay" hidden>
+        <div class="card">
+          <h3 id="state-title"></h3>
+          <p id="state-text"></p>
+          <code id="state-code" hidden></code>
+          <div class="actions">
+            <button id="state-action" type="button" class="btn primary" hidden></button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <!-- One menu element, reused for every right-click menu. -->
+    <div id="menu" class="menu" role="menu" hidden></div>
+
+    <!-- Questions and the row form (db.ts `ask`). -->
+    <div id="modal" class="overlay window" role="dialog" aria-labelledby="modal-title" hidden>
+      <form class="card" novalidate>
+        <h2 id="modal-title"></h2>
+        <p id="modal-text"></p>
+        <div id="modal-fields" class="row-fields" hidden></div>
+        <p id="modal-error" class="error" hidden></p>
+        <div class="actions">
+          <button id="modal-no" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="modal-yes" type="submit" class="btn primary"></button>
+        </div>
+      </form>
+    </div>
+
+    <script type="module" src="/src/db.ts"></script>
+  </body>
+</html>

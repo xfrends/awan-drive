@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "files",
+  "description": "File and database windows may close themselves and copy text.",
+  "windows": ["files-*", "db-*"],
+  "permissions": ["core:window:allow-close", "core:window:allow-destroy", "clipboard-manager:allow-write-text"]
+}

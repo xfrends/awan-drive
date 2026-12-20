@@ -9,7 +9,9 @@
 //! app keeps them working even when the core could not start.
 
 pub mod config;
+pub mod db;
 pub mod error;
+pub mod files;
 pub mod mirror;
 pub mod mount;
 pub mod platform;

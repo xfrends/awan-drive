@@ -256,6 +256,36 @@ Daftar host tersinkron dua arah dengan `~/.ssh/config`, file yang juga dibaca pe
   disalin apa adanya, host yang hanya di app dibuatkan bloknya. Password dan passphrase tidak
   ikut diekspor.
 
+#### File: SFTP, FTP, FTPS
+
+Tombol **File** di tiap host membuka jendela file dua panel seperti Termius: komputer ini di
+kiri, server di kanan, dan antrean transfer di bawah.
+
+- Host SSH dibuka lewat **SFTP** dengan login dan pemeriksaan kunci server yang sama seperti
+  terminal. Host **FTP** dan **FTPS** ditambahkan lewat pilihan **Protokol** di dialog host;
+  host itu hanya punya jendela file (tanpa terminal), selalu login dengan password, dan disimpan
+  di app saja (`~/.ssh/config` hanya untuk SSH, jadi ikut tidak diekspor).
+- FTPS memakai TLS explicit (`AUTH TLS`). Sertifikat yang dijamin otoritas publik langsung
+  dipercaya; sertifikat lain (misalnya self-signed) ditanyakan dulu dengan sidik jarinya, lalu
+  diingat bersama kunci server SSH. FTP biasa tidak terenkripsi, dan diberi tanda di daftar host.
+- Pindahkan file dengan menyeret ke panel lain, klik dua kali pada file, tombol
+  **Unggah**/**Unduh**, atau menu klik kanan. Folder disalin beserta isinya, dan app bertanya dulu
+  sebelum menimpa nama yang sudah ada. Transfer bisa dihentikan; file yang setengah tersalin
+  dihapus. FTP memakai koneksi terpisah untuk tiap transfer, jadi menjelajah tetap jalan.
+- Menu klik kanan juga untuk ganti nama, hapus (folder beserta isinya), folder baru, salin lokasi,
+  dan **Izin** (chmod) di sisi server.
+
+| Tombol (di daftar file) | Fungsi |
+| --- | --- |
+| Enter / klik dua kali | Buka folder, atau salin file ke panel lain |
+| Backspace | Naik satu folder |
+| Delete | Hapus |
+| F2 | Ganti nama |
+| F5 | Muat ulang |
+| Ctrl+A | Pilih semua |
+| Ctrl+L | Ketik lokasi folder |
+| Tab | Pindah ke panel lain |
+
 | Pintasan | Fungsi |
 | --- | --- |
 | Ctrl+Shift+O | Bagi panel atas-bawah |
@@ -267,6 +297,45 @@ Daftar host tersinkron dua arah dengan `~/.ssh/config`, file yang juga dibaca pe
 | Ctrl+PageUp / Ctrl+PageDown | Pindah tab |
 | Ctrl++ / Ctrl+- / Ctrl+0 (atau Ctrl+scroll) | Perbesar / perkecil / ukuran teks normal, untuk semua panel; ukurannya diingat |
 | Ctrl+Shift+Q | Tutup jendela terminal |
+
+### Database (MariaDB, PostgreSQL, SQLite)
+
+Bagian **Database** menyimpan koneksi ke MariaDB/MySQL, PostgreSQL, dan file SQLite. Tombol **Buka**
+memunculkan jendela database: daftar database dan tabel di kiri, tab di kanan.
+
+- **Koneksi**: server, port, user, password, database awal, dan enkripsi TLS (kalau tersedia,
+  wajib, atau mati). Password disimpan di penyimpanan kunci sistem. **Tes koneksi** mencoba
+  menghubungkan sebelum disimpan.
+- **Lewat SSH**: pilih host SSH yang sudah tersimpan. App login seperti terminal (dengan
+  pemeriksaan kunci server yang sama), lalu meneruskan koneksi database lewat SSH. Alamat server
+  ditulis seperti yang terlihat dari host SSH, biasanya `127.0.0.1`. SQLite hanya untuk file di
+  komputer ini.
+- **Tab tabel**: **Data** (100 baris per halaman, urutkan dengan klik judul kolom, saring dengan
+  kondisi `WHERE`) dan **Struktur** (kolom, tipe, null, bawaan, primary key, indeks).
+- **Mengubah baris**: klik dua kali sel untuk mengubah nilainya, klik kanan untuk menjadikan NULL
+  atau membuka formulir baris, **Tambah baris**, dan **Hapus** untuk baris yang dipilih. Baris
+  ditemukan lewat primary key-nya, jadi tabel tanpa primary key dan view hanya bisa dibaca di
+  sini (ubah lewat SQL). Nilai selalu dikirim sebagai parameter, tidak disisipkan ke SQL.
+- **Query SQL** (tombol + atau Ctrl+T): Ctrl+Enter menjalankan perintah di kursor atau yang
+  dipilih, Ctrl+Shift+Enter semuanya. Tiap hasil tampil sebagai tabel (maksimal 1000 baris)
+  atau jumlah baris yang terpengaruh.
+- **Mode aman** (menyala di tiap jendela baru): setiap perubahan, dari tabel maupun SQL, berjalan
+  di dalam transaksi (`BEGIN`) dan belum tersimpan sampai **Commit** di bar atas; **Rollback**
+  membatalkannya. Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya. Jendela
+  lain belum melihat perubahan sebelum di-commit. Menutup jendela atau keluar dari app dengan
+  perubahan yang belum di-commit akan ditanyakan dulu (lalu di-rollback). MariaDB langsung
+  menyimpan `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, dan `RENAME` walaupun di dalam transaksi, jadi
+  app bertanya dulu sebelum menjalankannya. PostgreSQL dan SQLite bisa me-rollback perintah itu.
+  Tanpa mode aman, setiap perubahan langsung tersimpan.
+
+| Tombol (di jendela database) | Fungsi |
+| --- | --- |
+| Ctrl+Enter / Ctrl+Shift+Enter | Jalankan perintah di kursor / semua |
+| Ctrl+T | Query SQL baru |
+| Ctrl+W | Tutup tab |
+| F5 | Muat ulang tab |
+| Enter / Escape (saat mengubah sel) | Simpan / batal |
+| Delete | Hapus baris yang dipilih |
 
 ### Pengaturan dan tray
 
@@ -327,7 +396,8 @@ npm run app:build    # buat installer untuk sistem ini (target/release/bundle/)
 | --- | --- |
 | `npm run dev` | Antarmuka saja di browser (`http://127.0.0.1:1420`), dengan backend tiruan |
 | `npm run typecheck` | Periksa tipe TypeScript |
-| `cargo test -p awan-core` | Unit test core |
+| `cargo test -p awan-core` | Unit test core, termasuk SFTP terhadap server SFTP di dalam proses dan FTP/FTPS terhadap server FTP kecil yang dijalankan tes sendiri |
+| `AWAN_TEST_MYSQL=user:pass@127.0.0.1:3306/db AWAN_TEST_POSTGRES=user:pass@127.0.0.1:5432/db cargo test -p awan-core --test db -- --ignored` | Uji jendela database terhadap server MariaDB/PostgreSQL sungguhan (membuat dan menghapus tabel `awan_*` di database itu) |
 | `cargo test -p awan-core --test ssh -- --ignored` | Uji sesi SSH terhadap `sshd` pribadi di port acak (Linux; perlu `openssh-server` terpasang, tidak perlu root) |
 | `npm run e2e` | Uji end-to-end: server S3 lokal (`rclone serve s3`); drive stream + cache (mount FUSE, salin dua arah), drive stream langsung (membaca tanpa menyimpan, tampungan unggah dibersihkan) dan drive mirror (sinkron dua arah, konflik, pengaman, offline, ganti nama) |
 | `npm run fetch-rclone [target]` | Unduh rclone versi ter-pin (checksum diverifikasi) |
@@ -338,7 +408,9 @@ npm run app:build    # buat installer untuk sistem ini (target/release/bundle/)
 ```
 index.html           kerangka jendela: bagian di kiri, panel di kanan, dialog penyiapan
 terminal.html        jendela terminal: tab, panel split, sesi lokal dan SSH
-src/                 antarmuka: stepper.ts, drives.ts, hosts.ts, terminal.ts, providers.ts, api.ts, messages.ts
+files.html           jendela file: komputer ini dan server (SFTP/FTP/FTPS), antrean transfer
+db.html              jendela database: database dan tabel, tab data/struktur/query, mode aman
+src/                 antarmuka: stepper.ts, drives.ts, hosts.ts, dbs.ts, terminal.ts, files.ts, db.ts, providers.ts, api.ts, messages.ts
   i18n.ts            teks antarmuka dalam English (bawaan) dan Bahasa Indonesia
 docs/                situs GitHub Pages (Indonesia dan Inggris) beserta screenshot
 crates/core/         awan-core: semua logika tanpa GUI
@@ -351,8 +423,12 @@ crates/core/         awan-core: semua logika tanpa GUI
   ssh.rs             host SSH (dari ~/.ssh/config dan ssh_hosts.json), impor/ekspor, kunci server yang dikenal, sesi SSH (russh)
   ssh_config.rs      membaca ~/.ssh/config seperti OpenSSH dan mengubah satu blok Host di tempat
   terminal.rs        event sesi terminal, shell lokal di PTY/ConPTY (portable-pty)
+  files.rs           jendela file: SFTP (russh-sftp), FTP/FTPS (suppaftp), file lokal, transfer
+  db.rs              koneksi database dan jendela database: MariaDB/MySQL, PostgreSQL, SQLite (sqlx), tunnel SSH, mode aman
   tests/e2e.rs       uji end-to-end
   tests/ssh.rs       uji sesi SSH terhadap sshd lokal
+  tests/ftp.rs       uji FTP dan FTPS terhadap server FTP kecil di dalam tes
+  tests/db.rs        uji jendela database terhadap server MariaDB/PostgreSQL (lewat variabel lingkungan)
 src-tauri/           app desktop: jendela, tray, perintah (lapisan tipis di atas awan-core)
 scripts/             fetch-rclone.mjs, fetch-winfsp.mjs, e2e.sh
 ```
@@ -366,7 +442,8 @@ Berkas yang dipakai app saat berjalan (Ubuntu; di Windows di bawah `%APPDATA%` /
 | `~/.ssh/config` | Host SSH yang tersinkron (dibaca dan ditulis app); salinan aslinya di `~/.ssh/config.awan-drive.bak` |
 | `~/.config/id.web.frendi.awandrive/ssh_hosts.json` | Host SSH yang hanya disimpan di app (tanpa password/passphrase; private key hanya dirujuk lewat lokasinya) |
 | `~/.config/id.web.frendi.awandrive/ssh_config_hosts.json` | Host `~/.ssh/config` mana yang login dengan password |
-| `~/.config/id.web.frendi.awandrive/ssh_known_hosts.json` | Sidik jari kunci server SSH yang sudah dipercayai |
+| `~/.config/id.web.frendi.awandrive/ssh_known_hosts.json` | Sidik jari kunci server SSH (dan sertifikat FTPS, sebagai `ftps://host:port`) yang sudah dipercayai |
+| `~/.config/id.web.frendi.awandrive/db_connections.json` | Koneksi database (tanpa password) |
 | `~/.cache/id.web.frendi.awandrive/drives/<id>/` | Cache file tiap drive; untuk drive mirror, catatan sinkron terakhir (`bisync/`) dan MD5 yang diingat (`hashes/`) |
 | `~/.local/share/id.web.frendi.awandrive/logs/<id>.log` | Log rclone tiap drive |
 
