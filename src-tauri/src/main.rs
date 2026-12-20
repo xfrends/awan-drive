@@ -8,6 +8,8 @@ mod commands;
 use awan_core::error::{AppError, Result};
 use awan_core::rclone::Rclone;
 use awan_core::secrets::KeyringStore;
+use awan_core::db::{DbConnections, DbSessions};
+use awan_core::files::FileSessions;
 use awan_core::ssh::SshManager;
 use awan_core::terminal::LocalTerminals;
 use awan_core::{Core, Paths};
@@ -29,11 +31,19 @@ impl AppState {
 /// Label of the one terminal window; its tabs hold every terminal session.
 pub const TERMINAL_WINDOW: &str = "terminal";
 
-/// Saved SSH hosts and every terminal session, SSH or local. Independent of the core, so
-/// terminals work even when rclone is missing.
+/// Label prefix of file windows: one window per browsed host, `files-<hex>`.
+pub const FILES_WINDOW_PREFIX: &str = "files-";
+/// Label prefix of database windows: one window per opened connection, `db-<hex>`.
+pub const DB_WINDOW_PREFIX: &str = "db-";
+
+/// Saved hosts, every terminal session (SSH or local), and the file browsers with their
+/// transfers. Independent of the core, so they work even when rclone is missing.
 pub struct TerminalState {
     pub ssh: Arc<SshManager>,
     pub local: Arc<LocalTerminals>,
+    pub files: Arc<FileSessions>,
+    pub db: Arc<DbConnections>,
+    pub dbs: Arc<DbSessions>,
 }
 
 impl TerminalState {
@@ -44,11 +54,15 @@ impl TerminalState {
     pub fn close_owned_by(&self, owner: &str) {
         self.ssh.close_owned_by(owner);
         self.local.close_owned_by(owner);
+        self.files.close_owned_by(owner);
+        self.dbs.close_owned_by(owner);
     }
 
     pub fn close_all(&self) {
         self.ssh.close_all();
         self.local.close_all();
+        self.files.close_all();
+        self.dbs.close_all();
     }
 }
 
@@ -62,6 +76,10 @@ struct QuitBlocked {
     in_use: bool,
     /// Terminal sessions (SSH or local) still open.
     ssh_sessions: usize,
+    /// File transfers still running.
+    transfers: usize,
+    /// Database windows with changes not yet committed.
+    db_changes: usize,
 }
 
 fn init_core(app: &AppHandle) -> Result<Arc<Core>> {
@@ -91,10 +109,13 @@ pub fn show_main(app: &AppHandle) {
 pub fn quit(app: &AppHandle, force: bool) {
     let app = app.clone();
     std::thread::spawn(move || {
-        let sessions = app.state::<TerminalState>().session_count();
-        if !force && sessions > 0 {
+        let terminals = app.state::<TerminalState>();
+        let (sessions, transfers) = (terminals.session_count(), terminals.files.transfer_count());
+        let db_changes = terminals.dbs.pending_count();
+        if !force && sessions + transfers + db_changes > 0 {
             show_main(&app);
-            let _ = app.emit("quit-blocked", QuitBlocked { pending_uploads: 0, in_use: false, ssh_sessions: sessions });
+            let blocked = QuitBlocked { pending_uploads: 0, in_use: false, ssh_sessions: sessions, transfers, db_changes };
+            let _ = app.emit("quit-blocked", blocked);
             return;
         }
         if let Ok(core) = app.state::<AppState>().core() {
@@ -102,7 +123,7 @@ pub fn quit(app: &AppHandle, force: bool) {
             let failures = if pending_uploads > 0 { Vec::new() } else { core.shutdown(force) };
             if !force && (pending_uploads > 0 || !failures.is_empty()) {
                 show_main(&app);
-                let _ = app.emit("quit-blocked", QuitBlocked { pending_uploads, in_use: !failures.is_empty(), ssh_sessions: 0 });
+                let _ = app.emit("quit-blocked", QuitBlocked { pending_uploads, in_use: !failures.is_empty(), ssh_sessions: 0, transfers: 0, db_changes: 0 });
                 let _ = app.emit("drives-changed", ());
                 return;
             }
@@ -169,6 +190,9 @@ fn main() {
             app.manage(TerminalState {
                 ssh: Arc::new(SshManager::new(&config_dir, awan_core::ssh_config::default_path(), Box::new(KeyringStore::new()))),
                 local: Arc::default(),
+                files: Arc::default(),
+                db: Arc::new(DbConnections::new(&config_dir, Box::new(KeyringStore::new()))),
+                dbs: Arc::default(),
             });
             build_tray(&handle)?;
 
@@ -190,7 +214,7 @@ fn main() {
                 api.prevent_close();
                 let _ = window.hide();
             }
-            // The terminal window takes its sessions along.
+            // The terminal window and file windows take their sessions along.
             WindowEvent::Destroyed if window.label() != "main" => {
                 window.state::<TerminalState>().close_owned_by(window.label());
             }
@@ -227,6 +251,40 @@ fn main() {
             commands::term_resize,
             commands::term_close,
             commands::term_close_all,
+            commands::open_files,
+            commands::files_open,
+            commands::files_list,
+            commands::files_mkdir,
+            commands::files_rename,
+            commands::files_remove,
+            commands::files_chmod,
+            commands::files_transfer,
+            commands::files_cancel,
+            commands::files_close,
+            commands::db_list,
+            commands::db_save,
+            commands::db_delete,
+            commands::db_test,
+            commands::open_db,
+            commands::db_open,
+            commands::db_databases,
+            commands::db_use,
+            commands::db_tables,
+            commands::db_structure,
+            commands::db_rows,
+            commands::db_insert,
+            commands::db_update,
+            commands::db_delete_rows,
+            commands::db_query,
+            commands::db_commit,
+            commands::db_rollback,
+            commands::db_safe_mode,
+            commands::db_close,
+            commands::local_home,
+            commands::local_list,
+            commands::local_mkdir,
+            commands::local_rename,
+            commands::local_remove,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Awan Drive");

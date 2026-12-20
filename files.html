@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Files — Awan Drive</title>
+    <link rel="stylesheet" href="/src/files.css" />
+  </head>
+  <body>
+    <!-- A file window (files.ts): this computer on the left, a host on the right, transfers below. -->
+    <header class="topbar">
+      <span id="host-kind" class="kind"></span>
+      <strong id="host-name"></strong>
+      <span id="host-address" class="muted"></span>
+      <span class="spacer"></span>
+      <label class="toggle">
+        <input id="show-hidden" type="checkbox" />
+        <span data-i18n="files.showHidden"></span>
+      </label>
+    </header>
+
+    <main class="panes">
+      <section id="local" class="pane" data-side="local" aria-labelledby="local-title"></section>
+      <section id="remote" class="pane" data-side="remote" aria-labelledby="remote-title"></section>
+    </main>
+
+    <section id="transfers" class="transfers" hidden>
+      <header>
+        <strong data-i18n="files.transfers"></strong>
+        <span class="spacer"></span>
+        <button id="clear-transfers" type="button" class="link" data-i18n="files.clearDone"></button>
+      </header>
+      <ul id="transfer-list"></ul>
+    </section>
+
+    <!-- One menu element, reused for every right-click menu. -->
+    <div id="menu" class="menu" role="menu" hidden></div>
+
+    <!-- Questions: confirm, a name to type, a fingerprint to trust (files.ts `ask`). -->
+    <div id="modal" class="overlay window" role="dialog" aria-labelledby="modal-title" hidden>
+      <form class="card" novalidate>
+        <h2 id="modal-title"></h2>
+        <p id="modal-text"></p>
+        <code id="modal-code" hidden></code>
+        <input id="modal-input" type="text" autocomplete="off" spellcheck="false" hidden />
+        <p id="modal-error" class="error" hidden></p>
+        <div class="actions">
+          <button id="modal-no" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="modal-yes" type="submit" class="btn primary"></button>
+        </div>
+      </form>
+    </div>
+
+    <script type="module" src="/src/files.ts"></script>
+  </body>
+</html>

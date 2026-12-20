@@ -26,6 +26,9 @@
         <button type="button" class="nav" data-view="ssh" data-i18n-tip="nav.ssh.tip">
           <strong data-i18n="nav.ssh"></strong>
         </button>
+        <button type="button" class="nav" data-view="db" data-i18n-tip="nav.db.tip">
+          <strong data-i18n="nav.db"></strong>
+        </button>
         <button type="button" class="nav" data-view="settings" data-i18n-tip="nav.settings.tip">
           <strong data-i18n="nav.settings"></strong>
         </button>
@@ -55,18 +58,43 @@
             <h2 id="ssh-title" data-i18n="ssh.title"></h2>
             <p data-i18n="ssh.lead"></p>
             <p class="note" data-i18n-html="ssh.note"></p>
-            <div class="head-actions">
-              <button id="open-local" type="button" class="btn" data-i18n="ssh.local"></button>
-              <button id="import-hosts" type="button" class="btn" data-i18n="ssh.import"></button>
-              <button id="export-hosts" type="button" class="btn" data-i18n="ssh.export"></button>
-              <button id="add-host" type="button" class="btn outline" data-i18n="ssh.add"></button>
+            <div class="head-actions toolbar">
+              <button id="open-local" type="button" class="btn icon" data-i18n-title="ssh.local" data-i18n-label="ssh.local">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>
+              </button>
+              <button id="import-hosts" type="button" class="btn icon" data-i18n-title="ssh.import" data-i18n-label="ssh.import">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>
+              </button>
+              <button id="export-hosts" type="button" class="btn icon" data-i18n-title="ssh.export" data-i18n-label="ssh.export">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg>
+              </button>
+              <button id="add-host" type="button" class="btn icon outline" data-i18n-title="ssh.add" data-i18n-label="ssh.add">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <input id="host-search" type="search" class="search" autocomplete="off" spellcheck="false"
+                data-i18n-placeholder="ssh.search" data-i18n-label="ssh.search" hidden />
             </div>
-            <input id="host-search" type="search" class="search" autocomplete="off" spellcheck="false"
-              data-i18n-placeholder="ssh.search" data-i18n-label="ssh.search" hidden />
           </div>
           <p id="hosts-empty" class="empty" data-i18n="ssh.empty" hidden></p>
           <p id="hosts-nomatch" class="empty" hidden></p>
           <ul id="host-list" class="drive-list" data-i18n-label="ssh.list"></ul>
+        </section>
+
+        <section class="panel" data-panel="db" aria-labelledby="db-title" hidden>
+          <div class="panel-head">
+            <h2 id="db-title" data-i18n="db.title"></h2>
+            <p data-i18n="db.lead"></p>
+            <div class="head-actions toolbar">
+              <button id="add-db" type="button" class="btn icon outline" data-i18n-title="db.add" data-i18n-label="db.add">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <input id="db-search" type="search" class="search" autocomplete="off" spellcheck="false"
+                data-i18n-placeholder="db.search" data-i18n-label="db.search" hidden />
+            </div>
+          </div>
+          <p id="dbs-empty" class="empty" data-i18n="db.empty" hidden></p>
+          <p id="dbs-nomatch" class="empty" hidden></p>
+          <ul id="db-list" class="drive-list" data-i18n-label="db.list"></ul>
         </section>
 
         <section class="panel" data-panel="settings" aria-labelledby="settings-title" hidden>
@@ -238,6 +266,13 @@
     <dialog id="host-dialog" class="dialog">
       <form method="dialog" novalidate>
         <h2 id="hd-title"></h2>
+        <fieldset class="field segmented">
+          <legend data-i18n="hd.protocol"></legend>
+          <label><input type="radio" name="hd-protocol" value="ssh" checked /><span>SSH</span></label>
+          <label><input type="radio" name="hd-protocol" value="ftp" /><span>FTP</span></label>
+          <label><input type="radio" name="hd-protocol" value="ftps" /><span>FTPS</span></label>
+        </fieldset>
+        <small id="hd-protocol-hint" class="hint"></small>
         <label class="field">
           <span id="hd-name-label"></span>
           <input id="hd-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" />
@@ -257,7 +292,7 @@
           <span data-i18n="hd.user"></span>
           <input id="hd-user" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="hd.userPlaceholder" />
         </label>
-        <fieldset class="field segmented">
+        <fieldset id="hd-method-field" class="field segmented">
           <legend data-i18n="hd.method"></legend>
           <label><input type="radio" name="hd-method" value="password" checked /><span data-i18n="hd.password"></span></label>
           <label><input type="radio" name="hd-method" value="key" /><span data-i18n="hd.key"></span></label>
@@ -275,7 +310,7 @@
           <input id="hd-secret" type="password" autocomplete="off" spellcheck="false" />
           <small id="hd-secret-hint"></small>
         </label>
-        <label class="check">
+        <label id="hd-sshconfig-field" class="check">
           <input id="hd-sshconfig" type="checkbox" checked />
           <span data-i18n-html="hd.sshConfig"></span>
         </label>
@@ -284,6 +319,78 @@
           <span class="spacer"></span>
           <button id="hd-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
           <button id="hd-save" type="submit" class="btn primary" data-i18n="common.save"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Add or change a database connection (dbs.ts). -->
+    <dialog id="db-dialog" class="dialog">
+      <form method="dialog" novalidate>
+        <h2 id="dd-title"></h2>
+        <fieldset class="field segmented">
+          <legend data-i18n="dd.engine"></legend>
+          <label><input type="radio" name="dd-engine" value="mysql" checked /><span>MariaDB / MySQL</span></label>
+          <label><input type="radio" name="dd-engine" value="postgres" /><span>PostgreSQL</span></label>
+          <label><input type="radio" name="dd-engine" value="sqlite" /><span>SQLite</span></label>
+        </fieldset>
+        <label class="field">
+          <span data-i18n="dd.name"></span>
+          <input id="dd-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" data-i18n-placeholder="dd.namePlaceholder" />
+        </label>
+        <div id="dd-file-field" class="field" hidden>
+          <span data-i18n="dd.file"></span>
+          <div class="field-row">
+            <input id="dd-path" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="dd.filePlaceholder" />
+            <button id="dd-pick" type="button" class="btn" data-i18n="hd.pickFile"></button>
+          </div>
+        </div>
+        <div id="dd-server-fields">
+          <div class="field-row">
+            <label class="field grow">
+              <span data-i18n="dd.host"></span>
+              <input id="dd-host" type="text" autocomplete="off" spellcheck="false" value="127.0.0.1" />
+            </label>
+            <label class="field port">
+              <span data-i18n="hd.port"></span>
+              <input id="dd-port" type="number" min="1" max="65535" value="3306" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field grow">
+              <span data-i18n="dd.user"></span>
+              <input id="dd-user" type="text" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="field grow">
+              <span data-i18n="hd.password"></span>
+              <input id="dd-secret" type="password" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <label class="field">
+            <span data-i18n="dd.database"></span>
+            <input id="dd-database" type="text" autocomplete="off" spellcheck="false" data-i18n-placeholder="dd.databasePlaceholder" />
+          </label>
+          <div class="field-row">
+            <label class="field grow">
+              <span data-i18n="dd.ssh"></span>
+              <select id="dd-ssh"></select>
+            </label>
+            <label class="field grow">
+              <span data-i18n="dd.tls"></span>
+              <select id="dd-tls">
+                <option value="prefer" data-i18n="dd.tlsPrefer"></option>
+                <option value="require" data-i18n="dd.tlsRequire"></option>
+                <option value="off" data-i18n="dd.tlsOff"></option>
+              </select>
+            </label>
+          </div>
+          <small id="dd-ssh-hint" class="hint" data-i18n="dd.sshHint"></small>
+        </div>
+        <p id="dd-status" class="status" role="status" hidden></p>
+        <div class="actions">
+          <button id="dd-test" type="button" class="btn" data-i18n="dd.test"></button>
+          <span class="spacer"></span>
+          <button id="dd-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="dd-save" type="submit" class="btn primary" data-i18n="common.save"></button>
         </div>
       </form>
     </dialog>

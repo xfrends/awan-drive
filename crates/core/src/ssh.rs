@@ -1,4 +1,8 @@
-//! Saved SSH hosts and the remote terminal sessions opened to them.
+//! Saved hosts and the remote terminal sessions opened to them.
+//!
+//! Most hosts are SSH servers: they open terminals here and file browsers over SFTP (see
+//! `files.rs`). A host kept by the app may also be an FTP or FTPS server, which only opens a file
+//! browser. Everything below about `~/.ssh/config`, keys and server keys is about SSH hosts.
 //!
 //! Hosts come from two places. Most live in the user's `~/.ssh/config`, the same file the `ssh`
 //! command reads, and the app reads and changes them there (see `ssh_config.rs`); their id is
@@ -34,7 +38,7 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 
 /// How long to wait for the server to answer and the login to finish.
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+pub(crate) const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// How the app logs in to a host.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -45,6 +49,28 @@ pub enum SshAuth {
     /// A private key file (PEM or OpenSSH format). Its passphrase, if any, is in the keyring.
     #[serde(rename_all = "camelCase")]
     Key { key_path: String },
+}
+
+/// What a host speaks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Protocol {
+    /// Terminals over SSH, files over SFTP.
+    #[default]
+    Ssh,
+    /// Files over plain FTP: the password and the files cross the network unencrypted.
+    Ftp,
+    /// Files over FTP secured with TLS (explicit, `AUTH TLS`).
+    Ftps,
+}
+
+impl Protocol {
+    pub fn default_port(self) -> u16 {
+        match self {
+            Protocol::Ssh => 22,
+            Protocol::Ftp | Protocol::Ftps => 21,
+        }
+    }
 }
 
 /// Where a host is kept.
@@ -70,7 +96,11 @@ pub struct SshHost {
     pub port: u16,
     pub username: String,
     /// For `~/.ssh/config` hosts, the key path as written there (`~` and `%` tokens allowed).
+    /// FTP and FTPS hosts always log in with a password.
     pub auth: SshAuth,
+    /// Hosts saved before FTP existed are SSH hosts; `~/.ssh/config` only holds SSH hosts.
+    #[serde(default)]
+    pub protocol: Protocol,
     #[serde(default)]
     pub source: HostSource,
     /// A `~/.ssh/config` host the app cannot change: it is in an included file, or its block
@@ -91,6 +121,8 @@ pub struct SshHostInput {
     pub port: u16,
     pub username: String,
     pub auth: SshAuth,
+    #[serde(default)]
+    pub protocol: Protocol,
     /// Where to keep the host. Changing it moves the host.
     #[serde(default)]
     pub source: HostSource,
@@ -124,6 +156,14 @@ impl SshHost {
                 return Err(AppError::invalid("key file must be an absolute path"));
             }
         }
+        if self.protocol != Protocol::Ssh {
+            if self.source != HostSource::App {
+                return Err(AppError::new("host_ftp_in_config", "~/.ssh/config only holds SSH hosts"));
+            }
+            if self.auth != SshAuth::Password {
+                return Err(AppError::invalid("FTP hosts log in with a password"));
+            }
+        }
         // An alias goes after `Host`, where spaces separate names and wildcards make patterns.
         let alias_ok = |c: char| !c.is_whitespace() && !matches!(c, '*' | '?' | '!' | '#' | '"' | '=');
         if self.source == HostSource::SshConfig && !self.name.chars().all(alias_ok) {
@@ -141,9 +181,13 @@ impl SshHost {
         })
     }
 
-    /// `host:port`, the key of the server's fingerprint in the known hosts.
-    fn address(&self) -> String {
-        format!("{}:{}", self.host, self.port)
+    /// The key of the server's fingerprint in the known hosts: `host:port` for an SSH server
+    /// key, `ftps://host:port` for the certificate of an FTPS server.
+    pub(crate) fn address(&self) -> String {
+        match self.protocol {
+            Protocol::Ftps => format!("ftps://{}:{}", self.host, self.port),
+            _ => format!("{}:{}", self.host, self.port),
+        }
     }
 }
 
@@ -216,7 +260,7 @@ struct Session {
 type Sessions = Arc<Mutex<HashMap<String, Session>>>;
 
 /// Checks the server key against the fingerprint known for the host.
-struct Client {
+pub(crate) struct Client {
     expected: Option<String>,
     trust_new: bool,
     /// The fingerprint the server presented, for the caller to keep or report.
@@ -321,6 +365,7 @@ impl SshManager {
                     username: resolved.user.unwrap_or_else(ssh_config::local_user),
                     name: site.alias,
                     auth,
+                    protocol: Protocol::Ssh,
                     source: HostSource::SshConfig,
                     read_only: !site.editable,
                 }
@@ -382,6 +427,7 @@ impl SshManager {
             port: input.port,
             username: input.username,
             auth: input.auth,
+            protocol: input.protocol,
             source: input.source,
             read_only: false,
         };
@@ -520,7 +566,7 @@ impl SshManager {
         Ok(summary)
     }
 
-    /// Write every host to `file` in ssh config format. `~/.ssh/config` hosts are copied as
+    /// Write every SSH host to `file` in ssh config format (FTP hosts have no place there). `~/.ssh/config` hosts are copied as
     /// their blocks are written; the app's own hosts become blocks of their own. Passwords and
     /// passphrases are never written. Returns how many hosts were written.
     pub fn export_config(&self, file: &Path) -> Result<usize> {
@@ -545,7 +591,7 @@ impl SshManager {
                 }
             }
         }
-        for host in self.app_hosts()? {
+        for host in self.app_hosts()?.into_iter().filter(|host| host.protocol == Protocol::Ssh) {
             count += 1;
             let alias: String = host.name.chars().map(|c| if c.is_whitespace() || "*?!#\"=".contains(c) { '-' } else { c }).collect();
             let mut values = block_values(&host);
@@ -567,11 +613,11 @@ impl SshManager {
     }
 
     /// The fingerprint trusted for `host:port`, if any.
-    pub fn known_fingerprint(&self, address: &str) -> Result<Option<String>> {
+    pub(crate) fn known_fingerprint(&self, address: &str) -> Result<Option<String>> {
         Ok(self.known_hosts()?.hosts.get(address).cloned())
     }
 
-    fn remember_fingerprint(&self, address: &str, fingerprint: &str) -> Result<()> {
+    pub(crate) fn remember_fingerprint(&self, address: &str, fingerprint: &str) -> Result<()> {
         let _guard = self.store_lock.lock().unwrap();
         let mut known = self.known_hosts()?;
         known.hosts.insert(address.to_string(), fingerprint.to_string());
@@ -591,7 +637,7 @@ impl SshManager {
     }
 
     /// The saved password or passphrase, if there is one.
-    fn saved_secret(&self, host_id: &str) -> Result<Option<String>> {
+    pub(crate) fn saved_secret(&self, host_id: &str) -> Result<Option<String>> {
         match self.secrets.get(&secret_id(host_id)) {
             Ok(secret) => Ok(Some(secret)),
             Err(err) if err.code == "secret_missing" => Ok(None),
@@ -599,13 +645,15 @@ impl SshManager {
         }
     }
 
-    /// Log in to a host and start a shell in a terminal of `cols` x `rows`. Returns the session
-    /// id; output goes to `sink` until it is sent `TermEvent::Closed`.
+    /// Log in to an SSH host. The connection ends when the returned handle is dropped.
     ///
     /// The server key must match the known one. An unknown key is refused with `hostkey_unknown`
     /// (its fingerprint as detail) unless `trust_new`, which accepts and remembers it.
-    pub async fn open(&self, host_id: &str, owner: &str, cols: u32, rows: u32, trust_new: bool, sink: TermSink) -> Result<String> {
+    pub(crate) async fn connect(&self, host_id: &str, trust_new: bool) -> Result<client::Handle<Client>> {
         let host = self.host(host_id)?;
+        if host.protocol != Protocol::Ssh {
+            return Err(AppError::new("host_not_ssh", "this host is an FTP server"));
+        }
         let secret = self.saved_secret(host_id)?;
         let key = match &host.auth {
             SshAuth::Password => {
@@ -622,7 +670,7 @@ impl SshManager {
         let seen = Arc::new(Mutex::new(None));
         let handler = Client { expected: expected.clone(), trust_new, seen: seen.clone() };
         let login = Login { host: &host, key, password: secret };
-        let (handle, mut channel) = tokio::time::timeout(CONNECT_TIMEOUT, login.run(handler, cols, rows))
+        let handle = tokio::time::timeout(CONNECT_TIMEOUT, login.run(handler))
             .await
             .map_err(|_| AppError::new("ssh_timeout", format!("{address} did not answer in time")))?
             .map_err(|err| match (err, seen.lock().unwrap().clone()) {
@@ -638,6 +686,23 @@ impl SshManager {
                 self.remember_fingerprint(&address, &fingerprint)?;
             }
         }
+        Ok(handle)
+    }
+
+    /// Log in to a host and start a shell in a terminal of `cols` x `rows`. Returns the session
+    /// id; output goes to `sink` until it is sent `TermEvent::Closed`. See `connect` about the
+    /// server key.
+    pub async fn open(&self, host_id: &str, owner: &str, cols: u32, rows: u32, trust_new: bool, sink: TermSink) -> Result<String> {
+        let handle = self.connect(host_id, trust_new).await?;
+        let start = async {
+            let channel = handle.channel_open_session().await.map_err(ssh_error)?;
+            channel.request_pty(false, "xterm-256color", cols, rows, 0, 0, &[]).await.map_err(ssh_error)?;
+            channel.request_shell(false).await.map_err(ssh_error)?;
+            Ok::<_, AppError>(channel)
+        };
+        let mut channel = tokio::time::timeout(CONNECT_TIMEOUT, start)
+            .await
+            .map_err(|_| AppError::new("ssh_timeout", "the server did not start a shell in time"))??;
 
         let id = format!("s{}", random_hex(6));
         let (commands, mut queue) = mpsc::unbounded_channel();
@@ -745,11 +810,11 @@ fn block_values(host: &SshHost) -> BlockValues {
     }
 }
 
-fn ssh_error(err: russh::Error) -> AppError {
+pub(crate) fn ssh_error(err: russh::Error) -> AppError {
     AppError::new("ssh_connect", err.to_string())
 }
 
-/// One login: connect, authenticate, and start a shell in a terminal.
+/// One login: connect and authenticate.
 struct Login<'a> {
     host: &'a SshHost,
     key: Option<russh::keys::PrivateKey>,
@@ -757,12 +822,7 @@ struct Login<'a> {
 }
 
 impl Login<'_> {
-    async fn run(
-        self,
-        handler: Client,
-        cols: u32,
-        rows: u32,
-    ) -> std::result::Result<(client::Handle<Client>, russh::Channel<client::Msg>), LoginError> {
+    async fn run(self, handler: Client) -> std::result::Result<client::Handle<Client>, LoginError> {
         let config = Arc::new(client::Config {
             keepalive_interval: Some(Duration::from_secs(30)),
             keepalive_max: 3,
@@ -785,10 +845,7 @@ impl Login<'_> {
         if !result.success() {
             return Err(AppError::new("ssh_auth", format!("{}@{} refused the login", host.username, host.address())).into());
         }
-        let channel = handle.channel_open_session().await.map_err(ssh_error)?;
-        channel.request_pty(false, "xterm-256color", cols, rows, 0, 0, &[]).await.map_err(ssh_error)?;
-        channel.request_shell(false).await.map_err(ssh_error)?;
-        Ok((handle, channel))
+        Ok(handle)
     }
 }
 
@@ -822,6 +879,7 @@ mod tests {
             port: 22,
             username: "deploy".into(),
             auth,
+            protocol: Protocol::Ssh,
             source: HostSource::App,
             secret: secret.map(Into::into),
         }
@@ -848,10 +906,17 @@ mod tests {
             port: 2222,
             username: "root".into(),
             auth: SshAuth::Password,
+            protocol: Protocol::Ssh,
             source: HostSource::App,
             read_only: false,
         };
         assert!(host.validate().is_ok());
+        // FTP hosts live in the app and log in with a password.
+        let ftp = SshHost { protocol: Protocol::Ftp, port: 21, ..host.clone() };
+        assert!(ftp.validate().is_ok());
+        assert_eq!(SshHost { source: HostSource::SshConfig, ..ftp.clone() }.validate().unwrap_err().code, "host_ftp_in_config");
+        assert!(SshHost { auth: key(), ..ftp.clone() }.validate().is_err());
+        assert_eq!(SshHost { protocol: Protocol::Ftps, ..ftp }.address(), "ftps://example.com:21");
         assert!(SshHost { name: "".into(), ..host.clone() }.validate().is_err());
         assert!(SshHost { host: "a b".into(), ..host.clone() }.validate().is_err());
         assert!(SshHost { port: 0, ..host.clone() }.validate().is_err());
@@ -1017,6 +1082,8 @@ mod tests {
         let (ssh, dir) = manager();
         ssh.save_host(in_config(SshAuth::Password, Some("pw"))).unwrap();
         ssh.save_host(SshHostInput { name: "Lama Sekali".into(), ..input(key(), None) }).unwrap();
+        let ftp = SshHostInput { name: "Arsip FTP".into(), protocol: Protocol::Ftp, port: 21, ..input(SshAuth::Password, Some("pw")) };
+        ssh.save_host(ftp).unwrap();
 
         let incoming = dir.join("incoming");
         fs::write(&incoming, "Host *\n  User all\n\nHost kantor\n  HostName other\n\nHost baru\n  HostName 192.0.2.1\n  ProxyJump bastion\n").unwrap();
@@ -1036,6 +1103,7 @@ mod tests {
         assert!(exported.contains("Host baru\n  HostName 192.0.2.1\n  ProxyJump bastion\n"));
         assert!(exported.contains("Host Lama-Sekali\n    HostName 10.0.0.5\n"));
         assert!(!exported.contains("pw"));
+        assert!(!exported.contains("Arsip"), "FTP hosts are not ssh hosts");
         // What was exported imports cleanly elsewhere.
         assert_eq!(ssh_config::host_blocks(&exported).len(), 3);
         fs::remove_dir_all(dir).unwrap();

@@ -2,6 +2,7 @@
 import { api, asAppError, onDrivesChanged, onQuitBlocked } from './api.ts';
 import { ask } from './confirm.ts';
 import { initDrives, refresh, showBanner, showError } from './drives.ts';
+import { initDbs, refreshDbs } from './dbs.ts';
 import { initHosts, refreshHosts } from './hosts.ts';
 import { applyI18n, lang, LANGS, setLang, t, type Lang } from './i18n.ts';
 import { messageOf } from './messages.ts';
@@ -47,12 +48,15 @@ async function init(): Promise<void> {
       showView(item.dataset.view!);
       // ~/.ssh/config may have been edited outside the app meanwhile.
       if (item.dataset.view === 'ssh') void refreshHosts();
+      if (item.dataset.view === 'db') void refreshDbs();
     });
   }
   addEventListener('focus', () => void refreshHosts());
   // SSH does not need rclone, so it is set up before the startup check below.
   initHosts();
   void refreshHosts();
+  initDbs();
+  void refreshDbs();
 
   document.querySelector<HTMLAnchorElement>('#credit')!.addEventListener('click', (event) => {
     event.preventDefault();
@@ -85,15 +89,21 @@ async function init(): Promise<void> {
 
   document.querySelector<HTMLButtonElement>('#quit')!.addEventListener('click', () => void api.quitApp(false));
   onQuitBlocked(async (info) => {
-    const text =
-      info.sshSessions > 0
-        ? t('quit.sessions', { count: info.sshSessions })
+    const terminals = info.sshSessions > 0 || info.transfers > 0 || info.dbChanges > 0;
+    const text = terminals
+        ? [
+            info.sshSessions > 0 ? t('quit.sessions', { count: info.sshSessions }) : '',
+            info.transfers > 0 ? t('quit.transfers', { count: info.transfers }) : '',
+            info.dbChanges > 0 ? t('quit.dbChanges', { count: info.dbChanges }) : '',
+          ]
+            .filter(Boolean)
+            .join(' ')
         : info.pendingUploads > 0
           ? t('quit.uploads', { count: info.pendingUploads })
           : t('quit.inUse');
     if (!(await ask({ title: t('quit.title'), text, confirm: t('quit.confirm'), danger: true }))) return;
-    // Past the terminals, the drives still get their own checks.
-    if (info.sshSessions > 0) {
+    // Past the terminals and transfers (closed together), the drives still get their own checks.
+    if (terminals) {
       await api.termCloseAll();
       await api.quitApp(false);
     } else {

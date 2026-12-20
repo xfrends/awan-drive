@@ -748,6 +748,11 @@ code {
   color: var(--error);
 }
 
+.status.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
 /* SSH host dialog */
 .field-row {
   display: flex;
@@ -821,13 +826,57 @@ code {
   gap: 8px;
 }
 
-.panel-head .search {
+/* SSH toolbar: icon buttons with the host search filling the rest of the row. */
+.head-actions.toolbar {
+  justify-self: stretch;
+  flex-wrap: nowrap;
+  align-items: center;
   margin-top: 6px;
-  max-width: 420px;
+}
+
+.toolbar .btn {
+  margin-top: 0;
+}
+
+.btn.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.btn.icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.toolbar .search {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin-left: 4px;
 }
 
 select.compact {
   flex: none;
   width: auto;
   min-width: 140px;
+}
+
+/* What the chosen protocol of a host means; a warning for plain FTP. */
+small.hint {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+small.hint.warn {
+  color: var(--warn);
+}
+
+.segmented label:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
 }

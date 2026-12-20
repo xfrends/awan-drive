@@ -5,7 +5,7 @@
 
 use awan_core::random_hex;
 use awan_core::secrets::MemoryStore;
-use awan_core::ssh::{HostSource, SshAuth, SshHostInput, SshManager};
+use awan_core::ssh::{HostSource, Protocol, SshAuth, SshHostInput, SshManager};
 use awan_core::terminal::{TermEvent, TermSink};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -117,6 +117,7 @@ async fn shell_sessions_over_ssh() {
         port,
         username: user(),
         auth: SshAuth::Key { key_path: dir.join(key).to_string_lossy().into_owned() },
+        protocol: Protocol::Ssh,
         source: HostSource::App,
         secret: secret.map(Into::into),
     };

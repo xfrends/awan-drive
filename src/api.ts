@@ -98,6 +98,99 @@ export interface QuitBlocked {
   inUse: boolean;
   /** Terminal sessions still open. */
   sshSessions: number;
+  /** File transfers still running. */
+  transfers: number;
+  /** Database windows with changes not yet committed. */
+  dbChanges: number;
+}
+
+/** MariaDB or MySQL (`mysql`), PostgreSQL, SQLite. */
+export type Engine = 'mysql' | 'postgres' | 'sqlite';
+export type DbTls = 'off' | 'prefer' | 'require';
+export const DB_PORTS: Record<Engine, number> = { mysql: 3306, postgres: 5432, sqlite: 0 };
+export const ENGINE_NAMES: Record<Engine, string> = { mysql: 'MariaDB / MySQL', postgres: 'PostgreSQL', sqlite: 'SQLite' };
+
+/** A saved database connection (see `DbConnection` in db.rs). */
+export interface DbConnection {
+  id: string;
+  name: string;
+  engine: Engine;
+  host: string;
+  port: number;
+  username: string;
+  database: string;
+  /** SQLite: the database file. */
+  path: string;
+  /** A saved SSH host the connection goes through. */
+  sshHostId: string | null;
+  tls: DbTls;
+}
+
+export interface DbConnectionInput extends Omit<DbConnection, 'id'> {
+  id: string | null;
+  /** The password; null keeps the saved one, '' removes it. */
+  secret: string | null;
+}
+
+export interface TableRef {
+  schema: string;
+  name: string;
+}
+
+export interface TableInfo extends TableRef {
+  isView: boolean;
+}
+
+export interface ColumnInfo {
+  name: string;
+  dataType: string;
+  nullable: boolean;
+  default: string | null;
+  primaryKey: boolean;
+  extra: string;
+}
+
+export interface Structure {
+  columns: ColumnInfo[];
+  indexes: { name: string; definition: string }[];
+}
+
+/** A value as the database window shows it: text, NULL, or binary (size and the first bytes). */
+export type CellJson = string | null | { binary: number; hex: string };
+
+export interface ResultSet {
+  columns: string[];
+  rows: CellJson[][];
+  truncated: boolean;
+  rowsAffected: number | null;
+}
+
+export interface TxState {
+  safeMode: boolean;
+  open: boolean;
+  pending: number;
+}
+
+export interface QueryOutcome {
+  results: ResultSet[];
+  elapsedMs: number;
+  implicitCommit: boolean;
+  tx: TxState;
+}
+
+export interface DbOpened {
+  sessionId: string;
+  engine: Engine;
+  serverVersion: string;
+  databases: string[];
+  current: string | null;
+  tx: TxState;
+}
+
+/** One cell of a row change; null is NULL. */
+export interface CellValue {
+  column: string;
+  value: string | null;
 }
 
 /** How the app logs in to an SSH host. Only the key file's path is kept, never the key. */
@@ -105,6 +198,11 @@ export type SshAuth = { method: 'password' } | { method: 'key'; keyPath: string 
 
 /** sshConfig: a block in ~/.ssh/config (id `c:<alias>`). app: kept by the app only. */
 export type HostSource = 'sshConfig' | 'app';
+
+/** ssh: terminals, and files over SFTP. ftp / ftps: files only (FTP hosts are kept by the app). */
+export type Protocol = 'ssh' | 'ftp' | 'ftps';
+
+export const DEFAULT_PORTS: Record<Protocol, number> = { ssh: 22, ftp: 21, ftps: 21 };
 
 export interface SshHost {
   id: string;
@@ -114,6 +212,7 @@ export interface SshHost {
   port: number;
   username: string;
   auth: SshAuth;
+  protocol: Protocol;
   source: HostSource;
   /** In an included file, or its block names more than one host: the app cannot change it. */
   readOnly: boolean;
@@ -130,6 +229,48 @@ export interface SshHostInput extends Omit<SshHost, 'id' | 'readOnly'> {
   /** Password or key passphrase. null keeps the saved one; '' removes a saved passphrase. */
   secret: string | null;
 }
+
+/** One file or folder in a listing (see `Entry` in files.rs). */
+export interface FileEntry {
+  name: string;
+  /** Full path, as the side it is on spells it. */
+  path: string;
+  isDir: boolean;
+  isLink: boolean;
+  size: number;
+  /** Unix seconds. */
+  modified: number | null;
+  /** Unix permission bits. */
+  permissions: number | null;
+}
+
+export interface Listing {
+  path: string;
+  /** null at the top. */
+  parent: string | null;
+  entries: FileEntry[];
+}
+
+export interface FilesOpened {
+  sessionId: string;
+  home: string;
+  protocol: Protocol;
+}
+
+export type TransferDirection = 'upload' | 'download';
+
+/** Copy `source` (a file, or a folder with all it holds) to the full path `target`. */
+export interface TransferItem {
+  source: string;
+  target: string;
+}
+
+/** What a transfer reports; it ends with exactly one of done, failed or cancelled. */
+export type TransferEvent =
+  | { kind: 'progress'; bytesDone: number; bytesTotal: number; filesDone: number; filesTotal: number; current: string }
+  | { kind: 'done' }
+  | { kind: 'failed'; error: AppError }
+  | { kind: 'cancelled' };
 
 /** What a terminal session sends (see `TermEvent` in terminal.rs). */
 export type TermEvent = { kind: 'data'; data: number[] } | { kind: 'closed'; exitStatus: number | null };
@@ -199,8 +340,66 @@ export const api = {
   termClose: (sessionId: string) =>
     inApp ? tauriInvoke<void>('term_close', { sessionId }) : Promise.resolve(void previewInputs.get(sessionId)?.('\x04')),
   termCloseAll: () => invoke<void>('term_close_all'),
+  /** Open a file window for a host. */
+  openFiles: (hostId: string) =>
+    inApp
+      ? tauriInvoke<void>('open_files', { hostId })
+      : Promise.resolve(void window.open(`/files.html?host=${encodeURIComponent(hostId)}`, '_blank')),
+  filesOpen: (hostId: string, trustNew: boolean) => invoke<FilesOpened>('files_open', { hostId, trustNew }),
+  filesList: (sessionId: string, path: string) => invoke<Listing>('files_list', { sessionId, path }),
+  filesMkdir: (sessionId: string, path: string) => invoke<void>('files_mkdir', { sessionId, path }),
+  filesRename: (sessionId: string, from: string, to: string) => invoke<void>('files_rename', { sessionId, from, to }),
+  filesRemove: (sessionId: string, paths: string[]) => invoke<void>('files_remove', { sessionId, paths }),
+  filesChmod: (sessionId: string, path: string, mode: number) => invoke<void>('files_chmod', { sessionId, path, mode }),
+  /** Start a transfer; returns its id. Progress and the outcome arrive at `onEvent`. */
+  filesTransfer: (
+    sessionId: string,
+    direction: TransferDirection,
+    items: TransferItem[],
+    onEvent: (event: TransferEvent) => void,
+  ) =>
+    inApp
+      ? tauriInvoke<string>('files_transfer', { sessionId, direction, items, events: transferChannel(onEvent) })
+      : previewTransfer(items, onEvent),
+  filesCancel: (transferId: string) => invoke<void>('files_cancel', { transferId }),
+  filesClose: (sessionId: string) => invoke<void>('files_close', { sessionId }),
+  localHome: () => invoke<string>('local_home'),
+  localList: (path: string) => invoke<Listing>('local_list', { path }),
+  localMkdir: (dir: string, name: string) => invoke<void>('local_mkdir', { dir, name }),
+  localRename: (path: string, name: string) => invoke<void>('local_rename', { path, name }),
+  localRemove: (paths: string[]) => invoke<void>('local_remove', { paths }),
   /** The language of what the backend draws itself (the tray menu). */
   setLanguage: (lang: string) => invoke<void>('set_language', { lang }),
+
+  dbList: () => invoke<DbConnection[]>('db_list'),
+  dbSave: (input: DbConnectionInput) => invoke<DbConnection>('db_save', { input }),
+  dbDelete: (id: string) => invoke<void>('db_delete', { id }),
+  dbTest: (input: DbConnectionInput, trustNew: boolean) => invoke<string>('db_test', { input, trustNew }),
+  openDb: (id: string) => invoke<void>('open_db', { id }),
+  dbOpen: (id: string, trustNew: boolean) => invoke<DbOpened>('db_open', { id, trustNew }),
+  dbDatabases: (sessionId: string) => invoke<string[]>('db_databases', { sessionId }),
+  dbUse: (sessionId: string, name: string) => invoke<void>('db_use', { sessionId, name }),
+  dbTables: (sessionId: string, database: string) => invoke<TableInfo[]>('db_tables', { sessionId, database }),
+  dbStructure: (sessionId: string, table: TableRef) => invoke<Structure>('db_structure', { sessionId, table }),
+  dbRows: (
+    sessionId: string,
+    table: TableRef,
+    offset: number,
+    limit: number,
+    orderBy: string | null,
+    descending: boolean,
+    filter: string | null,
+  ) => invoke<ResultSet>('db_rows', { sessionId, table, offset, limit, orderBy, descending, filter }),
+  dbInsert: (sessionId: string, table: TableRef, values: CellValue[]) => invoke<TxState>('db_insert', { sessionId, table, values }),
+  dbUpdate: (sessionId: string, table: TableRef, key: CellValue[], values: CellValue[]) =>
+    invoke<TxState>('db_update', { sessionId, table, key, values }),
+  dbDeleteRows: (sessionId: string, table: TableRef, keys: CellValue[][]) =>
+    invoke<TxState>('db_delete_rows', { sessionId, table, keys }),
+  dbQuery: (sessionId: string, sql: string) => invoke<QueryOutcome>('db_query', { sessionId, sql }),
+  dbCommit: (sessionId: string) => invoke<TxState>('db_commit', { sessionId }),
+  dbRollback: (sessionId: string) => invoke<TxState>('db_rollback', { sessionId }),
+  dbSafeMode: (sessionId: string, on: boolean) => invoke<TxState>('db_safe_mode', { sessionId, on }),
+  dbClose: (sessionId: string) => invoke<void>('db_close', { sessionId }),
 };
 
 export function onDrivesChanged(handler: () => void): void {
@@ -209,6 +408,12 @@ export function onDrivesChanged(handler: () => void): void {
 
 function channel(onEvent: (event: TermEvent) => void): Channel<TermEvent> {
   const events = new Channel<TermEvent>();
+  events.onmessage = onEvent;
+  return events;
+}
+
+function transferChannel(onEvent: (event: TransferEvent) => void): Channel<TransferEvent> {
+  const events = new Channel<TransferEvent>();
   events.onmessage = onEvent;
   return events;
 }
@@ -244,6 +449,58 @@ async function previewTerm(onEvent: (event: TermEvent) => void): Promise<string>
   return id;
 }
 let previewAutostart = false;
+const previewDbs: DbConnection[] = [
+  {
+    id: 'd1',
+    name: 'Toko (produksi)',
+    engine: 'mysql',
+    host: '127.0.0.1',
+    port: 3306,
+    username: 'toko',
+    database: 'toko',
+    path: '',
+    sshHostId: null,
+    tls: 'prefer',
+  },
+];
+let previewTx: TxState = { safeMode: true, open: false, pending: 0 };
+
+/** A pretend folder tree for the file window: `/home/anda` with a few files on each side. */
+function previewListing(path: string): Listing {
+  const now = Date.now() / 1000;
+  const file = (name: string, size: number): FileEntry => ({
+    name,
+    path: `${path.replace(/\/$/, '')}/${name}`,
+    isDir: false,
+    isLink: false,
+    size,
+    modified: now - size,
+    permissions: 0o644,
+  });
+  const dir = (name: string): FileEntry => ({ ...file(name, 0), isDir: true, permissions: 0o755 });
+  const parent = path === '/' ? null : path.replace(/\/[^/]*$/, '') || '/';
+  return {
+    path,
+    parent,
+    entries: [dir('Dokumen'), dir('Foto'), file('catatan.txt', 1_240), file('laporan-2026.pdf', 2_400_000), file('.bashrc', 3_771)],
+  };
+}
+
+async function previewTransfer(items: TransferItem[], onEvent: (event: TransferEvent) => void): Promise<string> {
+  const total = items.length * 5_000_000;
+  let done = 0;
+  const timer = setInterval(() => {
+    done += 500_000;
+    if (done >= total) {
+      clearInterval(timer);
+      onEvent({ kind: 'done' });
+    } else {
+      const current = items[Math.floor(done / 5_000_000)]!.source;
+      onEvent({ kind: 'progress', bytesDone: done, bytesTotal: total, filesDone: Math.floor(done / 5_000_000), filesTotal: items.length, current });
+    }
+  }, 120);
+  return `t${Date.now()}`;
+}
 
 async function preview<T>(command: string, args: Record<string, unknown>): Promise<T> {
   await new Promise((resolve) => setTimeout(resolve, 350));
@@ -323,6 +580,87 @@ async function preview<T>(command: string, args: Record<string, unknown>): Promi
       case 'delete_host':
         previewHosts.splice(previewHosts.findIndex((host) => host.id === args.id), 1);
         return null;
+      case 'files_open':
+        return { sessionId: 'f1', home: '/home/anda', protocol: 'ssh' };
+      case 'files_list':
+      case 'local_list':
+        return previewListing(String(args.path) || '/home/anda');
+      case 'local_home':
+        return '/home/anda';
+      case 'db_list':
+        return structuredClone(previewDbs);
+      case 'db_save': {
+        const { secret: _secret, id, ...rest } = args.input as DbConnectionInput;
+        const existing = previewDbs.find((db) => db.id === id);
+        if (existing) return Object.assign(existing, rest);
+        const db: DbConnection = { ...rest, id: `d${Date.now()}` };
+        previewDbs.push(db);
+        return db;
+      }
+      case 'db_delete':
+        previewDbs.splice(previewDbs.findIndex((db) => db.id === args.id), 1);
+        return null;
+      case 'db_test':
+        return '10.11.6-MariaDB';
+      case 'db_open':
+        return {
+          sessionId: 'q1',
+          engine: 'mysql',
+          serverVersion: '10.11.6-MariaDB',
+          databases: ['information_schema', 'toko'],
+          current: 'toko',
+          tx: previewTx,
+        };
+      case 'db_databases':
+        return ['information_schema', 'toko'];
+      case 'db_tables':
+        return [
+          { schema: 'toko', name: 'barang', isView: false },
+          { schema: 'toko', name: 'pelanggan', isView: false },
+          { schema: 'toko', name: 'barang_murah', isView: true },
+        ];
+      case 'db_structure':
+        return {
+          columns: [
+            { name: 'id', dataType: 'int(11)', nullable: false, default: null, primaryKey: true, extra: 'auto_increment' },
+            { name: 'nama', dataType: 'varchar(80)', nullable: false, default: null, primaryKey: false, extra: '' },
+            { name: 'harga', dataType: 'decimal(12,2)', nullable: true, default: '0.00', primaryKey: false, extra: '' },
+            { name: 'foto', dataType: 'blob', nullable: true, default: null, primaryKey: false, extra: '' },
+          ],
+          indexes: [{ name: 'PRIMARY', definition: 'PRIMARY KEY (id)' }],
+        };
+      case 'db_rows':
+        return {
+          columns: ['id', 'nama', 'harga', 'foto'],
+          rows: Array.from({ length: 24 }, (_, i) => [
+            String(i + 1),
+            ['Apel', 'Pir', 'Mangga', 'Jeruk'][i % 4] + ` ${i + 1}`,
+            i % 5 === 0 ? null : (i * 1250.5).toFixed(2),
+            i % 3 === 0 ? { binary: 2048, hex: 'ffd8ffe000104a46' } : null,
+          ]),
+          truncated: false,
+          rowsAffected: null,
+        };
+      case 'db_query':
+        if (/error/i.test(String(args.sql))) throw { code: 'db_error', detail: "Unknown column 'error' in 'field list' [1054]" };
+        return {
+          results: [{ columns: ['jumlah'], rows: [['24']], truncated: false, rowsAffected: null }],
+          elapsedMs: 3,
+          implicitCommit: false,
+          tx: previewTx,
+        };
+      case 'db_insert':
+      case 'db_update':
+      case 'db_delete_rows':
+        previewTx = { ...previewTx, open: true, pending: previewTx.pending + 1 };
+        return previewTx;
+      case 'db_commit':
+      case 'db_rollback':
+        previewTx = { ...previewTx, open: false, pending: 0 };
+        return previewTx;
+      case 'db_safe_mode':
+        previewTx = { ...previewTx, safeMode: Boolean(args.on) };
+        return previewTx;
       case 'get_autostart':
         return previewAutostart;
       case 'set_autostart':

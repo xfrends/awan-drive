@@ -1,6 +1,6 @@
-/** The SSH host list and the dialog that adds or changes a host. */
+/** The host list (SSH, FTP and FTPS servers) and the dialog that adds or changes a host. */
 import { open as pickFile, save as pickSaveFile } from '@tauri-apps/plugin-dialog';
-import { api, asAppError, type SshAuth, type SshHost } from './api.ts';
+import { api, asAppError, DEFAULT_PORTS, type Protocol, type SshAuth, type SshHost } from './api.ts';
 import { ask } from './confirm.ts';
 import { showBanner, showError } from './drives.ts';
 import { t } from './i18n.ts';
@@ -18,6 +18,10 @@ const hostInput = document.querySelector<HTMLInputElement>('#hd-host')!;
 const portInput = document.querySelector<HTMLInputElement>('#hd-port')!;
 const userInput = document.querySelector<HTMLInputElement>('#hd-user')!;
 const methodInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="hd-method"]')];
+const protocolInputs = [...document.querySelectorAll<HTMLInputElement>('input[name="hd-protocol"]')];
+const protocolHint = document.querySelector<HTMLElement>('#hd-protocol-hint')!;
+const methodField = document.querySelector<HTMLElement>('#hd-method-field')!;
+const sshConfigField = document.querySelector<HTMLElement>('#hd-sshconfig-field')!;
 const keyField = document.querySelector<HTMLElement>('#hd-key-field')!;
 const keyInput = document.querySelector<HTMLInputElement>('#hd-key')!;
 const secretLabel = document.querySelector<HTMLElement>('#hd-secret-label')!;
@@ -33,19 +37,45 @@ const saveButton = document.querySelector<HTMLButtonElement>('#hd-save')!;
 const HOST_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 10 3 2-3 2"/><path d="M12 15h5"/></svg>';
+/** A folder: FTP servers only hold files. */
+const FTP_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>';
 
 let hosts: SshHost[] = [];
 /** The host being changed, or null while adding one. */
 let editing: SshHost | null = null;
+/** The protocol picked before the latest change, to tell whether the port was its default. */
+let shownProtocol: Protocol = 'ssh';
+
+function protocol(): Protocol {
+  return (protocolInputs.find((input) => input.checked)?.value as Protocol | undefined) ?? 'ssh';
+}
 
 function method(): SshAuth['method'] {
+  if (protocol() !== 'ssh') return 'password';
   return methodInputs.find((input) => input.checked)?.value === 'key' ? 'key' : 'password';
+}
+
+/** FTP servers log in with a password and are kept by the app; the port follows the protocol
+ * unless one was typed. */
+function syncProtocol(previous?: Protocol): void {
+  const ssh = protocol() === 'ssh';
+  methodField.hidden = !ssh;
+  sshConfigField.hidden = !ssh;
+  if (!ssh) sshConfigInput.checked = false;
+  protocolHint.textContent = ssh ? t('hd.protocolSsh') : protocol() === 'ftp' ? t('hd.protocolFtp') : t('hd.protocolFtps');
+  protocolHint.classList.toggle('warn', protocol() === 'ftp');
+  if (previous && Number(portInput.value) === DEFAULT_PORTS[previous]) portInput.value = String(DEFAULT_PORTS[protocol()]);
+  syncMethod();
+  syncSource();
 }
 
 /** Labels of the secret field follow the login method, and say what leaving it empty does. */
 function syncMethod(): void {
   const key = method() === 'key';
   keyField.hidden = !key;
+  // A password saved for an SSH host is kept for FTP and back: it is a password either way.
   const sameMethod = editing !== null && editing.auth.method === method();
   secretLabel.textContent = key ? t('hd.passphrase') : t('hd.password');
   secretInput.placeholder = sameMethod ? t('hd.keepSecret') : '';
@@ -72,14 +102,20 @@ function openDialog(host?: SshHost): void {
   hostInput.value = host?.host ?? '';
   portInput.value = String(host?.port ?? 22);
   userInput.value = host?.username ?? '';
+  const hostProtocol = host?.protocol ?? 'ssh';
+  for (const input of protocolInputs) {
+    input.checked = input.value === hostProtocol;
+    // ~/.ssh/config only holds SSH hosts: such a host stays one.
+    input.disabled = host?.source === 'sshConfig' && input.value !== 'ssh';
+  }
   const auth = host?.auth ?? { method: 'password' };
   for (const input of methodInputs) input.checked = input.value === auth.method;
   keyInput.value = auth.method === 'key' ? auth.keyPath : '';
   secretInput.value = '';
   sshConfigInput.checked = (host?.source ?? 'sshConfig') === 'sshConfig';
   showStatus('');
-  syncMethod();
-  syncSource();
+  shownProtocol = hostProtocol;
+  syncProtocol();
   dialog.showModal();
   nameInput.focus();
 }
@@ -115,6 +151,7 @@ async function save(): Promise<void> {
       port: Number(portInput.value),
       username: userInput.value.trim(),
       auth: key ? { method: 'key', keyPath: keyInput.value.trim() } : { method: 'password' },
+      protocol: protocol(),
       source: sshConfigInput.checked ? 'sshConfig' : 'app',
       secret,
     });
@@ -146,9 +183,9 @@ function button(label: string, className: string, action: () => void): HTMLButto
   return el;
 }
 
-/** Every word of the query must appear in the host's name, address, user or port. */
+/** Every word of the query must appear in the host's name, address, user, port or protocol. */
 function matches(host: SshHost, words: string[]): boolean {
-  const text = `${host.name} ${host.username}@${host.host}:${host.port}`.toLowerCase();
+  const text = `${host.name} ${host.username}@${host.host}:${host.port} ${host.protocol}`.toLowerCase();
   return words.every((word) => text.includes(word));
 }
 
@@ -167,7 +204,7 @@ function render(): void {
 
       const icon = document.createElement('span');
       icon.className = 'drive-icon';
-      icon.innerHTML = HOST_ICON;
+      icon.innerHTML = host.protocol === 'ssh' ? HOST_ICON : FTP_ICON;
 
       const body = document.createElement('div');
       body.className = 'drive-body';
@@ -179,20 +216,33 @@ function render(): void {
       source.className = 'badge source';
       source.textContent =
         host.source === 'sshConfig' ? t(host.readOnly ? 'hosts.sourceReadOnly' : 'hosts.sourceConfig') : t('hosts.sourceApp');
-      head.append(name, source);
+      head.append(name);
+      if (host.protocol !== 'ssh') {
+        const kind = document.createElement('span');
+        kind.className = 'badge source';
+        kind.textContent = host.protocol.toUpperCase();
+        head.append(kind);
+      }
+      head.append(source);
       const meta = document.createElement('div');
       meta.className = 'drive-meta';
       const target = document.createElement('span');
       target.className = 'path';
-      target.textContent = `${host.username}@${host.host}${host.port === 22 ? '' : `:${host.port}`}`;
+      target.textContent = `${host.username}@${host.host}${host.port === DEFAULT_PORTS[host.protocol] ? '' : `:${host.port}`}`;
       const login = document.createElement('span');
-      login.textContent = host.auth.method === 'key' ? t('hosts.loginKey') : t('hosts.loginPassword');
+      login.textContent =
+        host.protocol === 'ftp'
+          ? t('hosts.unencrypted')
+          : host.auth.method === 'key'
+            ? t('hosts.loginKey')
+            : t('hosts.loginPassword');
       meta.append(target, login);
       body.append(head, meta);
 
       const actions = document.createElement('div');
       actions.className = 'drive-actions';
-      actions.append(button(t('hosts.connect'), 'btn outline', () => void connect(host)));
+      if (host.protocol === 'ssh') actions.append(button(t('hosts.connect'), 'btn outline', () => void connect(host)));
+      actions.append(button(t('hosts.files'), host.protocol === 'ssh' ? 'btn' : 'btn outline', () => void browse(host)));
       if (!host.readOnly) {
         actions.append(button(t('hosts.edit'), 'btn', () => openDialog(host)), button(t('hosts.remove'), 'btn', () => void remove(host)));
       }
@@ -214,6 +264,15 @@ export async function refreshHosts(): Promise<void> {
 async function connect(host: SshHost): Promise<void> {
   try {
     await api.openTerminal(host.id);
+    showBanner('');
+  } catch (err) {
+    showError(asAppError(err));
+  }
+}
+
+async function browse(host: SshHost): Promise<void> {
+  try {
+    await api.openFiles(host.id);
     showBanner('');
   } catch (err) {
     showError(asAppError(err));
@@ -298,6 +357,12 @@ export function initHosts(): void {
   });
   document.querySelector<HTMLButtonElement>('#add-host')!.addEventListener('click', () => openDialog());
   for (const input of methodInputs) input.addEventListener('change', syncMethod);
+  for (const input of protocolInputs) {
+    input.addEventListener('change', () => {
+      syncProtocol(shownProtocol);
+      shownProtocol = protocol();
+    });
+  }
   document.querySelector<HTMLButtonElement>('#hd-key-pick')!.addEventListener('click', () => void pickKey());
   document.querySelector<HTMLButtonElement>('#hd-cancel')!.addEventListener('click', () => dialog.close());
   // "Simpan" and Enter in a field save; the dialog closes only once the host is saved.

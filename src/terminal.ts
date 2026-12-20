@@ -119,6 +119,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
   return node;
 }
 
+/** FTP hosts have no terminal. */
+function sshHosts(): SshHost[] {
+  return hosts.filter((host) => host.protocol === 'ssh');
+}
+
 function hostOf(target: Target): SshHost | undefined {
   return target.kind === 'ssh' ? hosts.find((host) => host.id === target.hostId) : undefined;
 }
@@ -662,8 +667,8 @@ function hideMenu(): void {
 function targetItems(open: (target: Target) => void, localHint?: string): MenuItem[] {
   return [
     { label: t('term.localTerminal'), hint: localHint, run: () => open({ kind: 'local' }) },
-    ...(hosts.length ? (['separator', { heading: t('term.sshHosts') }] as MenuItem[]) : []),
-    ...hosts.map((host) => ({ label: host.name, sub: addressOf(host), run: () => open({ kind: 'ssh', hostId: host.id }) })),
+    ...(sshHosts().length ? (['separator', { heading: t('term.sshHosts') }] as MenuItem[]) : []),
+    ...sshHosts().map((host) => ({ label: host.name, sub: addressOf(host), run: () => open({ kind: 'ssh', hostId: host.id }) })),
   ];
 }
 
