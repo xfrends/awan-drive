@@ -135,6 +135,15 @@ pub fn get_autostart(app: AppHandle) -> Result<bool> {
 
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<()> {
+    // The autostart entry records the path of the running binary. A debug build loads its
+    // page from the Vite dev server, which is not running at login, so the window would
+    // open on "Could not connect to 127.0.0.1". Only an installed build may register itself.
+    if enabled && cfg!(debug_assertions) {
+        return Err(AppError::new(
+            "autostart",
+            "Start at login can only be turned on from an installed build, not a development build.",
+        ));
+    }
     let launcher = app.autolaunch();
     let result = if enabled { launcher.enable() } else { launcher.disable() };
     result.map_err(|err| AppError::new("autostart", err.to_string()))
