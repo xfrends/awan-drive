@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSH terminal in Awan Drive</title>
-<meta name="description" content="An extra in Awan Drive: save SSH servers with a password or private key, synced with ~/.ssh/config, then open terminals in tabs and split panes.">
+<title>SSH terminal, files, and databases in Awan Drive</title>
+<meta name="description" content="Extras in Awan Drive: save SSH servers synced with ~/.ssh/config, open terminals in tabs and split panes, move files over SFTP/FTP/FTPS, and work with MariaDB, PostgreSQL, or SQLite databases.">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/en/ssh.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/ssh.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/ssh.html">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/ssh.html">
-<meta property="og:title" content="SSH terminal in Awan Drive">
-<meta property="og:description" content="An extra in Awan Drive: save SSH servers with a password or private key, synced with ~/.ssh/config, then open terminals in tabs and split panes.">
+<meta property="og:title" content="SSH terminal, files, and databases in Awan Drive">
+<meta property="og:description" content="Extras in Awan Drive: save SSH servers synced with ~/.ssh/config, open terminals in tabs and split panes, move files over SFTP/FTP/FTPS, and work with MariaDB, PostgreSQL, or SQLite databases.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/terminal-split-en.png">
@@ -25,7 +25,7 @@
     <nav>
       <a href="./#start">How to use</a>
       <a href="features.html">Features</a>
-      <a href="ssh.html" aria-current="page">SSH terminal</a>
+      <a href="ssh.html" aria-current="page">SSH &amp; database</a>
       <a href="./#faq">FAQ</a>
       <span class="lang" role="group" aria-label="Choose language"><a class="lang-link" href="../ssh.html" lang="id" hreflang="id">ID</a><span aria-current="true">EN</span></span>
       <a class="gh" href="https://github.com/xfrends/awan-drive" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
@@ -39,14 +39,14 @@
     <div class="wrap">
       <a class="back" href="./">← Back to home</a>
       <span class="eyebrow">Extra feature · optional</span>
-      <h1>SSH and local terminals,<br>in the same app.</h1>
-      <p class="lead">Besides drives, Awan Drive can keep your servers and open a terminal to them. It lives in its own <b>SSH</b> section; drives work without ever touching it.</p>
+      <h1>Terminals, files, and databases,<br>in the same app.</h1>
+      <p class="lead">Besides drives, Awan Drive can keep your servers, open terminals and file windows to them, and work with your databases. They live in their own <b>SSH</b> and <b>Database</b> sections; drives work without ever touching them.</p>
     </div>
   </div>
   <div class="bands">
     <div class="band tint-night-blue">
       <article class="wrap feat">
-        <div class="feat-text"><h3>A server list, synced with <code>~/.ssh/config</code></h3><p>Hosts already in <code>~/.ssh/config</code> show up right away, and hosts you add or change in the app are written back there. Import and export too.</p></div>
+        <div class="feat-text"><h3>A server list, synced with <code>~/.ssh/config</code></h3><p>Hosts already in <code>~/.ssh/config</code> show up right away, and hosts you add or change in the app are written back there. Import and export too. Lots of servers? Type in the search box to filter by name, <code>user@host</code> or port.</p></div>
         <div class="feat-media"><img class="feat-shot" src="../screenshots/ssh-host-en.png" alt="The SSH panel with three hosts from ~/.ssh/config and Connect, Edit, and Remove buttons" width="1720" height="1200" loading="lazy"></div>
       </article>
     </div>
@@ -62,10 +62,22 @@
         <div class="feat-media"><img class="feat-shot" src="../screenshots/terminal-split-en.png" alt="The terminal window with two tabs; the first is split into three panes and the menu for the new pane is open" width="2000" height="1120" loading="lazy"></div>
       </article>
     </div>
+    <div class="band tint-night-teal">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>Files over SFTP, FTP, and FTPS</h3><p>The <b>Files</b> button on each host opens a two-pane window: this computer on the left, the server on the right, and the transfer queue below. SSH hosts open over SFTP; add FTP and FTPS hosts with the <b>Protocol</b> choice.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Drag between panes, double-click, or use Upload/Download; folders are copied with everything in them</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Rename, delete, new folder, and <b>Permissions</b> (chmod) from the right-click menu</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A self-signed FTPS certificate is shown with its fingerprint before it is trusted</span></li></ul></div>
+        <div class="feat-media"><ul class="ill kb" aria-hidden="true"><li><span class="kbd"><kbd>Enter</kbd></span><span>Open folder / copy to the other pane</span></li><li><span class="kbd"><kbd>Backspace</kbd></span><span>Up one folder</span></li><li><span class="kbd"><kbd>F2</kbd></span><span>Rename</span></li><li><span class="kbd"><kbd>F5</kbd></span><span>Reload</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>L</kbd></span><span>Type a folder path</span></li><li><span class="kbd"><kbd>Tab</kbd></span><span>Switch panes</span></li></ul></div>
+      </article>
+    </div>
+    <div class="band tint-night-blue">
+      <article class="wrap feat">
+        <div class="feat-text"><h3>MariaDB, PostgreSQL, and SQLite databases</h3><p>The <b>Database</b> section keeps your connections, direct or through an SSH host you already saved. Browse tables, double-click a cell to edit it, and run SQL queries in tabs.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Safe mode</b>: changes are saved only when you press <b>Commit</b>, and <b>Rollback</b> undoes them</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Data tab (sort, filter with <code>WHERE</code>) and Structure tab (columns, indexes)</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Passwords in the system keychain; values are sent as parameters</span></li></ul></div>
+        <div class="feat-media"><ul class="ill kb" aria-hidden="true"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Enter</kbd></span><span>Run the statement at the cursor</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Enter</kbd></span><span>Run everything</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>T</kbd></span><span>New SQL query</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>W</kbd></span><span>Close tab</span></li><li><span class="kbd"><kbd>F5</kbd></span><span>Reload tab</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>F</kbd></span><span>Search connections</span></li></ul></div>
+      </article>
+    </div>
     <div class="band tint-night-amber">
       <article class="wrap feat">
         <div class="feat-text"><h3>Fast with the keyboard</h3><p>Shortcuts follow Terminator, so they feel familiar if you already use it.</p></div>
-        <div class="feat-media"><ul class="ill kb" aria-hidden="true"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd></span><span>New local terminal tab</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span><span>Split top and bottom</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></span><span>Split left and right</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>W</kbd></span><span>Close pane</span></li><li><span class="kbd"><kbd>Alt + arrows</kbd></span><span>Move between panes</span></li><li><span class="kbd"><kbd>Ctrl+PgUp / PgDn</kbd></span><span>Move between tabs</span></li><li><span class="kbd"><kbd>Ctrl+Shift+C / V</kbd></span><span>Copy / paste</span></li><li><span class="kbd"><kbd>Ctrl + / − / 0</kbd></span><span>Zoom text in, out, reset</span></li></ul></div>
+        <div class="feat-media"><ul class="ill kb" aria-hidden="true"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd></span><span>New local terminal tab</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span><span>Split top and bottom</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></span><span>Split left and right</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>W</kbd></span><span>Close pane</span></li><li><span class="kbd"><kbd>Alt + arrows</kbd></span><span>Move between panes</span></li><li><span class="kbd"><kbd>Ctrl+PgUp / PgDn</kbd></span><span>Move between tabs</span></li><li><span class="kbd"><kbd>Ctrl+Shift+C / V</kbd></span><span>Copy / paste</span></li><li><span class="kbd"><kbd>Ctrl + / − / 0</kbd></span><span>Zoom text in, out, reset</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>F</kbd></span><span>Search the SSH host list</span></li></ul></div>
       </article>
     </div>
     <div class="band tint-night-rose">
@@ -79,7 +91,7 @@
   <section class="cta-band">
     <div class="wrap">
       <h2>Try Awan Drive</h2>
-      <p>Drives for your bucket, plus an SSH terminal when you need one.</p>
+      <p>Drives for your bucket, plus SSH terminals, files, and databases when you need them.</p>
       <a class="btn btn-dl invert" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
     </div>
   </section>

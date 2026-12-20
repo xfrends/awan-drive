@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Awan Drive: bucket S3 sebagai drive di Windows dan Ubuntu</title>
-<meta name="description" content="Awan Drive menampilkan bucket dari penyimpanan S3-compatible sebagai drive di file manager, berdampingan dengan disk lokal, di Windows dan Ubuntu. Plus terminal SSH bawaan. Gratis dan open source.">
+<meta name="description" content="Awan Drive menampilkan bucket dari penyimpanan S3-compatible sebagai drive di file manager, berdampingan dengan disk lokal, di Windows dan Ubuntu. Plus terminal SSH, file SFTP/FTP, dan database bawaan. Gratis dan open source.">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/">
 <meta property="og:title" content="Awan Drive">
-<meta property="og:description" content="Awan Drive menampilkan bucket dari penyimpanan S3-compatible sebagai drive di file manager, berdampingan dengan disk lokal, di Windows dan Ubuntu. Plus terminal SSH bawaan. Gratis dan open source.">
+<meta property="og:description" content="Awan Drive menampilkan bucket dari penyimpanan S3-compatible sebagai drive di file manager, berdampingan dengan disk lokal, di Windows dan Ubuntu. Plus terminal SSH, file SFTP/FTP, dan database bawaan. Gratis dan open source.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="id_ID">
 <meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive.png">
@@ -25,7 +25,7 @@
     <nav>
       <a href="#start">Cara pakai</a>
       <a href="features.html">Fitur</a>
-      <a href="ssh.html">Terminal SSH</a>
+      <a href="ssh.html">SSH &amp; Database</a>
       <a href="#faq">FAQ</a>
       <span class="lang" role="group" aria-label="Pilih bahasa"><span aria-current="true">ID</span><a class="lang-link" href="en/" lang="en" hreflang="en">EN</a></span>
       <a class="gh" href="https://github.com/xfrends/awan-drive" aria-label="Kode sumber di GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
@@ -99,10 +99,10 @@
         </a>
         <a class="page-card dark" href="ssh.html">
           <span class="eyebrow">Fitur tambahan · opsional</span>
-          <h3>Juga ada: terminal SSH dan lokal</h3>
-          <p>Simpan server, lalu buka terminal ke sana dalam tab yang bisa di-split. Tersinkron dengan <code>~/.ssh/config</code>, mirip Termius tanpa akun dan langganan. Terpisah di menu SSH, jadi tidak mengganggu drive.</p>
+          <h3>Juga ada: terminal SSH, file, dan database</h3>
+          <p>Simpan server, lalu buka terminal dalam tab yang bisa di-split atau pindahkan file lewat SFTP, FTP, dan FTPS. Kelola database MariaDB, PostgreSQL, dan SQLite dengan mode aman. Mirip Termius tanpa akun dan langganan, dan terpisah dari drive.</p>
           <img src="screenshots/terminal-split.png" alt="Jendela terminal dengan tab dan tiga panel split" width="2000" height="1120" loading="lazy">
-          <span class="btn">Lihat fitur SSH<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+          <span class="btn">Lihat fitur SSH &amp; database<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
         </a>
       </div>
     </div>
@@ -172,7 +172,7 @@ npm run app:build</pre>
         <details><summary>Apakah file saya dikirim ke server Awan Drive?</summary><p>Tidak. Awan Drive tidak punya server. Aplikasi terhubung langsung dari komputer Anda ke penyedia penyimpanan, dan secret key tersimpan di penyimpanan kunci sistem Anda.</p></details>
         <details><summary>Apakah bisa dipakai tanpa internet?</summary><p>Bisa dengan mode <b>mirror</b>: seluruh isi bucket disalin ke komputer dan tetap bisa dibuka offline; perubahan dikirim saat koneksi kembali. Mode stream butuh internet untuk membuka file yang belum ada di cache.</p></details>
         <details><summary>Apakah ada versi macOS?</summary><p>Belum. Saat ini Awan Drive tersedia untuk Windows dan Ubuntu.</p></details>
-        <details><summary>Harus memakai fitur SSH?</summary><p>Tidak. Terminal SSH adalah bagian terpisah di menu kiri; drive tetap bisa dipakai tanpa menyentuhnya.</p></details>
+        <details><summary>Harus memakai fitur SSH atau database?</summary><p>Tidak. SSH (terminal dan file) serta Database adalah bagian terpisah di menu kiri; drive tetap bisa dipakai tanpa menyentuhnya.</p></details>
       </div>
     </div>
   </section>
@@ -182,8 +182,8 @@ npm run app:build</pre>
       <h2>Cara kerja</h2>
       <p class="sub">Awan Drive adalah antarmuka dan pengelola proses di atas <a href="https://rclone.org">rclone</a> yang ikut dibundel.</p>
       <ol class="pipe">
-        <li><b>Jendela</b>stepper, daftar drive, terminal</li>
-        <li class="me"><b>Rust core</b>pengaturan, kunci, siklus mount, sesi SSH</li>
+        <li><b>Jendela</b>stepper, daftar drive, terminal, file, database</li>
+        <li class="me"><b>Rust core</b>pengaturan, kunci, siklus mount, sesi SSH, SFTP/FTP, database</li>
         <li><b>rclone mount</b>FUSE di Ubuntu, WinFsp di Windows</li>
         <li><b>Bucket</b>lewat protokol S3</li>
       </ol>

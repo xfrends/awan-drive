@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Awan Drive: your S3 bucket as a drive on Windows and Ubuntu</title>
-<meta name="description" content="Awan Drive shows a bucket from any S3-compatible storage service as a drive in your file manager, next to your local disks, on Windows and Ubuntu. Plus a built-in SSH terminal. Free and open source.">
+<meta name="description" content="Awan Drive shows a bucket from any S3-compatible storage service as a drive in your file manager, next to your local disks, on Windows and Ubuntu. Plus built-in SSH terminals, SFTP/FTP files, and databases. Free and open source.">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/en/">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/">
 <meta property="og:title" content="Awan Drive">
-<meta property="og:description" content="Awan Drive shows a bucket from any S3-compatible storage service as a drive in your file manager, next to your local disks, on Windows and Ubuntu. Plus a built-in SSH terminal. Free and open source.">
+<meta property="og:description" content="Awan Drive shows a bucket from any S3-compatible storage service as a drive in your file manager, next to your local disks, on Windows and Ubuntu. Plus built-in SSH terminals, SFTP/FTP files, and databases. Free and open source.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive-en.png">
@@ -25,7 +25,7 @@
     <nav>
       <a href="#start">How to use</a>
       <a href="features.html">Features</a>
-      <a href="ssh.html">SSH terminal</a>
+      <a href="ssh.html">SSH &amp; database</a>
       <a href="#faq">FAQ</a>
       <span class="lang" role="group" aria-label="Choose language"><a class="lang-link" href="../" lang="id" hreflang="id">ID</a><span aria-current="true">EN</span></span>
       <a class="gh" href="https://github.com/xfrends/awan-drive" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
@@ -99,10 +99,10 @@
         </a>
         <a class="page-card dark" href="ssh.html">
           <span class="eyebrow">Extra feature · optional</span>
-          <h3>Also inside: SSH and local terminals</h3>
-          <p>Save servers, then open a terminal to them in tabs you can split. Synced with <code>~/.ssh/config</code>, like Termius without an account or subscription. It lives in its own SSH section, out of the way of your drives.</p>
+          <h3>Also inside: SSH terminals, files, and databases</h3>
+          <p>Save servers, then open terminals in tabs you can split, or move files over SFTP, FTP, and FTPS. Work with MariaDB, PostgreSQL, and SQLite databases in safe mode. Like Termius without an account or subscription, and out of the way of your drives.</p>
           <img src="../screenshots/terminal-split-en.png" alt="The terminal window with tabs and three split panes" width="2000" height="1120" loading="lazy">
-          <span class="btn">See the SSH features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+          <span class="btn">See the SSH &amp; database features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
         </a>
       </div>
     </div>
@@ -172,7 +172,7 @@ npm run app:build</pre>
         <details><summary>Are my files sent to an Awan Drive server?</summary><p>No. Awan Drive has no server. The app connects straight from your computer to your storage provider, and the secret key stays in your system's keyring.</p></details>
         <details><summary>Does it work without internet?</summary><p>Yes, in <b>mirror</b> mode: the whole bucket is copied to your computer and stays usable offline; changes go out when the connection is back. Stream modes need internet to open files that are not in the cache.</p></details>
         <details><summary>Is there a macOS version?</summary><p>Not yet. Awan Drive is available for Windows and Ubuntu for now.</p></details>
-        <details><summary>Do I have to use the SSH feature?</summary><p>No. The SSH terminal is a separate section in the left menu; drives work without ever touching it.</p></details>
+        <details><summary>Do I have to use the SSH or database features?</summary><p>No. SSH (terminals and files) and Database are separate sections in the left menu; drives work without ever touching them.</p></details>
       </div>
     </div>
   </section>
@@ -182,8 +182,8 @@ npm run app:build</pre>
       <h2>How it works</h2>
       <p class="sub">Awan Drive is an interface and process manager on top of the bundled <a href="https://rclone.org">rclone</a>.</p>
       <ol class="pipe">
-        <li><b>Window</b>setup steps, drive list, terminal</li>
-        <li class="me"><b>Rust core</b>settings, keys, mount lifecycle, SSH sessions</li>
+        <li><b>Window</b>setup steps, drive list, terminal, files, database</li>
+        <li class="me"><b>Rust core</b>settings, keys, mount lifecycle, SSH sessions, SFTP/FTP, databases</li>
         <li><b>rclone mount</b>FUSE on Ubuntu, WinFsp on Windows</li>
         <li><b>Bucket</b>over the S3 protocol</li>
       </ol>

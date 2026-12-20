@@ -18,6 +18,15 @@ for desktop atau OneDrive, tetapi datanya ada di bucket Anda sendiri.
   tidak pernah ditulis ke file pengaturan.
 - **Jalan di tray** dan bisa otomatis saat login.
 
+Fitur tambahan, terpisah dari drive:
+
+- **Terminal SSH dan lokal**: daftar server tersinkron dengan `~/.ssh/config`, login dengan
+  password atau private key, tab dan panel split seperti Terminator.
+- **Jendela file SFTP, FTP, FTPS**: dua panel (komputer ini dan server) dengan antrean transfer,
+  mirip Termius.
+- **Database MariaDB/MySQL, PostgreSQL, SQLite**: jelajahi dan ubah tabel, jalankan query SQL,
+  langsung atau lewat host SSH, dengan *mode aman* (perubahan baru tersimpan setelah Commit).
+
 Situs: <https://xfrends.github.io/awan-drive/>
 ([English](https://xfrends.github.io/awan-drive/en/))
 
@@ -34,6 +43,9 @@ Jendela (Vite + TypeScript)  ──>  Rust core  ──>  rclone mount   ──S
                                   kunci, mount,   rclone bisync
                                   sinkronisasi      folder biasa (mirror)
 ```
+
+Terminal SSH, jendela file, dan jendela database tidak memakai rclone: core Rust sendiri yang
+berbicara SSH/SFTP (russh), FTP/FTPS (suppaftp), dan MariaDB/PostgreSQL/SQLite (sqlx).
 
 Awan Drive adalah antarmuka dan pengelola proses di atas [rclone](https://rclone.org) yang
 ikut dibundel. Rclone yang me-mount bucket dan berbicara protokol S3; Awan Drive mengurus
@@ -215,6 +227,8 @@ Terminator.
   - **Private key (PEM)**: pilih file key (PEM, OpenSSH, atau PuTTY `.ppk`). Hanya **lokasi**
     file yang disimpan; file dibaca setiap kali terhubung, jadi jangan dipindah atau dihapus.
     Passphrase (bila ada) disimpan di penyimpanan kunci sistem.
+- **Cari**: kolom cari di atas daftar menyaring host berdasarkan nama, `user@host`, atau port.
+  Ctrl+F memindahkan kursor ke kolom itu; Escape mengosongkannya.
 - **Hubungkan** menambah tab SSH ke jendela terminal (jendelanya dibuka bila belum ada).
   Tombol **+** di jendela terminal juga bisa membuka tab lokal atau tab ke host mana pun.
 - Saat split (tombol, menu klik kanan, atau Ctrl+Shift+O / Ctrl+Shift+E) muncul pilihan isi
@@ -303,6 +317,8 @@ kiri, server di kanan, dan antrean transfer di bawah.
 Bagian **Database** menyimpan koneksi ke MariaDB/MySQL, PostgreSQL, dan file SQLite. Tombol **Buka**
 memunculkan jendela database: daftar database dan tabel di kiri, tab di kanan.
 
+- **Cari**: kolom cari di atas daftar koneksi menyaring koneksi, sama seperti di bagian SSH
+  (Ctrl+F untuk ke kolom itu).
 - **Koneksi**: server, port, user, password, database awal, dan enkripsi TLS (kalau tersedia,
   wajib, atau mati). Password disimpan di penyimpanan kunci sistem. **Tes koneksi** mencoba
   menghubungkan sebelum disimpan.
@@ -343,7 +359,9 @@ memunculkan jendela database: daftar database dan tabel di kiri, tab di kanan.
   English), **Jalankan Awan Drive saat login**, dan tombol **Keluar**. Bahasa berlaku untuk
   jendela utama, jendela terminal, dan menu tray.
   Saat dijalankan otomatis, Awan Drive langsung ke tray tanpa membuka jendela, lalu memasang
-  drive yang ditandai pasang otomatis.
+  drive yang ditandai pasang otomatis. Pilihan ini hanya bisa dinyalakan dari app yang terpasang
+  (installer), bukan dari build pengembangan (`npm run app:dev`), karena build itu memuat
+  antarmukanya dari server Vite yang tidak berjalan saat login.
 - Keterangan tiap bagian di sidebar muncul sebagai tooltip saat kursor diarahkan ke sana.
   Daftar drive dan host yang panjang bisa digulir, sementara judul panel tetap di tempat.
 - Menutup jendela tidak melepas drive: Awan Drive tetap berjalan di tray. Menu tray berisi
@@ -464,6 +482,11 @@ Versi dan SHA-256 keduanya di-pin di `scripts/fetch-rclone.mjs` dan
   sinkronnya juga dicek manual terhadap MinIO. Belum diuji dengan tangan di app, dan belum
   terhadap penyedia S3 sungguhan.
 - **App di Ubuntu** (24.04): sudah diuji dengan tangan dan belum ditemukan bug.
+- **Jendela file**: `cargo test -p awan-core` menguji SFTP terhadap server SFTP di dalam proses,
+  dan FTP/FTPS (termasuk sertifikat self-signed) terhadap server FTP kecil di dalam tes.
+- **Jendela database**: `cargo test -p awan-core` menguji SQLite (menjelajah, mengubah baris,
+  mode aman); `tests/db.rs` menguji MariaDB/PostgreSQL bila server uji diberikan lewat
+  `AWAN_TEST_MYSQL` / `AWAN_TEST_POSTGRES`.
 - **Paket `.deb`/AppImage**: belum diuji dengan tangan.
 - **Windows**: belum diuji sama sekali (kode, installer, maupun pemasangan WinFsp).
 
