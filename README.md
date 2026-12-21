@@ -30,7 +30,7 @@ Fitur tambahan, terpisah dari drive:
 Situs: <https://xfrends.github.io/awan-drive/>
 ([English](https://xfrends.github.io/awan-drive/en/))
 
-![Jendela Awan Drive dengan dua drive](docs/screenshots/daftar-drive.png)
+![Jendela Awan Drive dengan tiga drive](docs/screenshots/daftar-drive.png)
 
 > Status: versi awal. Sudah diuji di Ubuntu dan belum ditemukan bug; Windows belum diuji. Lihat
 > [Status pengujian](#status-pengujian).
@@ -420,6 +420,7 @@ npm run app:build    # buat installer untuk sistem ini (target/release/bundle/)
 | `npm run e2e` | Uji end-to-end: server S3 lokal (`rclone serve s3`); drive stream + cache (mount FUSE, salin dua arah), drive stream langsung (membaca tanpa menyimpan, tampungan unggah dibersihkan) dan drive mirror (sinkron dua arah, konflik, pengaman, offline, ganti nama) |
 | `npm run fetch-rclone [target]` | Unduh rclone versi ter-pin (checksum diverifikasi) |
 | `npm run fetch-winfsp` | Unduh installer WinFsp ter-pin (hanya untuk build Windows) |
+| `python3 scripts/build-site.py` | Tulis ulang halaman situs di `docs/` (Indonesia dan Inggris) dari satu template; CSS, screenshot, dan video diedit langsung di `docs/` |
 
 ### Struktur
 
@@ -448,7 +449,7 @@ crates/core/         awan-core: semua logika tanpa GUI
   tests/ftp.rs       uji FTP dan FTPS terhadap server FTP kecil di dalam tes
   tests/db.rs        uji jendela database terhadap server MariaDB/PostgreSQL (lewat variabel lingkungan)
 src-tauri/           app desktop: jendela, tray, perintah (lapisan tipis di atas awan-core)
-scripts/             fetch-rclone.mjs, fetch-winfsp.mjs, e2e.sh
+scripts/             fetch-rclone.mjs, fetch-winfsp.mjs, e2e.sh, build-site.py
 ```
 
 Berkas yang dipakai app saat berjalan (Ubuntu; di Windows di bawah `%APPDATA%` /

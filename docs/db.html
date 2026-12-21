@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database di Awan Drive: MariaDB, MySQL, PostgreSQL, dan SQLite dengan mode aman</title>
+<meta name="description" content="Klien database di Awan Drive: jelajahi dan ubah tabel, jalankan SQL, langsung atau lewat host SSH. Mode aman menahan setiap perubahan sampai Commit.">
+<meta name="theme-color" content="#070b14">
+<link rel="canonical" href="https://xfrends.github.io/awan-drive/db.html">
+<link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/db.html">
+<link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/db.html">
+<link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/db.html">
+<meta property="og:title" content="Database di Awan Drive: MariaDB, MySQL, PostgreSQL, dan SQLite dengan mode aman">
+<meta property="og:description" content="Klien database di Awan Drive: jelajahi dan ubah tabel, jalankan SQL, langsung atau lewat host SSH. Mode aman menahan setiap perubahan sampai Commit.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/db.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Lewati ke isi</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#mk)"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a>
+    <nav>
+      <a class="nl" href="features.html">Drive</a><a class="nl" href="ssh.html">SSH &amp; FTP</a><a class="nl" href="db.html" aria-current="page">Database</a><a class="nl" href="./#faq">FAQ</a>
+      <span class="lang" role="group" aria-label="Pilih bahasa"><span aria-current="true">ID</span><a href="en/db.html" lang="en" hreflang="en">EN</a></span>
+      <a class="gh" href="https://github.com/xfrends/awan-drive" aria-label="Kode sumber di GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <a class="btn sm" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Unduh</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="night page-hero acc-db">
+    <div class="wrap">
+      <div class="grid">
+        <div><a class="crumb" href="./">← Beranda</a></div>
+        <p class="eyebrow"><i></i>Database</p>
+        <h1>Ubah data dengan tenang.<br>Commit saat sudah yakin.</h1>
+        <p class="lead">Jelajahi tabel, ubah baris, dan jalankan SQL di MariaDB, MySQL, PostgreSQL, dan SQLite. Mode aman menahan setiap perubahan sampai Anda menekan Commit.</p>
+        <ul class="chips"><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li><li>Tunnel SSH</li><li>TLS</li></ul>
+      </div>
+      <div class="shot"><img src="screenshots/db.png" alt="Jendela database: tabel barang di MariaDB dengan satu perubahan menunggu Commit" width="2000" height="1240"></div>
+    </div>
+  </div>
+  <nav class="toc acc-db" aria-label="Isi halaman"><div class="wrap"><a href="#connections">Koneksi</a><a href="#safe">Mode aman</a><a href="#tables">Tabel</a><a href="#sql">SQL</a><a href="#keys">Pintasan</a></div></nav>
+  <section id="connections"><div class="wrap">
+      <article class="feat acc-db">
+        <div class="feat-text"><span class="tag">Koneksi</span><h3>Langsung, atau lewat host SSH yang sudah ada</h3><p>Bagian <b>Database</b> menyimpan koneksi: server, port, user, database awal, dan enkripsi TLS. <b>Tes koneksi</b> mencoba menghubungkan sebelum disimpan.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Lewat SSH: pilih host tersimpan, app meneruskan koneksi lewat SSH dengan pemeriksaan kunci yang sama</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Password di penyimpanan kunci sistem</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>SQLite cukup memilih file di komputer ini</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Kolom cari dan <kbd>Ctrl+F</kbd> untuk daftar yang panjang</span></li></ul></div>
+        <div class="feat-media"><div class="shot-frame"><img src="screenshots/db-list.png" alt="Bagian Database dengan tiga koneksi: MariaDB, PostgreSQL lewat db-staging, dan file SQLite" width="1720" height="1200" loading="lazy"></div></div>
+      </article>
+  </div></section>
+  <section id="safe" class="soft"><div class="wrap">
+      <article class="feat acc-db flip">
+        <div class="feat-text"><span class="tag">Mode aman</span><h3>Tidak ada yang final sampai Commit</h3><p>Mode aman menyala di setiap jendela baru. Setiap perubahan, dari tabel maupun SQL, berjalan di dalam transaksi dan belum tersimpan sampai Anda menekan <b>Commit</b> di bar atas. <b>Rollback</b> membatalkan semuanya.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Menutup jendela atau keluar dengan perubahan tertunda akan ditanyakan dulu</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>MariaDB langsung menyimpan <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>; app bertanya dulu sebelum menjalankannya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>PostgreSQL dan SQLite bisa me-rollback perintah itu juga</span></li></ul></div>
+        <div class="feat-media"><div class="ill acc-db"><div class="tx"><div class="tx-row begin"><span class="dot"></span>BEGIN<small>otomatis</small></div><div class="tx-row pend"><span class="dot"></span>UPDATE barang SET harga = 15750<small>menunggu</small></div><div class="tx-row pend"><span class="dot"></span>DELETE FROM barang WHERE id = 24<small>menunggu</small></div><div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div></div></div></div>
+      </article>
+  </div></section>
+  <section id="tables"><div class="wrap">
+      <article class="feat acc-db">
+        <div class="feat-text"><span class="tag">Tabel</span><h3>Data dan struktur, di tab</h3><p>Tab <b>Data</b> menampilkan 100 baris per halaman: urutkan dengan klik judul kolom, saring dengan kondisi <code>WHERE</code>. Tab <b>Struktur</b> menampilkan kolom, tipe, null, bawaan, primary key, dan indeks.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Klik dua kali sel untuk mengubahnya; klik kanan untuk NULL atau formulir baris</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Tambah baris</b> dan <b>Hapus</b> untuk baris yang dipilih</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Baris ditemukan lewat primary key; nilai selalu dikirim sebagai parameter</span></li></ul></div>
+        <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/db.png" alt="Tab Data tabel barang dengan kolom id, nama, harga, dan foto" width="2000" height="1240" loading="lazy"></div></div>
+      </article>
+  </div></section>
+  <section id="sql" class="soft"><div class="wrap">
+      <article class="feat acc-db flip">
+        <div class="feat-text"><span class="tag">SQL</span><h3>Query di tab sendiri</h3><p>Buka tab SQL dengan tombol + atau <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> menjalankan perintah di kursor atau yang dipilih, <kbd>Ctrl+Shift+Enter</kbd> semuanya.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Tiap hasil tampil sebagai tabel (maksimal 1000 baris) atau jumlah baris yang terpengaruh</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Waktu eksekusi dan status transaksi di bar bawah</span></li></ul></div>
+        <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/db-query.png" alt="Tab SQL dengan query COUNT dan hasilnya satu baris" width="2000" height="1240" loading="lazy"></div></div>
+      </article>
+  </div></section>
+  <section id="keys" class="acc-db">
+    <div class="wrap" style="max-width: 760px">
+      <h2>Pintasan jendela database</h2>
+      <ul class="kb"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Enter</kbd></span><span>Jalankan perintah di kursor</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Enter</kbd></span><span>Jalankan semua</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>T</kbd></span><span>Query SQL baru</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>W</kbd></span><span>Tutup tab</span></li><li><span class="kbd"><kbd>F5</kbd></span><span>Muat ulang tab</span></li><li><span class="kbd"><kbd>Enter</kbd><kbd>Esc</kbd></span><span>Simpan / batal mengubah sel</span></li><li><span class="kbd"><kbd>Delete</kbd></span><span>Hapus baris yang dipilih</span></li></ul>
+    </div>
+  </section>
+  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar acc-drive" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>Bucket S3 sebagai drive</h3><p>Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Fitur drive<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-ssh" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>Terminal SSH dan lokal</h3><p>Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Fitur terminal<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
+  <section class="night cta-band">
+    <div class="wrap">
+      <h2>Siap mencoba?</h2>
+      <p>Pasang dalam satu menit. Hubungkan bucket, server, atau database pertama Anda.</p>
+      <a class="btn btn-dl light" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#mk)"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a><p>Drive dari bucket S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi desktop. Gratis dan open source.</p></div>
+      <div><h4>Produk</h4><ul><li><a href="features.html">Drive</a></li><li><a href="ssh.html">SSH &amp; FTP</a></li><li><a href="db.html">Database</a></li><li><a href="./#download">Unduh</a></li></ul></div>
+      <div><h4>Sumber</h4><ul><li><a href="https://github.com/xfrends/awan-drive">Kode sumber</a></li><li><a href="https://github.com/xfrends/awan-drive/releases">Rilis</a></li><li><a href="https://github.com/xfrends/awan-drive#readme">Panduan lengkap (README)</a></li><li><a href="https://github.com/xfrends/awan-drive/issues">Laporkan bug</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <span>Awan Drive oleh <a href="https://frendi.web.id">Frendi Triarista</a></span>
+      <span>Open source dengan <a href="https://github.com/xfrends/awan-drive/blob/main/LICENSE">lisensi Apache 2.0</a>. Fork wajib mempertahankan kredit di <a href="https://github.com/xfrends/awan-drive/blob/main/NOTICE">NOTICE</a>.</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

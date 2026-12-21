@@ -3,106 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Awan Drive features</title>
-<meta name="description" content="The main features of Awan Drive: an S3 bucket as a drive in your file manager, many providers, three ways to work, safe uploads, and running in the tray.">
+<title>Drives in Awan Drive: S3 buckets as drives on Windows and Ubuntu</title>
+<meta name="description" content="Mount S3-compatible buckets as drives: a five-step setup, three modes (direct stream, stream + cache, offline mirror), and providers such as Amazon S3, R2, B2, Wasabi, Spaces, MinIO.">
+<meta name="theme-color" content="#070b14">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/en/features.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/features.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/features.html">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/features.html">
-<meta property="og:title" content="Awan Drive features">
-<meta property="og:description" content="The main features of Awan Drive: an S3 bucket as a drive in your file manager, many providers, three ways to work, safe uploads, and running in the tray.">
+<meta property="og:title" content="Drives in Awan Drive: S3 buckets as drives on Windows and Ubuntu">
+<meta property="og:description" content="Mount S3-compatible buckets as drives: a five-step setup, three modes (direct stream, stream + cache, offline mirror), and providers such as Amazon S3, R2, B2, Wasabi, Spaces, MinIO.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive-en.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f6feb"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a>
+    <a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#mk)"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a>
     <nav>
-      <a href="./#start">How to use</a>
-      <a href="features.html" aria-current="page">Features</a>
-      <a href="ssh.html">SSH &amp; database</a>
-      <a href="./#faq">FAQ</a>
-      <span class="lang" role="group" aria-label="Choose language"><a class="lang-link" href="../features.html" lang="id" hreflang="id">ID</a><span aria-current="true">EN</span></span>
+      <a class="nl" href="features.html" aria-current="page">Drive</a><a class="nl" href="ssh.html">SSH &amp; FTP</a><a class="nl" href="db.html">Database</a><a class="nl" href="./#faq">FAQ</a>
+      <span class="lang" role="group" aria-label="Choose language"><span aria-current="true">EN</span><a href="../features.html" lang="id" hreflang="id">ID</a></span>
       <a class="gh" href="https://github.com/xfrends/awan-drive" aria-label="Source code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
-      <a class="btn" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
+      <a class="btn sm" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
     </nav>
   </div>
 </header>
-
-<main id="top" class="sub-page">
-  <div class="sub-hero light">
+<main id="main">
+  <div class="night page-hero acc-drive">
     <div class="wrap">
-      <a class="back" href="./">← Back to home</a>
-      <span class="eyebrow">Main feature</span>
-      <h1>Drives from your own bucket</h1>
-      <p class="lead">An S3 bucket mounted as a drive, so you work in your file manager as usual, with no separate upload app.</p>
+      <div class="grid">
+        <div><a class="crumb" href="./">← Home</a></div>
+        <p class="eyebrow"><i></i>Drive</p>
+        <h1>Your S3 bucket,<br>showing up as a drive.</h1>
+        <p class="lead">Keep files in cloud storage you own, then open them straight from your file manager like any folder. Like Google Drive for desktop, but the data lives in your bucket.</p>
+        <ul class="chips"><li>Amazon S3</li><li>Cloudflare R2</li><li>Backblaze B2</li><li>Wasabi</li><li>DigitalOcean Spaces</li><li>MinIO</li></ul>
+      </div>
+      <div class="shot"><img src="../screenshots/daftar-drive-en.png" alt="The Awan Drive window with three drives: mounted, synced, and not mounted" width="1720" height="1200"></div>
     </div>
   </div>
-  <div class="bands">
-    <div class="band tint-blue">
-      <article class="wrap feat">
-        <div class="feat-text"><h3>Like any folder</h3><p>The drive shows up in your file manager sidebar, next to your local disks. Every app can open and save files there.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Copy and paste, drag and drop, to and from local disks</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ubuntu: <code>~/AwanDrive/&lt;name&gt;</code> in the Files app</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Windows: the drive letter you choose, for example <code>S:</code></span></li></ul></div>
-        <div class="feat-media"><div class="ill fm" aria-hidden="true"><div class="fm-bar"><i></i><i></i><i></i><span>Family Photos</span></div><div class="fm-body"><ul class="fm-side"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Home</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Documents</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>Downloads</li><li class="sep"></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M17 17h.01"/></svg>Local disk</li><li class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg>Family Photos</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg>Team Projects</li></ul><div class="fm-grid"><div class="fm-file"><span class="fm-thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></span><span>Holiday 2026</span></div><div class="fm-file"><span class="fm-thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></span><span>Birthday</span></div><div class="fm-file pic"><span class="fm-thumb"></span><span>beach.jpg</span></div><div class="fm-file pic"><span class="fm-thumb"></span><span>mountain.jpg</span></div><div class="fm-file pic"><span class="fm-thumb"></span><span>family.jpg</span></div><div class="fm-file vid"><span class="fm-thumb"></span><span>video.mp4</span></div></div></div><div class="fm-toast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg>Uploading 2 files…</div></div></div>
-      </article>
-    </div>
-    <div class="band tint-teal">
-      <article class="wrap feat">
-        <div class="feat-text"><h3>Many providers, many drives</h3><p>Connect a bucket from any S3-compatible service. Each drive uses one bucket, or one folder inside it, and several drives can be active at once.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Other S3-compatible services through <b>Other</b></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Credentials are tested against the provider before the drive is created</span></li></ul></div>
-        <div class="feat-media"><div class="ill pv" aria-hidden="true"><div><p class="ill-cap">Providers</p><ul class="pv-chips"><li>Amazon S3</li><li>Cloudflare R2</li><li>Backblaze B2</li><li>Wasabi</li><li>DO Spaces</li><li>MinIO</li></ul></div><div class="pv-arrow"><svg viewBox="0 0 48 24"><path d="M2 12h40m-8-8 8 8-8 8"/></svg></div><div><p class="ill-cap">Drives on your computer</p><ul class="pv-drives"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M17 17h.01"/></svg><span><b>Family Photos</b><small>R2</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M17 17h.01"/></svg><span><b>Office Archive</b><small>Amazon S3</small></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M17 17h.01"/></svg><span><b>Laptop Backup</b><small>B2</small></span></li></ul></div></div></div>
-      </article>
-    </div>
-    <div class="band tint-violet">
-      <article class="wrap feat">
-        <div class="feat-text"><h3>Three ways to work, per drive</h3><p>Pick what fits: save disk space, open files fast, or work offline.</p></div>
-        <div class="feat-media"><ul class="ill md" aria-hidden="true"><li class="mode-direct"><div class="md-diag"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><span class="ml dashed"></span><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span><em>direct</em></div><div><b>Direct stream</b><small>Read from the bucket every time. Nothing is downloaded; uses the least disk.</small></div></li><li class="mode-cache"><div class="md-diag"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><span class="ml plain"></span><span class="mcache">cache</span><span class="ml"></span><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span><em>download on open</em></div><div><b>Stream with cache</b><small>Files download when opened and stay in a size-limited cache (10 GB by default), so opening them again is fast.</small></div></li><li class="mode-mirror"><div class="md-diag"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><span class="ml both"></span><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span><em>two-way sync</em></div><div><b>Mirror</b><small>The whole bucket is copied to a local folder and synced both ways. Keeps working without internet.</small></div></li></ul></div>
-      </article>
-    </div>
-    <div class="band tint-amber">
-      <article class="wrap feat">
-        <div class="feat-text"><h3>Uploads are not lost silently</h3><p>The drive list shows files still uploading. Awan Drive asks before unmounting a drive or quitting, and interrupted uploads resume when the drive is mounted again.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Status per drive: mounted, synced, uploading</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A question before a drive is unmounted</span></li></ul></div>
-        <div class="feat-media"><img class="feat-shot" src="../screenshots/unggahan-en.png" alt="The Files are still uploading dialog: 7 files in Family Photos are not done, with Cancel and Unmount now buttons" width="1720" height="1200" loading="lazy"></div>
-      </article>
-    </div>
-    <div class="band tint-slate">
-      <article class="wrap feat">
-        <div class="feat-text"><h3>Runs in the tray, safely, in two languages</h3><p>Closing the window does not unmount your drives. Awan Drive can start at login and mount your drives right away.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Secret keys in GNOME Keyring or Windows Credential Manager, never in a file</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>English or Indonesian, your choice</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A tray menu to open the window or quit</span></li></ul></div>
-        <div class="feat-media"><img class="feat-shot" src="../screenshots/pengaturan-en.png" alt="The Settings page: language, start at login, and the Quit button" width="1720" height="1200" loading="lazy"></div>
-      </article>
-    </div>
-  </div>
-
-  <section class="next">
+  <nav class="toc acc-drive" aria-label="On this page"><div class="wrap"><a href="#setup">Setup</a><a href="#modes">Modes</a><a href="#mirror">Mirror</a><a href="#providers">Providers</a><a href="#daily">Day to day</a></div></nav>
+  <section id="setup" class="acc-drive">
     <div class="wrap">
-      <a class="page-card dark" href="ssh.html">
-          <span class="eyebrow">Extra feature · optional</span>
-          <h3>Also inside: SSH terminals, files, and databases</h3>
-          <p>Save servers, then open terminals in tabs you can split, or move files over SFTP, FTP, and FTPS. Work with MariaDB, PostgreSQL, and SQLite databases in safe mode. Like Termius without an account or subscription, and out of the way of your drives.</p>
-          <img src="../screenshots/terminal-split-en.png" alt="The terminal window with tabs and three split panes" width="2000" height="1120" loading="lazy">
-          <span class="btn">See the SSH &amp; database features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
-        </a>
+      <div class="sec-head"><p class="eyebrow"><i></i>Setup</p><h2>Five steps, keys tested up front</h2>
+      <p class="sub">Typos are caught before the drive is created. Scroll to see every step.</p></div>
+      <ol class="strip"><li><img src="../screenshots/stepper-penyedia-en.png" alt="Pick a provider" width="1720" height="1640" loading="lazy"><h4>Pick a provider</h4><p>Decides what comes next, such as an endpoint for R2 or a region for Amazon S3.</p></li><li><img src="../screenshots/stepper-kredensial-en.png" alt="Fill in keys, then test" width="1720" height="1640" loading="lazy"><h4>Fill in keys, then test</h4><p>The access key and secret key are checked with the provider before you go on.</p></li><li><img src="../screenshots/stepper-bucket-en.png" alt="Pick a bucket" width="1720" height="1640" loading="lazy"><h4>Pick a bucket</h4><p>From the list, or type its name if the key cannot list buckets. One folder is fine too.</p></li><li><img src="../screenshots/stepper-drive-en.png" alt="Choose a mode, name it" width="1720" height="1640" loading="lazy"><h4>Choose a mode, name it</h4><p>Direct stream, stream + cache, or mirror. The name is what the file manager shows.</p></li><li><img src="../screenshots/stepper-selesai-en.png" alt="Done" width="1720" height="1640" loading="lazy"><h4>Done</h4><p>The drive is mounted and shows up in the file manager, next to your local disks.</p></li></ol>
     </div>
   </section>
-
-  <section class="cta-band">
+  <section id="modes" class="soft acc-drive">
     <div class="wrap">
-      <h2>Try Awan Drive</h2>
-      <p>Drives for your bucket, plus SSH terminals, files, and databases when you need them.</p>
-      <a class="btn btn-dl invert" href="./#download"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
+      <div class="sec-head"><p class="eyebrow"><i></i>Modes</p><h2>Three modes, chosen per drive</h2>
+      <p class="sub">Save disk, open fast, or work offline. A stream drive can switch between direct stream and stream + cache at any time.</p></div>
+      <div class="modes"><div class="mode"><div class="flowline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg><span class="dash"></span><em>direct</em><span class="dash"></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></div><h4>Direct stream</h4><p>Read from the bucket every time it is opened. Nothing is downloaded.</p><dl><div><dt>Disk space</dt><dd>almost none</dd></div><div><dt>Opening again</dt><dd>fetched again</dd></div><div><dt>Offline</dt><dd>not possible</dd></div></dl></div><div class="mode star"><span class="badge">Default</span><div class="flowline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg><span></span><em>cache</em><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></div><h4>Stream + cache</h4><p>Files are downloaded when opened and kept in a limited cache (10 GB per drive by default).</p><dl><div><dt>Disk space</dt><dd>up to the cache limit</dd></div><div><dt>Opening again</dt><dd>from the cache</dd></div><div><dt>Offline</dt><dd>cached files</dd></div></dl></div><div class="mode"><div class="flowline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg><span></span><em>2-way</em><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></div><h4>Mirror</h4><p>The whole bucket is copied to a normal folder and synced both ways.</p><dl><div><dt>Disk space</dt><dd>as big as the bucket</dd></div><div><dt>Opening again</dt><dd>from disk</dd></div><div><dt>Offline</dt><dd>every file</dd></div></dl></div></div>
+    </div>
+  </section>
+  <section id="mirror">
+    <div class="wrap">
+      <article class="feat acc-drive">
+        <div class="feat-text"><span class="tag">Mirror</span><h3>Work offline, sync both ways</h3><p>The folder is checked every 3 seconds and the bucket every minute. Changes are compared by content (size and MD5), not by time.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A file changed in two places? Both are kept: <code>name.dari-bucket1.ext</code></span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Safeguards hold the sync if the folder or bucket is suddenly empty, or most files change at once</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>The disk is never filled up: 2 GB is always kept free</span></li></ul></div>
+        <div class="feat-media"><div class="ill acc-drive"><div class="states"><div class="state"><b class="ok">Synced</b><span>Folder and bucket match</span></div><div class="state"><b class="wait">Waiting to sync</b><span>Changes go out once they settle</span></div><div class="state"><b class="off">Offline</b><span>The folder keeps working</span></div><div class="state"><b class="hold">Sync held</b><span>Folder suddenly empty? You decide</span></div></div></div></div>
+      </article>
+      <article class="feat acc-drive flip">
+        <div class="feat-text"><span class="tag">Stream + cache</span><h3>Uploads never vanish quietly</h3><p>Files copied to the drive upload in the background. The drive list shows how many are still uploading, and Awan Drive asks before unmounting or quitting.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Interrupted uploads resume when the drive is mounted again</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Programs that still have files open on the drive are asked about too</span></li></ul></div>
+        <div class="feat-media"><div class="ill acc-drive"><div class="card"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h4>Files are still uploading</h4><p>7 files in "Foto Keluarga" have not finished uploading. If you unmount now, the uploads resume when the drive is mounted again.</p><div class="acts"><span class="b">Cancel</span><span class="b warn">Unmount now</span></div></div></div></div>
+      </article>
+    </div>
+  </section>
+  <section id="providers" class="soft acc-drive">
+    <div class="wrap">
+      <div class="sec-head"><p class="eyebrow"><i></i>Providers</p><h2>Any S3-compatible service</h2>
+      <p class="sub">What the Credentials step asks for, per provider. MinIO and "Other" use path-style addresses by default.</p></div>
+      <div class="table-wrap"><table><thead><tr><th>Provider</th><th>Endpoint</th><th>Region</th></tr></thead><tbody><tr><td>Amazon S3</td><td>leave empty</td><td>required, e.g. <code>ap-southeast-3</code></td></tr><tr><td>Cloudflare R2</td><td><code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code></td><td><code>auto</code></td></tr><tr><td>Backblaze B2</td><td>e.g. <code>https://s3.us-west-004.backblazeb2.com</code></td><td>none</td></tr><tr><td>Wasabi</td><td>e.g. <code>https://s3.ap-southeast-1.wasabisys.com</code></td><td>optional</td></tr><tr><td>DigitalOcean Spaces</td><td>e.g. <code>https://sgp1.digitaloceanspaces.com</code></td><td>none</td></tr><tr><td>MinIO</td><td>your MinIO API address</td><td>none</td></tr><tr><td>Other</td><td>your provider's S3 API address</td><td>optional</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>System</th><th>Stream</th><th>Mirror</th></tr></thead><tbody><tr><td>Ubuntu</td><td><code>~/AwanDrive/&lt;drive name&gt;</code>, shown in the Files sidebar</td><td>folder <code>~/AwanDrive/&lt;name&gt;</code></td></tr><tr><td>Windows</td><td>a drive letter you choose (e.g. <code>S:</code>) in <i>This PC</i></td><td>folder <code>%USERPROFILE%\AwanDrive\&lt;name&gt;</code></td></tr></tbody></table></div>
+    </div>
+  </section>
+  <section id="daily">
+    <div class="wrap">
+      <article class="feat acc-drive">
+        <div class="feat-text"><span class="tag">Day to day</span><h3>Lives in the tray, starts at login</h3><p>Closing the window does not unmount anything. Awan Drive can start at login, go straight to the tray, and mount the drives marked to mount automatically.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>English or Bahasa Indonesia</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A tray menu to open the window or quit</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Remove</b> on a drive never touches what is in the bucket</span></li></ul></div>
+        <div class="feat-media"><div class="shot-frame"><img src="../screenshots/pengaturan-en.png" alt="The Settings page: language, start at login, and the Quit button" width="1720" height="1200" loading="lazy"></div></div>
+      </article>
+    </div>
+  </section>
+  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar acc-ssh" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>SSH and local terminals</h3><p>Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Terminal features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-db" href="db.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span><h3>Databases with safe mode</h3><p>Browse and edit tables, run SQL. Changes are saved only when you Commit, directly or through an SSH host.</p><ul><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li></ul><span class="arrow">Database features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
+  <section class="night cta-band">
+    <div class="wrap">
+      <h2>Ready to try it?</h2>
+      <p>Installs in a minute. Connect your first bucket, server, or database.</p>
+      <a class="btn btn-dl light" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
     </div>
   </section>
 </main>
-
 <footer>
   <div class="wrap">
-    <span>Awan Drive by <a href="https://frendi.web.id">Frendi Triarista</a></span>
-    <span>Open source under the <a href="https://github.com/xfrends/awan-drive/blob/main/LICENSE">Apache 2.0 license</a>. Forks must keep the credit in <a href="https://github.com/xfrends/awan-drive/blob/main/NOTICE">NOTICE</a>.</span>
+    <div class="foot">
+      <div><a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#mk)"/><path d="M10.5 22a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 21.6 12.2 4.9 4.9 0 0 1 21.5 22h-11z" fill="#fff"/></svg>Awan Drive</a><p>Drives from S3 buckets, SSH terminals, SFTP/FTP files, and databases in one desktop app. Free and open source.</p></div>
+      <div><h4>Product</h4><ul><li><a href="features.html">Drive</a></li><li><a href="ssh.html">SSH &amp; FTP</a></li><li><a href="db.html">Database</a></li><li><a href="./#download">Download</a></li></ul></div>
+      <div><h4>Resources</h4><ul><li><a href="https://github.com/xfrends/awan-drive">Source code</a></li><li><a href="https://github.com/xfrends/awan-drive/releases">Releases</a></li><li><a href="https://github.com/xfrends/awan-drive#readme">Full guide (README)</a></li><li><a href="https://github.com/xfrends/awan-drive/issues">Report a bug</a></li></ul></div>
+    </div>
+    <div class="legal">
+      <span>Awan Drive by <a href="https://frendi.web.id">Frendi Triarista</a></span>
+      <span>Open source under the <a href="https://github.com/xfrends/awan-drive/blob/main/LICENSE">Apache 2.0 license</a>. Forks must keep the credit in <a href="https://github.com/xfrends/awan-drive/blob/main/NOTICE">NOTICE</a>.</span>
+    </div>
   </div>
 </footer>
-
 </body>
 </html>
