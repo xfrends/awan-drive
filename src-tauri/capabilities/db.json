@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "db",
+  "description": "Database windows may open file pickers: a file to put into a cell, a CSV or SQL file to read, and where to save a cell, an export or a dump.",
+  "windows": ["db-*"],
+  "permissions": ["dialog:allow-open", "dialog:allow-save"]
+}

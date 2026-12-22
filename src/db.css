@@ -239,6 +239,7 @@ select,
 }
 
 .page-bar {
+  flex-wrap: wrap;
   flex: none;
   display: flex;
   align-items: center;
@@ -251,6 +252,7 @@ select,
 .page-bar .tools {
   flex: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -445,18 +447,100 @@ select,
   flex: none;
   height: 38%;
   min-height: 60px;
-  margin: 0;
-  padding: 10px 12px;
-  border: 0;
   background: var(--bg);
   color: var(--text);
   font-size: 13px;
-  line-height: 1.5;
-  resize: none;
+}
+
+.editor .cm-editor {
+  height: 100%;
   outline: none;
-  tab-size: 2;
+}
+
+.editor .cm-scroller {
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.editor .cm-content {
+  caret-color: var(--text);
   user-select: text;
   -webkit-user-select: text;
+}
+
+.editor .cm-cursor {
+  border-left-color: var(--text);
+}
+
+.editor .cm-gutters {
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.editor .cm-activeLine,
+.editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.editor .cm-editor .cm-scroller .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+.editor .cm-selectionMatch {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.editor .cm-editor .cm-matchingBracket {
+  background: color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+.editor .cm-panels,
+.editor .cm-tooltip {
+  /* Under the dialogs. */
+  z-index: 10 !important;
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.editor .cm-tooltip-autocomplete ul li[aria-selected] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.editor .cm-textfield,
+.editor .cm-button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.editor .cm-panel button[name='close'] {
+  color: var(--text);
+}
+
+.tok-keyword,
+.tok-typeName {
+  color: var(--accent);
+}
+
+.tok-string,
+.tok-string2 {
+  color: var(--ok);
+}
+
+.tok-number,
+.tok-bool,
+.tok-atom {
+  color: var(--warn);
+}
+
+.tok-comment {
+  color: var(--muted);
+  font-style: italic;
 }
 
 .splitter {
@@ -594,4 +678,450 @@ select,
   .row-name {
     grid-column: 1 / -1;
   }
+}
+
+/* Schema changes: the row above the tables, forms, SQL previews and the designer */
+.tree-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tree-row .btn {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+  text-align: center;
+}
+
+.tree-row select,
+.tree-row .filter {
+  flex: 1;
+  min-width: 0;
+}
+
+.table-item.picked {
+  background: var(--selected);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.form-field {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#modal .warn-text {
+  margin: 0;
+  color: var(--warn);
+}
+
+.sql {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, 'Cascadia Mono', 'Ubuntu Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.row-fields .sql {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.source {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
+}
+
+.source .sql {
+  width: 100%;
+}
+
+.tab.dirty .tab-label::after {
+  content: ' •';
+  color: var(--warn);
+}
+
+.grid.design td {
+  max-width: none;
+  padding: 3px 6px;
+  overflow: visible;
+}
+
+.grid.design input.cell {
+  width: 100%;
+  min-width: 110px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.grid.design input:disabled {
+  opacity: 0.55;
+}
+
+.grid.design select {
+  height: 28px;
+}
+
+.row-tools,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.row-tools {
+  flex-wrap: nowrap;
+}
+
+.row-tools :disabled {
+  opacity: 0.3;
+}
+
+.chip {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--selected);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip-add {
+  width: 44px;
+}
+
+/* A long server version gives way to the transaction bar, not the other way round. */
+#db-address {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-bar,
+.topbar .toggle {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Groups in the tree, object editors, users */
+.tree-group {
+  display: flex;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.group-name,
+.group-add {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.group-name {
+  flex: 1;
+  text-align: left;
+}
+
+.group-name:hover,
+.group-add:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+.table-detail {
+  /* Gives way long before the name does. */
+  flex: 1 1000 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+}
+
+.editor.full {
+  flex: 1;
+  height: auto;
+}
+
+.long-text {
+  width: 100%;
+  min-height: 34vh;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, 'Cascadia Mono', 'Ubuntu Mono', monospace;
+  font-size: 12.5px;
+  resize: vertical;
+  tab-size: 8;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.long-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.users {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+
+.users-list {
+  padding: 8px;
+  border-right: 1px solid var(--line);
+}
+
+.user-detail {
+  padding: 12px 16px;
+  overflow: auto;
+}
+
+.user-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-head h3 {
+  margin: 0 8px 0 0;
+}
+
+.grant {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.grant strong,
+.grant-words {
+  overflow-wrap: anywhere;
+}
+
+.privileges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 4px 10px;
+}
+
+#modal .check-field input {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
+/* Saved queries and history */
+.queries-body {
+  flex: 1;
+  padding: 4px 14px 14px;
+  overflow: auto;
+}
+
+.queries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.query-item {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.query-item:hover {
+  background: var(--row-hover);
+}
+
+.query-item > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.query-name {
+  font-weight: 600;
+}
+
+/* Files: progress, CSV import */
+#job progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+#modal .card.wide {
+  width: min(900px, 100%);
+}
+
+.csv-preview {
+  max-height: 40vh;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.csv-preview th > * {
+  display: block;
+}
+
+.csv-preview th select {
+  min-width: 120px;
+  margin: 4px 0;
+}
+
+[hidden].form-field,
+[hidden].check-field {
+  display: none;
+}
+
+/* Filter */
+.conditions {
+  display: grid;
+  gap: 6px;
+}
+
+.condition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1.4fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.condition > * {
+  min-width: 0;
+}
+
+#modal .condition input {
+  height: 30px;
+}
+
+/* Processes */
+.processes tr.own td {
+  color: var(--muted);
+}
+
+/* Diagram */
+.diagram {
+  overflow: hidden;
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.diagram .box {
+  cursor: move;
+}
+
+.diagram .box rect {
+  fill: var(--panel);
+  stroke: var(--line);
+}
+
+.diagram .box:hover rect {
+  stroke: var(--accent);
+}
+
+.diagram .box line {
+  stroke: var(--line);
+}
+
+.diagram text {
+  fill: var(--text);
+  font-size: 12px;
+}
+
+.diagram .name {
+  font-weight: 600;
+}
+
+.diagram .mark,
+.diagram .mark-more {
+  fill: var(--muted);
+  font-size: 10.5px;
+}
+
+.diagram .mark {
+  text-anchor: end;
+}
+
+.diagram .links path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  opacity: 0.65;
+}
+
+.diagram .links path:hover {
+  opacity: 1;
+  stroke-width: 2.4;
+}
+
+.warn-box {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--warn);
+  border-radius: 8px;
+  background: rgb(240 192 96 / 0.1);
+  color: var(--warn);
 }

@@ -26,6 +26,7 @@ Fitur tambahan, terpisah dari drive:
   mirip Termius.
 - **Database MariaDB/MySQL, PostgreSQL, SQLite**: jelajahi dan ubah tabel, jalankan query SQL,
   langsung atau lewat host SSH, dengan *mode aman* (perubahan baru tersimpan setelah Commit).
+  Ekspor, impor CSV, dump, dan diagram relasi tersedia tanpa program tambahan.
 
 Situs: <https://xfrends.github.io/awan-drive/>
 ([English](https://xfrends.github.io/awan-drive/en/))
@@ -315,7 +316,8 @@ kiri, server di kanan, dan antrean transfer di bawah.
 ### Database (MariaDB, PostgreSQL, SQLite)
 
 Bagian **Database** menyimpan koneksi ke MariaDB/MySQL, PostgreSQL, dan file SQLite. Tombol **Buka**
-memunculkan jendela database: daftar database dan tabel di kiri, tab di kanan.
+memunculkan jendela database: daftar database beserta isinya (tabel, view, fungsi, dan lainnya) di
+kiri, tab di kanan.
 
 - **Cari**: kolom cari di atas daftar koneksi menyaring koneksi, sama seperti di bagian SSH
   (Ctrl+F untuk ke kolom itu).
@@ -327,14 +329,81 @@ memunculkan jendela database: daftar database dan tabel di kiri, tab di kanan.
   ditulis seperti yang terlihat dari host SSH, biasanya `127.0.0.1`. SQLite hanya untuk file di
   komputer ini.
 - **Tab tabel**: **Data** (100 baris per halaman, urutkan dengan klik judul kolom, saring dengan
-  kondisi `WHERE`) dan **Struktur** (kolom, tipe, null, bawaan, primary key, indeks).
+  kondisi `WHERE` atau tombol **Saring…**), **Struktur** (kolom, tipe, null, bawaan, primary key, indeks), dan **SQL**
+  (perintah `CREATE`-nya).
+- **Database** (tombol ⋯ di samping daftar database): buat, ubah, dan hapus. MariaDB: set karakter
+  dan collation. PostgreSQL: nama dan pemilik, serta buat/ganti nama/hapus schema. Menghapus
+  meminta namanya diketik. File SQLite baru dibuat dari dialog koneksi (tombol **Baru…**);
+  menghapus koneksinya tidak menghapus filenya.
+- **Desain tabel** (tombol + di atas daftar tabel, atau klik kanan → **Desain tabel**): kolom,
+  primary key, indeks, foreign key, dan check. SQL-nya selalu ditampilkan sebelum dijalankan.
+  Nilai bawaan ditulis sebagai SQL (`'teks'`, `0`, `now()`). Kolom terhitung dan indeks khusus
+  (sebagian, ekspresi, FULLTEXT) dipertahankan, tapi hanya bisa dihapus di sini, tidak diubah.
+- **Klik kanan tabel**: ganti nama, duplikat (dengan atau tanpa baris), kosongkan, hapus.
+  Ctrl+klik atau Shift+klik memilih beberapa tabel untuk dikosongkan atau dihapus sekaligus.
+- **View, fungsi, prosedur, trigger**, juga event (MariaDB) serta materialized view dan sequence
+  (PostgreSQL), dikelompokkan di bawah daftar tabel. Tombol + di tiap kelompok membuat yang baru
+  dari contoh; klik objeknya (atau klik kanan → **Ubah SQL**) untuk mengubah definisinya. Fungsi dan
+  prosedur bisa dipanggil lewat klik kanan → **Panggil di query baru**. Kalau server tidak bisa
+  mengganti di tempat, objeknya dihapus lalu dibuat lagi (terlihat di pratinjau): di PostgreSQL dan
+  SQLite dalam transaksi, di MySQL definisi lama dipasang lagi kalau yang baru gagal. Di PostgreSQL,
+  hak akses dan komentar pada materialized view tidak ikut dipulihkan; indeksnya ikut.
+- **User dan hak akses** (tombol ⋯, MariaDB/MySQL dan PostgreSQL): buat dan hapus user, ganti
+  password, beri dan cabut hak pada server, database, schema, atau tabel. Password tidak pernah
+  ditampilkan di pratinjau SQL. Di PostgreSQL, hak schema dan tabel yang tampil adalah milik
+  database yang sedang dipakai.
+- **SQLite** hanya bisa mengubah sebagian hal lewat `ALTER TABLE`; selebihnya app membuat ulang
+  tabelnya dalam satu transaksi tersendiri yang langsung tersimpan. Indeks, trigger, dan
+  nomor otomatis ikut dipulihkan. Tabel yang memakai sesuatu yang akan hilang (misalnya
+  `ON CONFLICT` atau foreign key `DEFERRABLE`) ditolak dan perlu diubah lewat SQL.
 - **Mengubah baris**: klik dua kali sel untuk mengubah nilainya, klik kanan untuk menjadikan NULL
   atau membuka formulir baris, **Tambah baris**, dan **Hapus** untuk baris yang dipilih. Baris
   ditemukan lewat primary key-nya, jadi tabel tanpa primary key dan view hanya bisa dibaca di
   sini (ubah lewat SQL). Nilai selalu dikirim sebagai parameter, tidak disisipkan ke SQL.
+- **Banyak baris sekaligus**: **Tempel baris…** (atau Ctrl+V di tabel) memasukkan sel yang disalin
+  dari spreadsheet; baris pertama berisi nama kolom dikenali, dan kalau satu baris gagal tidak ada
+  yang masuk. Pilih beberapa baris lalu klik kanan sel untuk mengisi kolom itu di semuanya, atau
+  **Duplikat baris…** untuk formulir yang sudah terisi.
+- **Teks panjang, JSON, dan file**: nilai berbaris-baris dibuka di editor tersendiri (dengan
+  **Rapikan JSON**). Kolom biner bisa diisi dari file (maksimal 256 MB, dan server biasanya
+  membatasi lebih kecil) atau disimpan ke file lewat klik kanan.
 - **Query SQL** (tombol + atau Ctrl+T): Ctrl+Enter menjalankan perintah di kursor atau yang
   dipilih, Ctrl+Shift+Enter semuanya. Tiap hasil tampil sebagai tabel (maksimal 1000 baris)
-  atau jumlah baris yang terpengaruh.
+  atau jumlah baris yang terpengaruh. Editor mewarnai SQL dan menawarkan nama tabel, kolom, dan kata
+  kunci (Tab menerima yang teratas, panah lalu Enter memilih); Ctrl+F mencari dan mengganti.
+- **Hentikan, Explain, Rapikan**: **Hentikan** membatalkan query yang sedang berjalan tanpa memutus
+  koneksi (lewat koneksi kedua ke server). Perubahan lain yang belum di-commit tetap ada, kecuali di
+  SQLite: menghentikan perintah yang sedang mengubah data bisa me-rollback seluruh transaksinya, dan
+  app memberi tahu. **Explain** menampilkan rencana perintah tanpa menjalankannya; **Rapikan** menata
+  ulang SQL (atau bagian yang dipilih).
+- **Query tersimpan dan riwayat**: Ctrl+S menyimpan query dengan nama. Tombol **Tersimpan dan
+  riwayat** menampilkan query tersimpan dan 500 perintah terakhir untuk koneksi itu. Riwayat bisa
+  dimatikan dan dikosongkan; SQL yang memuat kata `PASSWORD` atau `IDENTIFIED` tidak dicatat.
+  Menghapus koneksi ikut menghapus query tersimpan dan riwayatnya.
+- **Menyaring dan mengikuti relasi**: **Saring…** menyusun syarat per kolom dan menuliskannya sebagai
+  `WHERE` di kotak saring. Klik kanan sel untuk menampilkan hanya nilai itu, semua kecuali nilai itu,
+  baris yang dirujuk foreign key-nya, atau baris tabel lain yang merujuk ke baris ini.
+- **Ekspor** (**Berkas ▾** di tab tabel, klik kanan tabel, atau **Ekspor…** di tab query): CSV, JSON, atau
+  SQL `INSERT`, untuk semua baris (tidak dibatasi 1000). Dari tab tabel, saringan dan urutannya ikut
+  berlaku. Perubahan yang belum di-commit di jendela itu ikut diekspor. Di CSV, NULL ditulis sebagai sel
+  kosong dan teks kosong sebagai `""`; nilai biner ditulis sebagai heksadesimal (`\x…`) di CSV dan JSON.
+- **Impor CSV**: pratinjau, pemisah, dan pemetaan kolom sebelum dijalankan. Filenya harus UTF-8. Semua
+  baris masuk atau tidak sama sekali, dan pesan kesalahan menyebut nomor barisnya.
+- **Dump** (tombol ⋯): database yang sedang dipakai menjadi satu file SQL, dengan atau tanpa isinya, tanpa
+  `mysqldump` atau `pg_dump`. Isinya keadaan pada satu saat, hanya yang sudah di-commit. Yang tidak ikut:
+  user, pemilik, dan hak akses, serta opsi penyimpanan. `DEFINER` di MariaDB/MySQL dihilangkan. Beberapa hal
+  yang jarang dipakai (misalnya sequence MariaDB, foreign table dan policy PostgreSQL, tabel virtual SQLite)
+  juga tidak ikut, dan app menyebutkannya setelah selesai. Untuk cadangan yang penting, coba muat
+  hasilnya ke database kosong.
+- **Jalankan file SQL** (tombol ⋯): file sebesar apa pun, di koneksi tersendiri, jadi perubahannya tidak
+  menunggu Commit; app meminta Anda mencentang bahwa ini dimengerti sebelum menjalankannya. Di PostgreSQL dan SQLite seluruh file bisa dibatalkan kalau ada yang gagal; di
+  MariaDB/MySQL perintah sebelum yang gagal tetap berlaku. `DELIMITER` dan `COPY … FROM stdin` (hasil
+  `pg_dump`) dikenali; perintah `psql` lain seperti `\connect` tidak.
+- Ekspor, impor, dump, dan file SQL menampilkan kemajuannya dan bisa dihentikan.
+- **Diagram** (tombol ⋯): tabel dan relasinya, hanya untuk dilihat. Geser dengan mouse, perbesar dengan roda,
+  klik dua kali untuk membuka tabel. Letak kotak yang digeser tidak disimpan.
+- **Proses server** (tombol ⋯, MariaDB/MySQL dan PostgreSQL): siapa menjalankan apa. Klik kanan untuk
+  menghentikan query atau memutus koneksinya, sejauh hak user mengizinkan.
 - **Mode aman** (menyala di tiap jendela baru): setiap perubahan, dari tabel maupun SQL, berjalan
   di dalam transaksi (`BEGIN`) dan belum tersimpan sampai **Commit** di bar atas; **Rollback**
   membatalkannya. Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya. Jendela
@@ -342,11 +411,16 @@ memunculkan jendela database: daftar database dan tabel di kiri, tab di kanan.
   perubahan yang belum di-commit akan ditanyakan dulu (lalu di-rollback). MariaDB langsung
   menyimpan `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, dan `RENAME` walaupun di dalam transaksi, jadi
   app bertanya dulu sebelum menjalankannya. PostgreSQL dan SQLite bisa me-rollback perintah itu.
-  Tanpa mode aman, setiap perubahan langsung tersimpan.
+  Membuat, mengubah, atau menghapus database, dan membuat ulang tabel SQLite, juga langsung
+  tersimpan; app mengatakannya sebelum dijalankan dan meminta perubahan yang menunggu
+  diselesaikan dulu. Perintah `SELECT` tidak menunggu Commit, jadi fungsi yang mengubah data dan
+  dipanggil lewat `SELECT` bisa langsung tersimpan. Tanpa mode aman, setiap perubahan langsung tersimpan.
 
 | Tombol (di jendela database) | Fungsi |
 | --- | --- |
 | Ctrl+Enter / Ctrl+Shift+Enter | Jalankan perintah di kursor / semua |
+| Ctrl+S / Ctrl+Shift+F | Simpan / rapikan query |
+| Ctrl+F | Cari dan ganti di editor SQL |
 | Ctrl+T | Query SQL baru |
 | Ctrl+W | Tutup tab |
 | F5 | Muat ulang tab |
@@ -415,7 +489,7 @@ npm run app:build    # buat installer untuk sistem ini (target/release/bundle/)
 | `npm run dev` | Antarmuka saja di browser (`http://127.0.0.1:1420`), dengan backend tiruan |
 | `npm run typecheck` | Periksa tipe TypeScript |
 | `cargo test -p awan-core` | Unit test core, termasuk SFTP terhadap server SFTP di dalam proses dan FTP/FTPS terhadap server FTP kecil yang dijalankan tes sendiri |
-| `AWAN_TEST_MYSQL=user:pass@127.0.0.1:3306/db AWAN_TEST_POSTGRES=user:pass@127.0.0.1:5432/db cargo test -p awan-core --test db -- --ignored` | Uji jendela database terhadap server MariaDB/PostgreSQL sungguhan (membuat dan menghapus tabel `awan_*` di database itu) |
+| `AWAN_TEST_MYSQL=user:pass@127.0.0.1:3306/db AWAN_TEST_POSTGRES=user:pass@127.0.0.1:5432/db cargo test -p awan-core --test db --test db_schema -- --include-ignored` | Uji jendela database terhadap server MariaDB/PostgreSQL sungguhan (membuat dan menghapus tabel `awan_*` di database itu, serta database `awan_test_*` dan user `awan_o'user`; user-nya perlu hak membuat database dan user) |
 | `cargo test -p awan-core --test ssh -- --ignored` | Uji sesi SSH terhadap `sshd` pribadi di port acak (Linux; perlu `openssh-server` terpasang, tidak perlu root) |
 | `npm run e2e` | Uji end-to-end: server S3 lokal (`rclone serve s3`); drive stream + cache (mount FUSE, salin dua arah), drive stream langsung (membaca tanpa menyimpan, tampungan unggah dibersihkan) dan drive mirror (sinkron dua arah, konflik, pengaman, offline, ganti nama) |
 | `npm run fetch-rclone [target]` | Unduh rclone versi ter-pin (checksum diverifikasi) |
@@ -430,6 +504,8 @@ terminal.html        jendela terminal: tab, panel split, sesi lokal dan SSH
 files.html           jendela file: komputer ini dan server (SFTP/FTP/FTPS), antrean transfer
 db.html              jendela database: database dan tabel, tab data/struktur/query, mode aman
 src/                 antarmuka: stepper.ts, drives.ts, hosts.ts, dbs.ts, terminal.ts, files.ts, db.ts, providers.ts, api.ts, messages.ts
+  db/                bagian jendela database: daftar tabel, tab tabel, desainer, query, pratinjau SQL,
+                     ekspor/impor/dump, saringan, diagram, proses server
   i18n.ts            teks antarmuka dalam English (bawaan) dan Bahasa Indonesia
 docs/                situs GitHub Pages (Indonesia dan Inggris) beserta screenshot
 crates/core/         awan-core: semua logika tanpa GUI
@@ -443,11 +519,13 @@ crates/core/         awan-core: semua logika tanpa GUI
   ssh_config.rs      membaca ~/.ssh/config seperti OpenSSH dan mengubah satu blok Host di tempat
   terminal.rs        event sesi terminal, shell lokal di PTY/ConPTY (portable-pty)
   files.rs           jendela file: SFTP (russh-sftp), FTP/FTPS (suppaftp), file lokal, transfer
-  db.rs              koneksi database dan jendela database: MariaDB/MySQL, PostgreSQL, SQLite (sqlx), tunnel SSH, mode aman
+  db/                koneksi database dan jendela database: MariaDB/MySQL, PostgreSQL, SQLite (sqlx), tunnel SSH, mode aman,
+                     desain tabel dan DDL per engine, ekspor/impor CSV, dump, file SQL
   tests/e2e.rs       uji end-to-end
   tests/ssh.rs       uji sesi SSH terhadap sshd lokal
   tests/ftp.rs       uji FTP dan FTPS terhadap server FTP kecil di dalam tes
   tests/db.rs        uji jendela database terhadap server MariaDB/PostgreSQL (lewat variabel lingkungan)
+  tests/db_schema.rs uji buat/ubah/hapus database, tabel, objek lain, user, banyak baris, ekspor/impor, dan dump (SQLite selalu, server lain seperti di atas)
 src-tauri/           app desktop: jendela, tray, perintah (lapisan tipis di atas awan-core)
 scripts/             fetch-rclone.mjs, fetch-winfsp.mjs, e2e.sh, build-site.py
 ```
@@ -463,6 +541,7 @@ Berkas yang dipakai app saat berjalan (Ubuntu; di Windows di bawah `%APPDATA%` /
 | `~/.config/id.web.frendi.awandrive/ssh_config_hosts.json` | Host `~/.ssh/config` mana yang login dengan password |
 | `~/.config/id.web.frendi.awandrive/ssh_known_hosts.json` | Sidik jari kunci server SSH (dan sertifikat FTPS, sebagai `ftps://host:port`) yang sudah dipercayai |
 | `~/.config/id.web.frendi.awandrive/db_connections.json` | Koneksi database (tanpa password) |
+| `~/.config/id.web.frendi.awandrive/db_queries/` | Query tersimpan dan riwayat, satu file per koneksi (hanya bisa dibaca user Anda) |
 | `~/.cache/id.web.frendi.awandrive/drives/<id>/` | Cache file tiap drive; untuk drive mirror, catatan sinkron terakhir (`bisync/`) dan MD5 yang diingat (`hashes/`) |
 | `~/.local/share/id.web.frendi.awandrive/logs/<id>.log` | Log rclone tiap drive |
 
@@ -486,7 +565,7 @@ Versi dan SHA-256 keduanya di-pin di `scripts/fetch-rclone.mjs` dan
 - **Jendela file**: `cargo test -p awan-core` menguji SFTP terhadap server SFTP di dalam proses,
   dan FTP/FTPS (termasuk sertifikat self-signed) terhadap server FTP kecil di dalam tes.
 - **Jendela database**: `cargo test -p awan-core` menguji SQLite (menjelajah, mengubah baris,
-  mode aman); `tests/db.rs` menguji MariaDB/PostgreSQL bila server uji diberikan lewat
+  mode aman, mengubah struktur tabel, view, trigger, ekspor/impor, dump yang dimuat kembali); `tests/db.rs` dan `tests/db_schema.rs` menguji MariaDB/PostgreSQL bila server uji diberikan lewat
   `AWAN_TEST_MYSQL` / `AWAN_TEST_POSTGRES`.
 - **Paket `.deb`/AppImage**: belum diuji dengan tangan.
 - **Windows**: belum diuji sama sekali (kode, installer, maupun pemasangan WinFsp).

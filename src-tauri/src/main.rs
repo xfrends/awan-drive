@@ -8,7 +8,7 @@ mod commands;
 use awan_core::error::{AppError, Result};
 use awan_core::rclone::Rclone;
 use awan_core::secrets::KeyringStore;
-use awan_core::db::{DbConnections, DbSessions};
+use awan_core::db::{DbConnections, DbQueries, DbSessions};
 use awan_core::files::FileSessions;
 use awan_core::ssh::SshManager;
 use awan_core::terminal::LocalTerminals;
@@ -44,6 +44,7 @@ pub struct TerminalState {
     pub files: Arc<FileSessions>,
     pub db: Arc<DbConnections>,
     pub dbs: Arc<DbSessions>,
+    pub queries: Arc<DbQueries>,
 }
 
 impl TerminalState {
@@ -193,6 +194,7 @@ fn main() {
                 files: Arc::default(),
                 db: Arc::new(DbConnections::new(&config_dir, Box::new(KeyringStore::new()))),
                 dbs: Arc::default(),
+                queries: Arc::new(DbQueries::new(&config_dir)),
             });
             build_tray(&handle)?;
 
@@ -276,6 +278,39 @@ fn main() {
             commands::db_update,
             commands::db_delete_rows,
             commands::db_query,
+            commands::db_schemas,
+            commands::db_database_options,
+            commands::db_design,
+            commands::db_source,
+            commands::db_plan,
+            commands::db_run_plan,
+            commands::db_create_file,
+            commands::db_stop,
+            commands::db_tx,
+            commands::db_columns,
+            commands::db_queries,
+            commands::db_query_save,
+            commands::db_query_delete,
+            commands::db_history_clear,
+            commands::db_history_set,
+            commands::db_objects,
+            commands::db_object_source,
+            commands::db_users,
+            commands::db_grants,
+            commands::db_insert_many,
+            commands::db_update_many,
+            commands::db_load_cell,
+            commands::db_save_cell,
+            commands::db_export,
+            commands::db_csv_preview,
+            commands::db_import_csv,
+            commands::db_run_file,
+            commands::db_dump,
+            commands::db_job,
+            commands::db_job_stop,
+            commands::db_relations,
+            commands::db_processes,
+            commands::db_end_process,
             commands::db_commit,
             commands::db_rollback,
             commands::db_safe_mode,

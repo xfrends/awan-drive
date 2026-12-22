@@ -27,11 +27,17 @@
 
     <main class="db-main">
       <aside class="tree">
-        <label class="tree-db">
-          <span data-i18n="dbw.database"></span>
-          <select id="database"></select>
-        </label>
-        <input id="table-filter" type="search" class="filter" autocomplete="off" spellcheck="false" data-i18n-placeholder="dbw.filterTables" />
+        <div class="tree-db">
+          <label for="database" data-i18n="dbw.database"></label>
+          <div class="tree-row">
+            <select id="database"></select>
+            <button id="database-menu" type="button" class="btn small" data-i18n-title="dbw.databaseMenu" data-i18n-label="dbw.databaseMenu">⋯</button>
+          </div>
+        </div>
+        <div class="tree-row">
+          <input id="table-filter" type="search" class="filter" autocomplete="off" spellcheck="false" data-i18n-placeholder="dbw.filterTables" />
+          <button id="new-table" type="button" class="btn small" data-i18n-title="dbw.newTable" data-i18n-label="dbw.newTable">+</button>
+        </div>
         <ul id="tables" class="tables" role="listbox" data-i18n-label="dbw.tables"></ul>
         <p id="tables-empty" class="muted pad" data-i18n="dbw.noTables" hidden></p>
       </aside>
@@ -68,7 +74,12 @@
     <!-- One menu element, reused for every right-click menu. -->
     <div id="menu" class="menu" role="menu" hidden></div>
 
-    <!-- Questions and the row form (db.ts `ask`). -->
+    <!-- An export, import, dump or SQL file in progress (db/files.ts `runJob`). -->
+    <div id="job" class="overlay window" role="dialog" hidden>
+      <div class="card"></div>
+    </div>
+
+    <!-- Questions and forms (db/ui.ts `ask`). -->
     <div id="modal" class="overlay window" role="dialog" aria-labelledby="modal-title" hidden>
       <form class="card" novalidate>
         <h2 id="modal-title"></h2>
