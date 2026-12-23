@@ -116,6 +116,7 @@ def head(lang, file, title, desc, image):
     canon = idurl if lang == 'id' else enurl
     og = f"{SITE}og/{image}{d['sfx']}.png"
     alt = OG_ALT[lang][image]
+    # Icons use full addresses: some checkers resolve relative ones against /awan-drive without its slash.
     return f'''<!doctype html>
 <html lang="{d['html']}">
 <head>
@@ -145,11 +146,11 @@ def head(lang, file, title, desc, image):
 <meta name="twitter:description" content="{desc}">
 <meta name="twitter:image" content="{og}">
 <meta name="twitter:image:alt" content="{alt}">
-<link rel="icon" href="{pre}favicon.ico" sizes="48x48">
-<link rel="icon" type="image/svg+xml" sizes="any" href="{pre}icon.svg">
-<link rel="icon" type="image/png" sizes="192x192" href="{pre}icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="{pre}apple-touch-icon.png">
-<link rel="manifest" href="{pre}site.webmanifest">
+<link rel="icon" href="{SITE}favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="{SITE}icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="{SITE}icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="{SITE}apple-touch-icon.png">
+<link rel="manifest" href="{SITE}site.webmanifest">
 <link rel="preload" href="{pre}fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{pre}fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{pre}style.css">
