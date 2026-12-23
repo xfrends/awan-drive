@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Awan Drive: drive S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi</title>
 <meta name="description" content="Awan Drive memasang bucket S3-compatible sebagai drive di file manager Windows dan Ubuntu, lengkap dengan terminal SSH, jendela file SFTP/FTP/FTPS, dan klien database MariaDB, MySQL, PostgreSQL, dan SQLite. Gratis dan open source.">
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#0f0e0f">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/">
@@ -33,124 +33,141 @@
   </div>
 </header>
 <main id="main">
-  <div class="night hero">
-    <div class="wrap">
-      <span class="pill"><b>Baru</b>Desain tabel, impor, ekspor, dan dump database</span>
-      <h1>Bucket, server, dan database Anda.<br><span class="gradtext">Satu aplikasi.</span></h1>
-      <p class="lead">Awan Drive memasang bucket S3 sebagai drive di file manager, lalu melengkapinya dengan terminal SSH, jendela file SFTP/FTP, dan klien database. Tanpa akun dan tanpa langganan. Data tetap di tempat Anda.</p>
-      <div class="cta">
-        <a class="btn btn-dl " href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small data-dl-label data-any="untuk Windows dan Ubuntu" data-win="untuk Windows (.exe)" data-linux="untuk Ubuntu (.deb)">untuk Windows dan Ubuntu</small></span></a>
-        <a class="btn ghost" href="#features" style="padding: 14px 22px">Lihat fiturnya</a>
+  <div class="panels">
+    <section class="panel hero">
+      <div class="text">
+        <h1>Bucket, server, dan database Anda.<br>Satu aplikasi.</h1>
+        <p class="lede">Awan Drive memasang bucket S3 sebagai drive di file manager, lalu melengkapinya dengan terminal SSH, jendela file SFTP/FTP, dan klien database. Tanpa akun dan tanpa langganan. Data tetap di tempat Anda.</p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Unduh</a>
+          <a class="btn ghost" href="#features">Lihat fiturnya</a>
+        </div>
+        <p class="meta">Tanpa akun · Password dan key di keyring sistem · Open source, Apache 2.0</p>
       </div>
-      <ul class="trust"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Tanpa akun</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Password dan key di keyring sistem</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Open source, Apache 2.0</li></ul>
-      <div class="show">
-        <div class="show-tabs" role="tablist" aria-label="Empat alat, satu aplikasi"><button type="button" role="tab" id="tab-drive" aria-controls="panel-drive" aria-selected="true" data-dur="22000" data-cap="<b>Drive:</b> menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul di file manager." style="--acc: var(--drive); --dur: 22000ms"><i></i>Drive<span class="bar"></span></button><button type="button" role="tab" id="tab-ssh" aria-controls="panel-ssh" aria-selected="false" data-dur="6500" data-cap="<b>Terminal:</b> sesi lokal dan SSH dalam tab, dibagi menjadi beberapa panel seperti Terminator." style="--acc: var(--ssh); --dur: 6500ms"><i></i>Terminal<span class="bar"></span></button><button type="button" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="false" data-dur="6500" data-cap="<b>File:</b> komputer ini di kiri, server di kanan, dan antrean transfer di bawah." style="--acc: var(--files); --dur: 6500ms"><i></i>File<span class="bar"></span></button><button type="button" role="tab" id="tab-db" aria-controls="panel-db" aria-selected="false" data-dur="6500" data-cap="<b>Database:</b> tabel MariaDB dengan satu perubahan yang menunggu Commit di mode aman." style="--acc: var(--db); --dur: 6500ms"><i></i>Database<span class="bar"></span></button></div>
-        <div class="window">
-          <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
-            <button class="motion" type="button" aria-pressed="false" data-pause="Jeda putaran otomatis" data-play="Putar otomatis" aria-label="Jeda putaran otomatis"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
-          </div>
-          <div class="show-panels">
-          <div class="show-panel light" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
+      <div class="scene" aria-hidden="true">
+        <div class="paper"><pre>~/AwanDrive
+
+Foto Keluarga/
+  2024/bali/IMG_0412.jpg
+  2024/bali/IMG_0413.jpg
+  2024/lebaran/VID_0021.mp4
+  2025/ulang-tahun/IMG_1180.jpg
+  2025/ulang-tahun/IMG_1181.jpg
+  album.xlsx
+
+Proyek Tim/
+  brief/ringkasan.docx
+  desain/beranda.fig
+  desain/ikon.svg
+  laporan/q3-2026.pdf
+  laporan/q4-2026.pdf
+  README.md
+
+Arsip Kantor/
+  2023/faktur-0912.pdf
+  2023/faktur-0913.pdf
+  2024/kontrak-sewa.pdf
+  2025/notulen-rapat.md
+  backup/toko-2026-11.sql
+  backup/toko-2026-12.sql
+  pajak/spt-2025.pdf</pre></div>
+        <svg class="disk" viewBox="0 0 300 400">
+          <defs>
+            <linearGradient id="disk-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf9f7"/><stop offset="1" stop-color="#cbc5c0"/></linearGradient>
+            <clipPath id="disk-c"><rect x="14" y="10" width="262" height="366" rx="46"/></clipPath>
+          </defs>
+          <rect x="30" y="34" width="262" height="362" rx="46" fill="#000" opacity=".38"/>
+          <rect x="14" y="10" width="262" height="366" rx="46" fill="url(#disk-g)"/>
+          <path d="M0 0h300v400H0zM-60-30H200a44 44 0 0 1 44 44V300a44 44 0 0 1-44 44H-60z" fill="#a9a29d" fill-rule="evenodd" opacity=".45" clip-path="url(#disk-c)"/>
+          <path d="M18 96V56a42 42 0 0 1 42-42h30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path class="mark" d="M85 208a33 33 0 0 1 4-66 48 48 0 0 1 91-8 38 38 0 0 1 11 74z"/>
+          <path d="M50 306h70" stroke="#a9a29d" stroke-width="6" stroke-linecap="round"/>
+          <circle class="led" cx="206" cy="306" r="7"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="panel" id="features">
+      <h2>Semua yang Anda buka setiap hari untuk bekerja dengan cloud dan server</h2>
+      <div class="cards"><a class="card-link" href="features.html"><svg viewBox="0 0 320 190" aria-hidden="true"><path class="a-body" d="M118 96a26 26 0 0 1 3-52 38 38 0 0 1 72-6 30 30 0 0 1 9 58z"/><rect class="a-body" x="100" y="134" width="120" height="36" rx="11"/><circle class="a-dot" cx="201" cy="152" r="5"/><path class="a-cut" d="M116 152h46"/><path class="a-line" d="M160 74v44m-9-9 9 9 9-9"/></svg><h3>Bucket S3 sebagai drive</h3><p>Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.</p><span class="arrow">Fitur drive<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="card-link" href="ssh.html"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-cut" d="M160 24v142M160 95h78"/><path class="a-line" d="m98 52 10 9-10 9M116 72h16"/><path class="a-cut" d="M98 92h42M98 108h28M98 124h36M176 52h40M176 68h26"/><path class="a-line" d="m176 118 9 8-9 8M192 136h14"/></svg><h3>Terminal SSH dan lokal</h3><p>Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.</p><span class="arrow">Fitur terminal<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="card-link" href="ssh.html#files"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="64" y="30" width="84" height="130" rx="13"/><rect class="a-body" x="172" y="30" width="84" height="130" rx="13"/><path class="a-cut" d="M80 54h38M80 74h50M80 134h30M188 54h46M188 74h32M188 134h42"/><rect class="a-ghost" x="78" y="92" width="56" height="24" rx="6"/><rect class="a-dot" x="186" y="92" width="56" height="24" rx="6"/><path class="a-line" d="M142 104h34m-9-8 9 8-9 8"/></svg><h3>File lewat SFTP, FTP, FTPS</h3><p>Dua panel, seret untuk memindahkan, antrean transfer yang bisa dihentikan. Ganti nama, hapus, dan chmod di server.</p><span class="arrow">Fitur file<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="card-link" href="db.html"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-cut" d="M82 54h156M82 82h156M82 138h156M130 24v142M184 24v142"/><rect class="a-dot" x="74" y="88" width="172" height="44" rx="10"/><path class="a-tick" d="m148 110 9 9 16-18"/></svg><h3>Database dengan mode aman</h3><p>Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database. Langsung atau lewat host SSH, dengan Commit dan Rollback.</p><span class="arrow">Fitur database<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div>
+    </section>
+
+    <section class="panel split show" id="app">
+      <div class="text">
+        <h2>Empat alat, satu aplikasi</h2>
+        <p class="lede show-cap" aria-live="polite"><b>Drive:</b> menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul di file manager.</p>
+        <div class="show-tabs" role="tablist" aria-label="Empat alat, satu aplikasi"><button type="button" role="tab" id="tab-drive" aria-controls="panel-drive" aria-selected="true" data-dur="20600" data-cap="<b>Drive:</b> menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul di file manager." style="--dur: 20600ms">Drive<span class="bar"></span></button><button type="button" role="tab" id="tab-ssh" aria-controls="panel-ssh" aria-selected="false" data-dur="6500" data-cap="<b>Terminal:</b> sesi lokal dan SSH dalam tab, dibagi menjadi beberapa panel seperti Terminator." style="--dur: 6500ms">Terminal<span class="bar"></span></button><button type="button" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="false" data-dur="6500" data-cap="<b>File:</b> komputer ini di kiri, server di kanan, dan antrean transfer di bawah." style="--dur: 6500ms">File<span class="bar"></span></button><button type="button" role="tab" id="tab-db" aria-controls="panel-db" aria-selected="false" data-dur="6500" data-cap="<b>Database:</b> tabel MariaDB dengan satu perubahan yang menunggu Commit di mode aman." style="--dur: 6500ms">Database<span class="bar"></span></button></div>
+      </div>
+      <div class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
+          <button class="motion" type="button" aria-pressed="false" data-pause="Jeda putaran otomatis" data-play="Putar otomatis" aria-label="Jeda putaran otomatis"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
+        </div>
+        <div class="show-panels">
+          <div class="show-panel" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
             <video muted loop playsinline preload="metadata" poster="media/demo-poster.jpg" width="1440" height="1140" aria-label="Rekaman Awan Drive: menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul terpasang di daftar"><source src="media/demo.webm" type="video/webm"><source src="media/demo.mp4" type="video/mp4"></video>
           </div>
           <div class="show-panel" role="tabpanel" id="panel-ssh" aria-labelledby="tab-ssh"><img src="screenshots/terminal-split.png" alt="Jendela terminal dengan dua tab; tab pertama dibagi tiga panel" width="2000" height="1120" loading="lazy"></div>
           <div class="show-panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files"><img src="screenshots/files.png" alt="Jendela file dua panel: komputer ini dan server-kantor lewat SFTP, dengan transfer tiga item sedang berjalan" width="2000" height="1240" loading="lazy"></div>
           <div class="show-panel" role="tabpanel" id="panel-db" aria-labelledby="tab-db"><img src="screenshots/db.png" alt="Jendela database: tabel barang di MariaDB, satu perubahan belum di-commit dengan tombol Rollback dan Commit" width="2000" height="1240" loading="lazy"></div>
-          </div>
-          <p class="show-cap" aria-live="polite"><b>Drive:</b> menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul di file manager.</p>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <section id="features">
-    <div class="wrap">
-      <div class="center"><p class="eyebrow"><i></i>Empat alat, satu aplikasi</p><h2>Semua yang Anda buka setiap hari untuk bekerja dengan cloud dan server</h2><p class="sub">Mulai dari drive, lalu tambahkan yang lain bila perlu. Setiap bagian terpisah di menu kiri, jadi yang tidak dipakai tidak mengganggu.</p></div>
-      <div class="pillars"><a class="pillar acc-drive" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>Bucket S3 sebagai drive</h3><p>Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Fitur drive<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-ssh" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>Terminal SSH dan lokal</h3><p>Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Fitur terminal<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-files" href="ssh.html#files"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 11v5m-2.5-2.5L12 16l2.5-2.5"/></svg></span><h3>File lewat SFTP, FTP, FTPS</h3><p>Dua panel, seret untuk memindahkan, antrean transfer yang bisa dihentikan. Ganti nama, hapus, dan chmod di server.</p><ul><li>SFTP</li><li>FTP</li><li>FTPS</li></ul><span class="arrow">Fitur file<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-db" href="db.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span><h3>Database dengan mode aman</h3><p>Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database. Langsung atau lewat host SSH, dengan Commit dan Rollback.</p><ul><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li></ul><span class="arrow">Fitur database<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div>
-    </div>
-  </section>
+    <section class="panel split flip" id="security">
+      <div class="text">
+        <h2>Kunci Anda tetap milik Anda</h2>
+        <p class="lede">Awan Drive tidak punya server. Aplikasi terhubung langsung dari komputer Anda ke penyimpanan, server, dan database.</p>
+        <ul class="safe"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/><path d="M4 4l16 16"/></svg><div><h3>Tanpa perantara</h3><p>Tidak ada akun, server, atau layanan Awan Drive di tengah. Koneksi berjalan langsung dari komputer Anda.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/></svg><div><h3>Rahasia di keyring</h3><p>Secret key, password, dan passphrase disimpan di GNOME Keyring atau Windows Credential Manager, tidak di file biasa.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><div><h3>Kunci server dicek</h3><p>Sidik jari kunci SSH dan sertifikat FTPS yang tidak dikenal ditanyakan dulu. Bila berubah, koneksi ditolak.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><div><h3>Bisa dibatalkan</h3><p>Mode aman menjalankan perubahan database di dalam transaksi. Nilai selalu dikirim sebagai parameter.</p></div></li></ul>
+      </div>
+      <img src="screenshots/stepper-kredensial.png" width="1720" height="1640" loading="lazy" alt="Langkah Kredensial saat menambah drive: endpoint, region, access key, dan secret key yang disimpan di penyimpanan kunci sistem">
+    </section>
 
-  <section id="start" class="soft">
-    <div class="wrap">
-      <h2>Mulai dalam tiga langkah</h2>
-      <p class="sub">Yang Anda perlukan: bucket di penyedia S3-compatible beserta access key-nya. Server dan database bisa ditambahkan kapan saja.</p>
-      <ol class="quick"><li><h3>Unduh dan pasang</h3><p>Ambil installer untuk Windows atau Ubuntu dari <a href="#download">bagian Unduh</a>, lalu pasang seperti aplikasi lain.</p></li><li><h3>Hubungkan</h3><p>Tambahkan bucket lewat stepper lima langkah, simpan server SSH/FTP, atau isi koneksi database. Semuanya dites sebelum disimpan.</p></li><li><h3>Pakai seperti biasa</h3><p>Drive tampil di file manager, terminal dan jendela file terbuka dari daftar host, dan database dari daftar koneksi.</p></li></ol>
-    </div>
-  </section>
-
-  <section class="night" id="security">
-    <div class="wrap">
-      <p class="eyebrow" style="--acc: #6ee7b7"><i></i>Aman dari awal</p>
-      <h2>Kunci Anda tetap milik Anda</h2>
-      <p class="sub" style="color: var(--night-muted)">Awan Drive tidak punya server. Aplikasi terhubung langsung dari komputer Anda ke penyimpanan, server, dan database.</p>
-      <div class="safe"><div style="--acc: var(--drive)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/><path d="M4 4l16 16"/></svg><h3>Tanpa perantara</h3><p>Tidak ada akun, server, atau layanan Awan Drive di tengah. Koneksi berjalan langsung dari komputer Anda.</p></div><div style="--acc: var(--ssh)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/></svg><h3>Rahasia di keyring</h3><p>Secret key, password, dan passphrase disimpan di GNOME Keyring atau Windows Credential Manager, tidak di file biasa.</p></div><div style="--acc: var(--files)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><h3>Kunci server dicek</h3><p>Sidik jari kunci SSH dan sertifikat FTPS yang tidak dikenal ditanyakan dulu. Bila berubah, koneksi ditolak.</p></div><div style="--acc: var(--db)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><h3>Bisa dibatalkan</h3><p>Mode aman menjalankan perubahan database di dalam transaksi. Nilai selalu dikirim sebagai parameter.</p></div></div>
-    </div>
-  </section>
-
-  <section id="how">
-    <div class="wrap">
+    <section class="panel" id="how">
       <h2>Cara kerja</h2>
       <p class="sub">Antarmuka ringan di atas core Rust. Tiap bagian memakai pustaka yang sudah teruji.</p>
       <div class="flow">
         <div class="node"><b>Jendela</b>Vite + TypeScript: daftar drive, host, koneksi, terminal, file, database</div>
         <div class="node core"><b>Rust core</b>pengaturan, keyring, siklus mount, sesi, transfer, transaksi</div>
-        <div class="outs"><div class="out" style="--acc: var(--drive)"><code>rclone</code><span><b>Bucket S3</b> · di-mount lewat FUSE (Ubuntu) atau WinFsp (Windows), mirror lewat <code>bisync</code></span></div><div class="out" style="--acc: var(--ssh)"><code>russh</code><span><b>Server SSH</b> · terminal dan SFTP</span></div><div class="out" style="--acc: var(--files)"><code>suppaftp</code><span><b>Server FTP / FTPS</b> · TLS explicit</span></div><div class="out" style="--acc: var(--db)"><code>sqlx</code><span><b>MariaDB, PostgreSQL, SQLite</b> · langsung atau lewat tunnel SSH</span></div></div>
+        <div class="outs"><div class="out"><code>rclone</code><span><b>Bucket S3</b> · di-mount lewat FUSE (Ubuntu) atau WinFsp (Windows), mirror lewat <code>bisync</code></span></div><div class="out"><code>russh</code><span><b>Server SSH</b> · terminal dan SFTP</span></div><div class="out"><code>suppaftp</code><span><b>Server FTP / FTPS</b> · TLS explicit</span></div><div class="out"><code>sqlx</code><span><b>MariaDB, PostgreSQL, SQLite</b> · langsung atau lewat tunnel SSH</span></div></div>
       </div>
       <p class="flow-note">Rclone ikut dibundel di installer. Di Ubuntu drive muncul di <code>~/AwanDrive/&lt;nama&gt;</code> dan sidebar Files; di Windows memakai huruf drive pilihan Anda, misalnya <code>S:</code>.</p>
-    </div>
-  </section>
+    </section>
 
-  <section id="download" class="soft">
-    <div class="wrap">
-      <h2>Unduh Awan Drive</h2>
-      <p class="sub">Gratis, tanpa akun. Pilih sistem operasi Anda; semua berkas ada di halaman Releases GitHub.</p>
-      <div class="dl-cards">
-        <div class="dl-card" data-os="linux">
-          <span class="mine-tag">Perangkat Anda</span>
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-2 0-3 1.7-3 4 0 1.5-.6 2.6-1.6 3.9C6.2 12.4 5 14.4 5 16.5 5 19.5 8 21 12 21s7-1.5 7-4.5c0-2.1-1.2-4.1-2.4-5.6C15.6 9.6 15 8.5 15 7c0-2.3-1-4-3-4z"/><circle cx="10.5" cy="8" r=".6"/><circle cx="13.5" cy="8" r=".6"/></svg>Ubuntu</h3>
-          <p class="fmt">Paket <code>.deb</code> (juga ada <code>.AppImage</code>) · 64-bit</p>
-          <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh untuk Ubuntu</b><small>dari GitHub Releases</small></span></a>
-          <ol class="how"><li>Unduh berkas <code>.deb</code>.</li><li>Pasang dari folder unduhan:<pre>sudo apt install ./Awan*Drive_*_amd64.deb</pre></li><li>Buka <b>Awan Drive</b> dari menu aplikasi. Paket <code>fuse3</code> ikut terpasang otomatis.</li></ol>
-        </div>
-        <div class="dl-card" data-os="win">
-          <span class="mine-tag">Perangkat Anda</span>
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg>Windows</h3>
-          <p class="fmt">Installer <code>.exe</code> · Windows 10 dan 11, 64-bit</p>
-          <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh untuk Windows</b><small>dari GitHub Releases</small></span></a>
-          <ol class="how"><li>Unduh berkas <code>.exe</code>.</li><li>Jalankan installer-nya. Bila <a href="https://winfsp.dev">WinFsp</a> belum ada, installer memasangnya dan Windows meminta izin administrator.</li><li>Buka <b>Awan Drive</b> dari menu Start.</li></ol>
-        </div>
-      </div>
-      <details class="source">
+    <section class="panel" id="download">
+      <h2>Mulai dalam tiga langkah</h2>
+      <ol class="steps">
+        <li><h3>Unduh installernya</h3><p>Gratis, tanpa akun. Untuk Ubuntu (<code>.deb</code>, ada juga <code>.AppImage</code>) serta Windows 10 dan 11, 64-bit.</p>
+          <a class="btn" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Unduh</a></li>
+        <li><h3>Pasang</h3><p><b>Ubuntu:</b> buka terminal di folder unduhan, lalu jalankan:</p><div class="code"><pre tabindex="0">sudo apt install ./Awan*Drive_*_amd64.deb</pre><button type="button" class="copy" data-done="Tersalin">Salin</button></div><p><b>Windows:</b> jalankan installer <code>.exe</code>-nya. Bila <a href="https://winfsp.dev">WinFsp</a> belum ada, installer memasangnya dan Windows meminta izin administrator.</p></li>
+        <li><h3>Hubungkan</h3><p>Buka <b>Awan Drive</b>, lalu tambahkan bucket lewat lima langkah, simpan server SSH/FTP, atau isi koneksi database. Drive langsung muncul di file manager.</p></li>
+      </ol>
+      <details>
         <summary>Membangun sendiri dari kode sumber</summary>
         <p>Butuh Rust, Node.js, dan library sistem untuk Tauri (daftarnya ada di README). Perintah ini mengunduh rclone sekali lalu membuat installer untuk sistem Anda.</p>
-<pre>git clone https://github.com/xfrends/awan-drive.git
+        <div class="code"><pre tabindex="0">git clone https://github.com/xfrends/awan-drive.git
 cd awan-drive
 npm install
-npm run app:build</pre>
+npm run app:build</pre><button type="button" class="copy" data-done="Tersalin">Salin</button></div>
       </details>
       <p class="need"><b>Status: versi awal.</b> Aplikasi sudah diuji dengan tangan di Ubuntu 24.04. Jendela file dan database dicakup tes otomatis. Paket installer belum diuji dengan tangan, dan Windows belum diuji sama sekali. Panduan lengkap dan troubleshooting ada di <a href="https://github.com/xfrends/awan-drive#readme">README</a>.</p>
-    </div>
-  </section>
+    </section>
 
-  <section id="faq">
-    <div class="wrap faq-grid">
-      <div><h2>Pertanyaan umum</h2><p class="sub">Tidak menemukan jawabannya? Buka <a href="https://github.com/xfrends/awan-drive/issues">Issues</a> di GitHub.</p></div>
-      <div class="faq"><details><summary><span>Apa itu bucket S3?</span></summary><p>Bucket adalah wadah file di layanan penyimpanan cloud seperti Amazon S3, Cloudflare R2, Backblaze B2, atau Wasabi. Anda membuatnya di dashboard penyedia, bersama access key dan secret key yang dipakai Awan Drive untuk masuk.</p></details><details><summary><span>Apakah Awan Drive gratis?</span></summary><p>Ya, gratis dan open source dengan lisensi Apache 2.0. Yang Anda bayar hanya biaya penyimpanan ke penyedia bucket Anda, sesuai tarif mereka.</p></details><details><summary><span>Apakah file atau password saya dikirim ke server Awan Drive?</span></summary><p>Tidak. Awan Drive tidak punya server. Aplikasi terhubung langsung ke penyedia penyimpanan, server, dan database Anda, dan rahasianya tersimpan di penyimpanan kunci sistem.</p></details><details><summary><span>Bisa dipakai hanya untuk SSH atau database, tanpa drive?</span></summary><p>Bisa. Drive, SSH &amp; FTP, dan Database adalah bagian terpisah di menu kiri. Pakai yang Anda perlukan saja.</p></details><details><summary><span>Apakah <code>~/.ssh/config</code> saya diubah?</span></summary><p>Hanya blok host yang Anda tambah, ubah, atau hapus dari aplikasi; komentar dan blok lain dibiarkan. Sebelum perubahan pertama, salinan aslinya disimpan sebagai <code>~/.ssh/config.awan-drive.bak</code>. Host bisa juga disimpan di aplikasi saja.</p></details><details><summary><span>Bagaimana kalau saya salah mengubah data di database?</span></summary><p>Dengan mode aman (menyala di tiap jendela baru), perubahan berjalan di dalam transaksi dan baru tersimpan setelah Anda menekan <b>Commit</b>. <b>Rollback</b> membatalkannya. Sebagian perintah langsung tersimpan, seperti <code>ALTER</code> di MariaDB atau menjalankan file <code>.sql</code>; app mengatakannya sebelum dijalankan.</p></details><details><summary><span>Apakah perlu <code>mysqldump</code> atau <code>pg_dump</code> untuk menyalin database?</span></summary><p>Tidak. App menulis satu file SQL berisi tabel, data, view, fungsi, dan trigger, lalu memuatnya kembali di database lain. User dan hak akses tidak ikut. Untuk cadangan penting, coba muat dulu hasilnya ke database kosong.</p></details><details><summary><span>Apakah bisa dipakai tanpa internet?</span></summary><p>Drive mode <b>mirror</b> menyalin seluruh isi bucket ke komputer dan tetap bisa dibuka offline; perubahan dikirim saat koneksi kembali. Mode stream butuh internet untuk file yang belum ada di cache.</p></details><details><summary><span>Apakah ada versi macOS?</span></summary><p>Belum. Saat ini Awan Drive tersedia untuk Windows dan Ubuntu.</p></details></div>
-    </div>
-  </section>
+    <section class="panel faq" id="faq">
+      <div><h2>Pertanyaan umum</h2><p class="lede">Tidak menemukan jawabannya? Buka <a href="https://github.com/xfrends/awan-drive/issues">Issues</a> di GitHub.</p></div>
+      <div><details><summary>Apa itu bucket S3?</summary><p>Bucket adalah wadah file di layanan penyimpanan cloud seperti Amazon S3, Cloudflare R2, Backblaze B2, atau Wasabi. Anda membuatnya di dashboard penyedia, bersama access key dan secret key yang dipakai Awan Drive untuk masuk.</p></details><details><summary>Apakah Awan Drive gratis?</summary><p>Ya, gratis dan open source dengan lisensi Apache 2.0. Yang Anda bayar hanya biaya penyimpanan ke penyedia bucket Anda, sesuai tarif mereka.</p></details><details><summary>Apakah file atau password saya dikirim ke server Awan Drive?</summary><p>Tidak. Awan Drive tidak punya server. Aplikasi terhubung langsung ke penyedia penyimpanan, server, dan database Anda, dan rahasianya tersimpan di penyimpanan kunci sistem.</p></details><details><summary>Bisa dipakai hanya untuk SSH atau database, tanpa drive?</summary><p>Bisa. Drive, SSH &amp; FTP, dan Database adalah bagian terpisah di menu kiri. Pakai yang Anda perlukan saja.</p></details><details><summary>Apakah <code>~/.ssh/config</code> saya diubah?</summary><p>Hanya blok host yang Anda tambah, ubah, atau hapus dari aplikasi; komentar dan blok lain dibiarkan. Sebelum perubahan pertama, salinan aslinya disimpan sebagai <code>~/.ssh/config.awan-drive.bak</code>. Host bisa juga disimpan di aplikasi saja.</p></details><details><summary>Bagaimana kalau saya salah mengubah data di database?</summary><p>Dengan mode aman (menyala di tiap jendela baru), perubahan berjalan di dalam transaksi dan baru tersimpan setelah Anda menekan <b>Commit</b>. <b>Rollback</b> membatalkannya. Sebagian perintah langsung tersimpan, seperti <code>ALTER</code> di MariaDB atau menjalankan file <code>.sql</code>; app mengatakannya sebelum dijalankan.</p></details><details><summary>Apakah perlu <code>mysqldump</code> atau <code>pg_dump</code> untuk menyalin database?</summary><p>Tidak. App menulis satu file SQL berisi tabel, data, view, fungsi, dan trigger, lalu memuatnya kembali di database lain. User dan hak akses tidak ikut. Untuk cadangan penting, coba muat dulu hasilnya ke database kosong.</p></details><details><summary>Apakah bisa dipakai tanpa internet?</summary><p>Drive mode <b>mirror</b> menyalin seluruh isi bucket ke komputer dan tetap bisa dibuka offline; perubahan dikirim saat koneksi kembali. Mode stream butuh internet untuk file yang belum ada di cache.</p></details><details><summary>Apakah ada versi macOS?</summary><p>Belum. Saat ini Awan Drive tersedia untuk Windows dan Ubuntu.</p></details></div>
+    </section>
 
-  <section id="limits" class="soft">
-    <div class="wrap">
+    <section class="panel" id="limits">
       <h2>Batasan yang perlu diketahui</h2>
       <ul class="limits"><li>Mode stream bukan sinkronisasi: tanpa internet, stream langsung tidak bisa membuka apa pun dan stream + cache hanya file yang ada di cache.</li><li>Mode mirror butuh ruang disk sebesar isi bucket; Awan Drive menolak membuatnya bila tidak muat.</li><li>Tidak ada ikon status per file di file manager, dan tidak ada link berbagi.</li><li>S3 bukan filesystem: mengganti nama folder besar berarti menyalin lalu menghapus setiap objek, jadi lambat.</li><li>Terminal belum memakai opsi ssh config lain seperti <code>ProxyJump</code>.</li><li>Tabel database tanpa primary key, dan view, hanya bisa dibaca di jendela tabel; ubah lewat SQL.</li></ul>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <section class="night cta-band">
     <div class="wrap">
       <h2>Siap mencoba?</h2>
       <p>Pasang dalam satu menit. Hubungkan bucket, server, atau database pertama Anda.</p>
-      <a class="btn btn-dl light" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
+      <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
     </div>
   </section>
 </main>
@@ -168,15 +185,15 @@ npm run app:build</pre>
   </div>
 </footer>
 <script>
-// Name the visitor's system on the download buttons and put its card first.
-(function () {
-  var ua = navigator.userAgent;
-  var os = /Windows/.test(ua) ? 'win' : /Linux|X11/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
-  if (!os) return;
-  document.querySelectorAll('[data-dl-label]').forEach(function (el) { el.textContent = el.getAttribute('data-' + os); });
-  var card = document.querySelector('.dl-card[data-os="' + os + '"]');
-  if (card) { card.classList.add('mine'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
-})();
+document.querySelectorAll('.copy').forEach(function (b) {
+  var label = b.textContent;
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(b.parentNode.querySelector('pre').textContent).then(function () {
+      b.textContent = b.getAttribute('data-done');
+      setTimeout(function () { b.textContent = label; }, 1600);
+    }, function () {});
+  });
+});
 // The showcase: tabs that turn by themselves until the visitor picks one, or asks for less motion.
 (function () {
   var root = document.querySelector('.show');

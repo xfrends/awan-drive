@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Database di Awan Drive: MariaDB, MySQL, PostgreSQL, dan SQLite dengan mode aman</title>
 <meta name="description" content="Klien database di Awan Drive: ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database, langsung atau lewat host SSH. Mode aman menahan setiap perubahan sampai Commit.">
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#0f0e0f">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/db.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/db.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/db.html">
@@ -33,73 +33,71 @@
   </div>
 </header>
 <main id="main">
-  <div class="night page-hero acc-db">
+  <div class="night page-hero">
     <div class="wrap">
-      <div class="grid">
-        <div><a class="crumb" href="./">← Beranda</a></div>
-        <p class="eyebrow"><i></i>Database</p>
+      <p class="crumb"><a href="./">Beranda</a><span aria-hidden="true">/</span>Database</p>
+      <div class="intro">
         <h1>Ubah data dengan tenang.<br>Commit saat sudah yakin.</h1>
-        <p class="lead">Ubah data, rancang tabel, jalankan SQL, lalu impor, ekspor, atau dump. Untuk MariaDB, MySQL, PostgreSQL, dan SQLite, dengan mode aman yang menunggu Commit Anda.</p>
-        <ul class="chips"><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li><li>Tunnel SSH</li><li>TLS</li></ul>
+        <div><p class="lead">Ubah data, rancang tabel, jalankan SQL, lalu impor, ekspor, atau dump. Untuk MariaDB, MySQL, PostgreSQL, dan SQLite, dengan mode aman yang menunggu Commit Anda.</p><ul class="chips"><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li><li>Tunnel SSH</li><li>TLS</li></ul></div>
       </div>
       <div class="shot"><img src="screenshots/db.png" alt="Jendela database: tabel barang di MariaDB dengan satu perubahan menunggu Commit" width="2000" height="1240"></div>
     </div>
   </div>
-  <nav class="toc acc-db" aria-label="Isi halaman"><div class="wrap"><a href="#connections">Koneksi</a><a href="#safe">Mode aman</a><a href="#tables">Data</a><a href="#design">Desain</a><a href="#relations">Relasi</a><a href="#sql">SQL</a><a href="#move">Impor &amp; dump</a><a href="#keys">Pintasan</a></div></nav>
+  <nav class="toc" aria-label="Isi halaman"><div class="wrap"><a href="#connections">Koneksi</a><a href="#safe">Mode aman</a><a href="#tables">Data</a><a href="#design">Desain</a><a href="#relations">Relasi</a><a href="#sql">SQL</a><a href="#move">Impor &amp; dump</a><a href="#keys">Pintasan</a></div></nav>
   <section id="connections"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Koneksi</span><h3>Langsung, atau lewat host SSH yang sudah ada</h3><p>Bagian <b>Database</b> menyimpan koneksi: server, port, user, database awal, dan enkripsi TLS. <b>Tes koneksi</b> mencoba menghubungkan sebelum disimpan.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Lewat SSH: pilih host tersimpan, app meneruskan koneksi lewat SSH dengan pemeriksaan kunci yang sama</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Password di penyimpanan kunci sistem</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>SQLite cukup memilih file di komputer ini</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Kolom cari dan <kbd>Ctrl+F</kbd> untuk daftar yang panjang</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame"><img src="screenshots/db-list.png" alt="Bagian Database dengan tiga koneksi: MariaDB, PostgreSQL lewat db-staging, dan file SQLite" width="1720" height="1200" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="safe" class="soft"><div class="wrap">
-      <article class="feat acc-db flip">
+      <article class="feat flip">
         <div class="feat-text"><span class="tag">Mode aman</span><h3>Tidak ada yang final sampai Commit</h3><p>Mode aman menyala di setiap jendela baru. Setiap perubahan, dari tabel maupun SQL, berjalan di dalam transaksi dan belum tersimpan sampai Anda menekan <b>Commit</b> di bar atas. <b>Rollback</b> membatalkan semuanya.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Menutup jendela atau keluar dengan perubahan tertunda, atau saat impor dan dump masih berjalan, akan ditanyakan dulu</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>MariaDB langsung menyimpan <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>; app bertanya dulu sebelum menjalankannya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Membuat atau menghapus database dan membuat ulang tabel SQLite juga langsung tersimpan, dan app mengatakannya dulu</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>PostgreSQL dan SQLite bisa me-rollback perubahan struktur lainnya</span></li></ul></div>
-        <div class="feat-media"><div class="ill acc-db"><div class="tx"><div class="tx-row begin"><span class="dot"></span>BEGIN<small>otomatis</small></div><div class="tx-row pend"><span class="dot"></span>UPDATE barang SET harga = 15750<small>menunggu</small></div><div class="tx-row pend"><span class="dot"></span>DELETE FROM barang WHERE id = 24<small>menunggu</small></div><div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div></div></div></div>
+        <div class="feat-media"><div class="ill"><div class="tx"><div class="tx-row begin"><span class="dot"></span>BEGIN<small>otomatis</small></div><div class="tx-row pend"><span class="dot"></span>UPDATE barang SET harga = 15750<small>menunggu</small></div><div class="tx-row pend"><span class="dot"></span>DELETE FROM barang WHERE id = 24<small>menunggu</small></div><div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div></div></div></div>
       </article>
   </div></section>
   <section id="tables"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Data</span><h3>Ubah baris langsung di tabel</h3><p>Tab <b>Data</b> menampilkan 100 baris per halaman: urutkan dengan klik judul kolom, saring dengan kondisi <code>WHERE</code>. Tab <b>Struktur</b> dan <b>SQL</b> menampilkan kolom, indeks, dan perintah pembuatnya.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Klik dua kali sel untuk mengubahnya; klik kanan untuk NULL atau formulir baris</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Tambah baris</b> dan <b>Hapus</b> untuk baris yang dipilih</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Baris ditemukan lewat primary key; nilai selalu dikirim sebagai parameter</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Tempel baris dari spreadsheet, atau isi satu kolom di banyak baris sekaligus</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Simpan nilai biner ke file, atau isi dari file</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/db.png" alt="Tab Data tabel barang dengan kolom id, nama, harga, dan foto" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="design" class="soft"><div class="wrap">
-      <article class="feat acc-db flip">
+      <article class="feat flip">
         <div class="feat-text"><span class="tag">Desain</span><h3>Buat dan ubah tabel tanpa menghafal SQL</h3><p>Desainer tabel mengatur kolom, indeks, foreign key, dan check. SQL yang akan dijalankan selalu ditampilkan dulu, jadi Anda tahu persis apa yang berubah.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Buat, ubah, dan hapus database; ganti nama, duplikat, kosongkan, dan hapus tabel</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>View, fungsi, prosedur, trigger, event, dan sequence dibuat dan diubah sebagai SQL</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Opsi dan status objek tetap setelah diubah: trigger yang nonaktif, misalnya, tetap nonaktif</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>User dan hak akses untuk MariaDB, MySQL, dan PostgreSQL</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/db-design.png" alt="Desainer tabel barang: lima kolom dengan tipe, null, bawaan, nomor otomatis, dan komentar" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="relations"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Relasi</span><h3>Lihat bagaimana tabel saling terhubung</h3><p>Diagram menggambar tabel dan foreign key-nya. Geser, perbesar, dan klik dua kali sebuah tabel untuk membukanya.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Klik kanan sel untuk membuka baris yang dirujuk, atau baris tabel lain yang merujuk ke sini</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Saring…</b> menyusun syarat per kolom tanpa menulis SQL</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/db-diagram.png" alt="Diagram empat tabel: pembelian merujuk barang dan pelanggan, barang merujuk pemasok" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="sql" class="soft"><div class="wrap">
-      <article class="feat acc-db flip">
+      <article class="feat flip">
         <div class="feat-text"><span class="tag">SQL</span><h3>Query di tab sendiri</h3><p>Buka tab SQL dengan tombol + atau <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> menjalankan perintah di kursor atau yang dipilih, <kbd>Ctrl+Shift+Enter</kbd> semuanya.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Tiap hasil tampil sebagai tabel (maksimal 1000 baris) atau jumlah baris yang terpengaruh</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Pewarnaan SQL, cari dan ganti, serta pelengkap nama tabel dan kolom</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Hentikan query yang terlalu lama, lihat rencananya dengan Explain, rapikan SQL-nya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Query tersimpan dan riwayat per koneksi; riwayat bisa dimatikan</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Lihat proses di server dan hentikan query yang mengganggu</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Waktu eksekusi dan status transaksi di bar bawah</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/db-query.png" alt="Tab SQL dengan query COUNT dan hasilnya satu baris" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="move"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Impor &amp; dump</span><h3>Data masuk dan keluar tanpa alat tambahan</h3><p>Ekspor tabel atau hasil query, impor CSV, dan salin seluruh database lewat satu file SQL. Tidak perlu memasang <code>mysqldump</code> atau <code>pg_dump</code>.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ekspor semua baris ke CSV, JSON, atau SQL <code>INSERT</code>, mengikuti saringan dan urutannya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Impor CSV dengan pratinjau dan pemetaan kolom: semua baris masuk atau tidak sama sekali</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Dump database beserta view, fungsi, dan trigger; user dan hak akses tidak ikut</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Jalankan file <code>.sql</code> sebesar apa pun. Perubahannya langsung tersimpan, jadi app meminta persetujuan dulu</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Kemajuannya terlihat dan bisa dihentikan</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/db-export.png" alt="Dialog ekspor tabel barang dengan pilihan format CSV, JSON, atau SQL" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
-  <section id="keys" class="soft acc-db">
+  <section id="keys" class="soft">
     <div class="wrap" style="max-width: 760px">
       <h2>Pintasan jendela database</h2>
       <ul class="kb"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Enter</kbd></span><span>Jalankan perintah di kursor</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Enter</kbd></span><span>Jalankan semua</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>T</kbd></span><span>Query SQL baru</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>W</kbd></span><span>Tutup tab</span></li><li><span class="kbd"><kbd>F5</kbd></span><span>Muat ulang tab</span></li><li><span class="kbd"><kbd>Enter</kbd><kbd>Esc</kbd></span><span>Simpan / batal mengubah sel</span></li><li><span class="kbd"><kbd>Delete</kbd></span><span>Hapus baris yang dipilih</span></li></ul>
     </div>
   </section>
-  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar acc-drive" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>Bucket S3 sebagai drive</h3><p>Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Fitur drive<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-ssh" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>Terminal SSH dan lokal</h3><p>Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Fitur terminal<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
+  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>Bucket S3 sebagai drive</h3><p>Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Fitur drive<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>Terminal SSH dan lokal</h3><p>Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Fitur terminal<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
   <section class="night cta-band">
     <div class="wrap">
       <h2>Siap mencoba?</h2>
       <p>Pasang dalam satu menit. Hubungkan bucket, server, atau database pertama Anda.</p>
-      <a class="btn btn-dl light" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
+      <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
     </div>
   </section>
 </main>

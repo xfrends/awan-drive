@@ -50,35 +50,31 @@ L = {
  'id': dict(html='id', og='id_ID', pre='', other='en/', otherlang='en', sfx='',
    nav=[('features.html', 'Drive'), ('ssh.html', 'SSH &amp; FTP'), ('db.html', 'Database'), ('./#faq', 'FAQ')],
    download='Unduh', langlabel='Pilih bahasa', ghlabel='Kode sumber di GitHub', skip='Lewati ke isi',
-   dl_any='untuk Windows dan Ubuntu', dl_win='untuk Windows (.exe)', dl_linux='untuk Ubuntu (.deb)', dl_b='Unduh Awan Drive',
+   dl_b='Unduh Awan Drive',
    foot_about='Drive dari bucket S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi desktop. Gratis dan open source.',
    foot_prod='Produk', foot_res='Sumber', foot_res_items=[(GH, 'Kode sumber'), (GH + '/releases', 'Rilis'), (GH + '#readme', 'Panduan lengkap (README)'), (GH + '/issues', 'Laporkan bug')],
    by='Awan Drive oleh', lic='Open source dengan <a href="' + GH + '/blob/main/LICENSE">lisensi Apache 2.0</a>. Fork wajib mempertahankan kredit di <a href="' + GH + '/blob/main/NOTICE">NOTICE</a>.',
    cta_h='Siap mencoba?', cta_p='Pasang dalam satu menit. Hubungkan bucket, server, atau database pertama Anda.', cta_small='Windows dan Ubuntu · gratis',
-   back='← Beranda', more='Selengkapnya',
+   back='Beranda', more='Selengkapnya',
  ),
  'en': dict(html='en', og='en_US', pre='../', other='../', otherlang='id', sfx='-en',
    nav=[('features.html', 'Drive'), ('ssh.html', 'SSH &amp; FTP'), ('db.html', 'Database'), ('./#faq', 'FAQ')],
    download='Download', langlabel='Choose language', ghlabel='Source code on GitHub', skip='Skip to content',
-   dl_any='for Windows and Ubuntu', dl_win='for Windows (.exe)', dl_linux='for Ubuntu (.deb)', dl_b='Download Awan Drive',
+   dl_b='Download Awan Drive',
    foot_about='Drives from S3 buckets, SSH terminals, SFTP/FTP files, and databases in one desktop app. Free and open source.',
    foot_prod='Product', foot_res='Resources', foot_res_items=[(GH, 'Source code'), (GH + '/releases', 'Releases'), (GH + '#readme', 'Full guide (README)'), (GH + '/issues', 'Report a bug')],
    by='Awan Drive by', lic='Open source under the <a href="' + GH + '/blob/main/LICENSE">Apache 2.0 license</a>. Forks must keep the credit in <a href="' + GH + '/blob/main/NOTICE">NOTICE</a>.',
    cta_h='Ready to try it?', cta_p='Installs in a minute. Connect your first bucket, server, or database.', cta_small='Windows and Ubuntu · free',
-   back='← Home', more='Learn more',
+   back='Home', more='Learn more',
  ),
 }
 
 def shot(lang, name):
     return f'{L[lang]["pre"]}screenshots/{name}{L[lang]["sfx"]}.png'
 
-def dl_button(lang, cls='', small=None):
+def dl_button(lang, small):
     d = L[lang]
-    if small is None:
-        smalltag = f'<small data-dl-label data-any="{d["dl_any"]}" data-win="{d["dl_win"]}" data-linux="{d["dl_linux"]}">{d["dl_any"]}</small>'
-    else:
-        smalltag = f'<small>{small}</small>'
-    return f'<a class="btn btn-dl {cls}" href="{REL}">{ic("dl", "ico")}<span><b>{d["dl_b"]}</b>{smalltag}</span></a>'
+    return f'<a class="btn btn-dl" href="{REL}">{ic("dl", "ico")}<span><b>{d["dl_b"]}</b><small>{small}</small></span></a>'
 
 def head(lang, file, title, desc, image):
     d = L[lang]
@@ -93,7 +89,7 @@ def head(lang, file, title, desc, image):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#0f0e0f">
 <link rel="canonical" href="{canon}">
 <link rel="alternate" hreflang="id" href="{idurl}">
 <link rel="alternate" hreflang="en" href="{enurl}">
@@ -138,7 +134,7 @@ def cta_band(lang):
     <div class="wrap">
       <h2>{d['cta_h']}</h2>
       <p>{d['cta_p']}</p>
-      {dl_button(lang, 'light', d['cta_small'])}
+      {dl_button(lang, d['cta_small'])}
     </div>
   </section>
 '''
@@ -163,15 +159,15 @@ def footer(lang):
 '''
 
 SCRIPT = '''<script>
-// Name the visitor's system on the download buttons and put its card first.
-(function () {
-  var ua = navigator.userAgent;
-  var os = /Windows/.test(ua) ? 'win' : /Linux|X11/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
-  if (!os) return;
-  document.querySelectorAll('[data-dl-label]').forEach(function (el) { el.textContent = el.getAttribute('data-' + os); });
-  var card = document.querySelector('.dl-card[data-os="' + os + '"]');
-  if (card) { card.classList.add('mine'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
-})();
+document.querySelectorAll('.copy').forEach(function (b) {
+  var label = b.textContent;
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(b.parentNode.querySelector('pre').textContent).then(function () {
+      b.textContent = b.getAttribute('data-done');
+      setTimeout(function () { b.textContent = label; }, 1600);
+    }, function () {});
+  });
+});
 // The showcase: tabs that turn by themselves until the visitor picks one, or asks for less motion.
 (function () {
   var root = document.querySelector('.show');
@@ -225,15 +221,71 @@ def page(lang, file, title, desc, image, body, script=False):
     with open(os.path.join(d, file), 'w') as f:
         f.write(out)
 
-def pillar(acc, icon, title, text, chips, href, link):
+def pillar(icon, title, text, chips, href, link):
     ch = ''.join(f'<li>{c}</li>' for c in chips)
-    return f'<a class="pillar acc-{acc}" href="{href}"><span class="pi">{ic(icon)}</span><h3>{title}</h3><p>{text}</p><ul>{ch}</ul><span class="arrow">{link}{ic("arrow")}</span></a>'
+    return f'<a class="pillar" href="{href}"><span class="pi">{ic(icon)}</span><h3>{title}</h3><p>{text}</p><ul>{ch}</ul><span class="arrow">{link}{ic("arrow")}</span></a>'
 
-def feat(acc, tag, title, text, media, tk=None, flip=False, id=None):
+# The drawings on the home page's feature cards: light shapes, blue for what moves.
+ART = {
+    'cloud': '<path class="a-body" d="M118 96a26 26 0 0 1 3-52 38 38 0 0 1 72-6 30 30 0 0 1 9 58z"/><rect class="a-body" x="100" y="134" width="120" height="36" rx="11"/><circle class="a-dot" cx="201" cy="152" r="5"/><path class="a-cut" d="M116 152h46"/><path class="a-line" d="M160 74v44m-9-9 9 9 9-9"/>',
+    'term': '<rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-cut" d="M160 24v142M160 95h78"/><path class="a-line" d="m98 52 10 9-10 9M116 72h16"/><path class="a-cut" d="M98 92h42M98 108h28M98 124h36M176 52h40M176 68h26"/><path class="a-line" d="m176 118 9 8-9 8M192 136h14"/>',
+    'files': '<rect class="a-body" x="64" y="30" width="84" height="130" rx="13"/><rect class="a-body" x="172" y="30" width="84" height="130" rx="13"/><path class="a-cut" d="M80 54h38M80 74h50M80 134h30M188 54h46M188 74h32M188 134h42"/><rect class="a-ghost" x="78" y="92" width="56" height="24" rx="6"/><rect class="a-dot" x="186" y="92" width="56" height="24" rx="6"/><path class="a-line" d="M142 104h34m-9-8 9 8-9 8"/>',
+    'db': '<rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-cut" d="M82 54h156M82 82h156M82 138h156M130 24v142M184 24v142"/><rect class="a-dot" x="74" y="88" width="172" height="44" rx="10"/><path class="a-tick" d="m148 110 9 9 16-18"/>',
+}
+
+def card(icon, title, text, chips, href, link):
+    return f'<a class="card-link" href="{href}"><svg viewBox="0 0 320 190" aria-hidden="true">{ART[icon]}</svg><h3>{title}</h3><p>{text}</p><span class="arrow">{link}{ic("arrow")}</span></a>'
+
+# What the hero's paper lists: files in the sample buckets, as they appear in the file manager.
+LISTING = '''~/AwanDrive
+
+Foto Keluarga/
+  2024/bali/IMG_0412.jpg
+  2024/bali/IMG_0413.jpg
+  2024/lebaran/VID_0021.mp4
+  2025/ulang-tahun/IMG_1180.jpg
+  2025/ulang-tahun/IMG_1181.jpg
+  album.xlsx
+
+Proyek Tim/
+  brief/ringkasan.docx
+  desain/beranda.fig
+  desain/ikon.svg
+  laporan/q3-2026.pdf
+  laporan/q4-2026.pdf
+  README.md
+
+Arsip Kantor/
+  2023/faktur-0912.pdf
+  2023/faktur-0913.pdf
+  2024/kontrak-sewa.pdf
+  2025/notulen-rapat.md
+  backup/toko-2026-11.sql
+  backup/toko-2026-12.sql
+  pajak/spt-2025.pdf'''
+
+SCENE = f'''<div class="scene" aria-hidden="true">
+        <div class="paper"><pre>{LISTING}</pre></div>
+        <svg class="disk" viewBox="0 0 300 400">
+          <defs>
+            <linearGradient id="disk-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf9f7"/><stop offset="1" stop-color="#cbc5c0"/></linearGradient>
+            <clipPath id="disk-c"><rect x="14" y="10" width="262" height="366" rx="46"/></clipPath>
+          </defs>
+          <rect x="30" y="34" width="262" height="362" rx="46" fill="#000" opacity=".38"/>
+          <rect x="14" y="10" width="262" height="366" rx="46" fill="url(#disk-g)"/>
+          <path d="M0 0h300v400H0zM-60-30H200a44 44 0 0 1 44 44V300a44 44 0 0 1-44 44H-60z" fill="#a9a29d" fill-rule="evenodd" opacity=".45" clip-path="url(#disk-c)"/>
+          <path d="M18 96V56a42 42 0 0 1 42-42h30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path class="mark" d="M85 208a33 33 0 0 1 4-66 48 48 0 0 1 91-8 38 38 0 0 1 11 74z"/>
+          <path d="M50 306h70" stroke="#a9a29d" stroke-width="6" stroke-linecap="round"/>
+          <circle class="led" cx="206" cy="306" r="7"/>
+        </svg>
+      </div>'''
+
+def feat(tag, title, text, media, tk=None, flip=False, id=None):
     idattr = f' id="{id}"' if id else ''
     t = ticks(tk) if tk else ''
     tg = f'<span class="tag">{tag}</span>' if tag else ''
-    return f'''      <article class="feat acc-{acc}{' flip' if flip else ''}"{idattr}>
+    return f'''      <article class="feat{' flip' if flip else ''}"{idattr}>
         <div class="feat-text">{tg}<h3>{title}</h3><p>{text}</p>{t}</div>
         <div class="feat-media">{media}</div>
       </article>
@@ -243,26 +295,24 @@ def img(lang, name, alt, w, h, dark=False, eager=False):
     lazy = '' if eager else ' loading="lazy"'
     return f'<div class="shot-frame{" dark" if dark else ""}"><img src="{shot(lang, name)}" alt="{alt}" width="{w}" height="{h}"{lazy}></div>'
 
-def sub_hero(lang, acc, eyebrow, h1, lead, chips, image_name, alt, w, h):
+def sub_hero(lang, eyebrow, h1, lead, chips, image_name, alt, w, h):
     d = L[lang]
     ch = ''.join(f'<li>{c}</li>' for c in chips)
-    return f'''  <div class="night page-hero acc-{acc}">
+    return f'''  <div class="night page-hero">
     <div class="wrap">
-      <div class="grid">
-        <div><a class="crumb" href="./">{d['back']}</a></div>
-        <p class="eyebrow"><i></i>{eyebrow}</p>
+      <p class="crumb"><a href="./">{d['back']}</a><span aria-hidden="true">/</span>{eyebrow}</p>
+      <div class="intro">
         <h1>{h1}</h1>
-        <p class="lead">{lead}</p>
-        <ul class="chips">{ch}</ul>
+        <div><p class="lead">{lead}</p><ul class="chips">{ch}</ul></div>
       </div>
       <div class="shot"><img src="{shot(lang, image_name)}" alt="{alt}" width="{w}" height="{h}"></div>
     </div>
   </div>
 '''
 
-def toc(acc, items, lang='id'):
+def toc(items, lang='id'):
     label = 'Isi halaman' if lang == 'id' else 'On this page'
-    return f'  <nav class="toc acc-{acc}" aria-label="{label}"><div class="wrap">' + ''.join(f'<a href="#{i}">{t}</a>' for i, t in items) + '</div></nav>\n'
+    return f'  <nav class="toc" aria-label="{label}"><div class="wrap">' + ''.join(f'<a href="#{i}">{t}</a>' for i, t in items) + '</div></nav>\n'
 
 # =====================================================================
 # Text
@@ -271,8 +321,7 @@ T = {}
 T['id'] = dict(
  home_title='Awan Drive: drive S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi',
  home_desc='Awan Drive memasang bucket S3-compatible sebagai drive di file manager Windows dan Ubuntu, lengkap dengan terminal SSH, jendela file SFTP/FTP/FTPS, dan klien database MariaDB, MySQL, PostgreSQL, dan SQLite. Gratis dan open source.',
- pill='<b>Baru</b>Desain tabel, impor, ekspor, dan dump database',
- h1='Bucket, server, dan database Anda.<br><span class="gradtext">Satu aplikasi.</span>',
+ h1='Bucket, server, dan database Anda.<br>Satu aplikasi.',
  lead='Awan Drive memasang bucket S3 sebagai drive di file manager, lalu melengkapinya dengan terminal SSH, jendela file SFTP/FTP, dan klien database. Tanpa akun dan tanpa langganan. Data tetap di tempat Anda.',
  see='Lihat fiturnya',
  trust=['Tanpa akun', 'Password dan key di keyring sistem', 'Open source, Apache 2.0'],
@@ -287,38 +336,32 @@ T['id'] = dict(
  db_alt='Jendela database: tabel barang di MariaDB, satu perubahan belum di-commit dengan tombol Rollback dan Commit',
  p_eyebrow='Empat alat, satu aplikasi',
  p_h='Semua yang Anda buka setiap hari untuk bekerja dengan cloud dan server',
- p_sub='Mulai dari drive, lalu tambahkan yang lain bila perlu. Setiap bagian terpisah di menu kiri, jadi yang tidak dipakai tidak mengganggu.',
  pillars=[
-   ('drive', 'cloud', 'Bucket S3 sebagai drive', 'Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Fitur drive'),
-   ('ssh', 'term', 'Terminal SSH dan lokal', 'Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.', ['Password', 'Private key', 'Split'], 'ssh.html', 'Fitur terminal'),
-   ('files', 'files', 'File lewat SFTP, FTP, FTPS', 'Dua panel, seret untuk memindahkan, antrean transfer yang bisa dihentikan. Ganti nama, hapus, dan chmod di server.', ['SFTP', 'FTP', 'FTPS'], 'ssh.html#files', 'Fitur file'),
-   ('db', 'db', 'Database dengan mode aman', 'Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database. Langsung atau lewat host SSH, dengan Commit dan Rollback.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Fitur database'),
+   ('cloud', 'Bucket S3 sebagai drive', 'Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Fitur drive'),
+   ('term', 'Terminal SSH dan lokal', 'Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.', ['Password', 'Private key', 'Split'], 'ssh.html', 'Fitur terminal'),
+   ('files', 'File lewat SFTP, FTP, FTPS', 'Dua panel, seret untuk memindahkan, antrean transfer yang bisa dihentikan. Ganti nama, hapus, dan chmod di server.', ['SFTP', 'FTP', 'FTPS'], 'ssh.html#files', 'Fitur file'),
+   ('db', 'Database dengan mode aman', 'Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database. Langsung atau lewat host SSH, dengan Commit dan Rollback.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Fitur database'),
  ],
  q_h='Mulai dalam tiga langkah',
- q_sub='Yang Anda perlukan: bucket di penyedia S3-compatible beserta access key-nya. Server dan database bisa ditambahkan kapan saja.',
- quick=[('Unduh dan pasang', 'Ambil installer untuk Windows atau Ubuntu dari <a href="#download">bagian Unduh</a>, lalu pasang seperti aplikasi lain.'),
-        ('Hubungkan', 'Tambahkan bucket lewat stepper lima langkah, simpan server SSH/FTP, atau isi koneksi database. Semuanya dites sebelum disimpan.'),
-        ('Pakai seperti biasa', 'Drive tampil di file manager, terminal dan jendela file terbuka dari daftar host, dan database dari daftar koneksi.')],
- s_eyebrow='Aman dari awal', s_h='Kunci Anda tetap milik Anda',
+ key_alt='Langkah Kredensial saat menambah drive: endpoint, region, access key, dan secret key yang disimpan di penyimpanan kunci sistem',
+ copy='Salin', copied='Tersalin',
+ steps=[('Unduh installernya', 'Gratis, tanpa akun. Untuk Ubuntu (<code>.deb</code>, ada juga <code>.AppImage</code>) serta Windows 10 dan 11, 64-bit.'),
+        ('Pasang', '<b>Ubuntu:</b> buka terminal di folder unduhan, lalu jalankan:', '<b>Windows:</b> jalankan installer <code>.exe</code>-nya. Bila <a href="https://winfsp.dev">WinFsp</a> belum ada, installer memasangnya dan Windows meminta izin administrator.'),
+        ('Hubungkan', 'Buka <b>Awan Drive</b>, lalu tambahkan bucket lewat lima langkah, simpan server SSH/FTP, atau isi koneksi database. Drive langsung muncul di file manager.')],
+ s_h='Kunci Anda tetap milik Anda',
  s_sub='Awan Drive tidak punya server. Aplikasi terhubung langsung dari komputer Anda ke penyimpanan, server, dan database.',
- safe=[('nocloud', 'drive', 'Tanpa perantara', 'Tidak ada akun, server, atau layanan Awan Drive di tengah. Koneksi berjalan langsung dari komputer Anda.'),
-       ('key', 'ssh', 'Rahasia di keyring', 'Secret key, password, dan passphrase disimpan di GNOME Keyring atau Windows Credential Manager, tidak di file biasa.'),
-       ('shield', 'files', 'Kunci server dicek', 'Sidik jari kunci SSH dan sertifikat FTPS yang tidak dikenal ditanyakan dulu. Bila berubah, koneksi ditolak.'),
-       ('undo', 'db', 'Bisa dibatalkan', 'Mode aman menjalankan perubahan database di dalam transaksi. Nilai selalu dikirim sebagai parameter.')],
+ safe=[('nocloud', 'Tanpa perantara', 'Tidak ada akun, server, atau layanan Awan Drive di tengah. Koneksi berjalan langsung dari komputer Anda.'),
+       ('key', 'Rahasia di keyring', 'Secret key, password, dan passphrase disimpan di GNOME Keyring atau Windows Credential Manager, tidak di file biasa.'),
+       ('shield', 'Kunci server dicek', 'Sidik jari kunci SSH dan sertifikat FTPS yang tidak dikenal ditanyakan dulu. Bila berubah, koneksi ditolak.'),
+       ('undo', 'Bisa dibatalkan', 'Mode aman menjalankan perubahan database di dalam transaksi. Nilai selalu dikirim sebagai parameter.')],
  h_h='Cara kerja', h_sub='Antarmuka ringan di atas core Rust. Tiap bagian memakai pustaka yang sudah teruji.',
  h_win=('Jendela', 'Vite + TypeScript: daftar drive, host, koneksi, terminal, file, database'),
  h_core=('Rust core', 'pengaturan, keyring, siklus mount, sesi, transfer, transaksi'),
- outs=[('drive', 'rclone', '<b>Bucket S3</b> · di-mount lewat FUSE (Ubuntu) atau WinFsp (Windows), mirror lewat <code>bisync</code>'),
-       ('ssh', 'russh', '<b>Server SSH</b> · terminal dan SFTP'),
-       ('files', 'suppaftp', '<b>Server FTP / FTPS</b> · TLS explicit'),
-       ('db', 'sqlx', '<b>MariaDB, PostgreSQL, SQLite</b> · langsung atau lewat tunnel SSH')],
+ outs=[('rclone', '<b>Bucket S3</b> · di-mount lewat FUSE (Ubuntu) atau WinFsp (Windows), mirror lewat <code>bisync</code>'),
+       ('russh', '<b>Server SSH</b> · terminal dan SFTP'),
+       ('suppaftp', '<b>Server FTP / FTPS</b> · TLS explicit'),
+       ('sqlx', '<b>MariaDB, PostgreSQL, SQLite</b> · langsung atau lewat tunnel SSH')],
  h_note='Rclone ikut dibundel di installer. Di Ubuntu drive muncul di <code>~/AwanDrive/&lt;nama&gt;</code> dan sidebar Files; di Windows memakai huruf drive pilihan Anda, misalnya <code>S:</code>.',
- d_h='Unduh Awan Drive', d_sub='Gratis, tanpa akun. Pilih sistem operasi Anda; semua berkas ada di halaman Releases GitHub.',
- mine='Perangkat Anda',
- ub_fmt='Paket <code>.deb</code> (juga ada <code>.AppImage</code>) · 64-bit', ub_btn='Unduh untuk Ubuntu', from_gh='dari GitHub Releases',
- ub_how=['Unduh berkas <code>.deb</code>.', 'Pasang dari folder unduhan:<pre>sudo apt install ./Awan*Drive_*_amd64.deb</pre>', 'Buka <b>Awan Drive</b> dari menu aplikasi. Paket <code>fuse3</code> ikut terpasang otomatis.'],
- win_fmt='Installer <code>.exe</code> · Windows 10 dan 11, 64-bit', win_btn='Unduh untuk Windows',
- win_how=['Unduh berkas <code>.exe</code>.', 'Jalankan installer-nya. Bila <a href="https://winfsp.dev">WinFsp</a> belum ada, installer memasangnya dan Windows meminta izin administrator.', 'Buka <b>Awan Drive</b> dari menu Start.'],
  src_sum='Membangun sendiri dari kode sumber', src_p='Butuh Rust, Node.js, dan library sistem untuk Tauri (daftarnya ada di README). Perintah ini mengunduh rclone sekali lalu membuat installer untuk sistem Anda.',
  status='<b>Status: versi awal.</b> Aplikasi sudah diuji dengan tangan di Ubuntu 24.04. Jendela file dan database dicakup tes otomatis. Paket installer belum diuji dengan tangan, dan Windows belum diuji sama sekali. Panduan lengkap dan troubleshooting ada di <a href="' + GH + '#readme">README</a>.',
  f_h='Pertanyaan umum', f_sub='Tidak menemukan jawabannya? Buka <a href="' + GH + '/issues">Issues</a> di GitHub.',
@@ -342,8 +385,7 @@ T['id'] = dict(
 T['en'] = dict(
  home_title='Awan Drive: S3 drives, SSH terminals, SFTP/FTP files, and databases in one app',
  home_desc='Awan Drive mounts S3-compatible buckets as drives in the Windows and Ubuntu file manager, with an SSH terminal, SFTP/FTP/FTPS file windows, and a MariaDB, MySQL, PostgreSQL, and SQLite client. Free and open source.',
- pill='<b>New</b>Design tables, import, export, and dump databases',
- h1='Your buckets, servers, and databases.<br><span class="gradtext">One app.</span>',
+ h1='Your buckets, servers, and databases.<br>One app.',
  lead='Awan Drive mounts S3 buckets as drives in your file manager, then rounds them out with an SSH terminal, SFTP/FTP file windows, and a database client. No account, no subscription. Your data stays where it is.',
  see='See the features',
  trust=['No account', 'Passwords and keys in the system keychain', 'Open source, Apache 2.0'],
@@ -358,38 +400,32 @@ T['en'] = dict(
  db_alt='Database window: the barang table in MariaDB, one change not yet committed, with Rollback and Commit buttons',
  p_eyebrow='Four tools, one app',
  p_h='Everything you open every day to work with clouds and servers',
- p_sub='Start with a drive and add the rest when you need it. Each part has its own section in the left menu, so what you do not use stays out of the way.',
  pillars=[
-   ('drive', 'cloud', 'S3 buckets as drives', 'Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Drive features'),
-   ('ssh', 'term', 'SSH and local terminals', 'Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.', ['Password', 'Private key', 'Split'], 'ssh.html', 'Terminal features'),
-   ('files', 'files', 'Files over SFTP, FTP, FTPS', 'Two panes, drag to move, a transfer queue you can stop. Rename, delete, and chmod on the server.', ['SFTP', 'FTP', 'FTPS'], 'ssh.html#files', 'File features'),
-   ('db', 'db', 'Databases with safe mode', 'Edit data, design tables, run SQL, import CSV, and dump databases. Direct or through an SSH host, with Commit and Rollback.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Database features'),
+   ('cloud', 'S3 buckets as drives', 'Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Drive features'),
+   ('term', 'SSH and local terminals', 'Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.', ['Password', 'Private key', 'Split'], 'ssh.html', 'Terminal features'),
+   ('files', 'Files over SFTP, FTP, FTPS', 'Two panes, drag to move, a transfer queue you can stop. Rename, delete, and chmod on the server.', ['SFTP', 'FTP', 'FTPS'], 'ssh.html#files', 'File features'),
+   ('db', 'Databases with safe mode', 'Edit data, design tables, run SQL, import CSV, and dump databases. Direct or through an SSH host, with Commit and Rollback.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Database features'),
  ],
  q_h='Get started in three steps',
- q_sub='All you need is a bucket at an S3-compatible provider and its access key. Servers and databases can be added any time.',
- quick=[('Download and install', 'Get the installer for Windows or Ubuntu from the <a href="#download">Download section</a>, and install it like any other app.'),
-        ('Connect', 'Add a bucket with the five-step setup, save an SSH/FTP server, or fill in a database connection. Each one is tested before it is saved.'),
-        ('Work as usual', 'Drives show up in the file manager, terminals and file windows open from the host list, databases from the connection list.')],
- s_eyebrow='Safe from the start', s_h='Your keys stay yours',
+ key_alt='The Credentials step when adding a drive: endpoint, region, access key, and a secret key kept in the system keychain',
+ copy='Copy', copied='Copied',
+ steps=[('Download the installer', 'Free, no account. For Ubuntu (<code>.deb</code>, or <code>.AppImage</code>) and Windows 10 and 11, 64-bit.'),
+        ('Install it', '<b>Ubuntu:</b> open a terminal in your downloads folder and run:', '<b>Windows:</b> run the <code>.exe</code> installer. If <a href="https://winfsp.dev">WinFsp</a> is missing, the installer adds it and Windows asks for administrator permission.'),
+        ('Connect', 'Open <b>Awan Drive</b>, then add a bucket in five steps, save an SSH/FTP server, or fill in a database connection. Drives show up in the file manager right away.')],
+ s_h='Your keys stay yours',
  s_sub='Awan Drive has no server. The app connects straight from your computer to your storage, servers, and databases.',
- safe=[('nocloud', 'drive', 'Nothing in between', 'No Awan Drive account, server, or service in the middle. Connections go straight from your computer.'),
-       ('key', 'ssh', 'Secrets in the keychain', 'Secret keys, passwords, and passphrases live in GNOME Keyring or Windows Credential Manager, not in plain files.'),
-       ('shield', 'files', 'Server keys checked', 'Unknown SSH host keys and FTPS certificates are shown with their fingerprint first. If one changes, the connection is refused.'),
-       ('undo', 'db', 'Undo is possible', 'Safe mode runs database changes inside a transaction. Values are always sent as parameters.')],
+ safe=[('nocloud', 'Nothing in between', 'No Awan Drive account, server, or service in the middle. Connections go straight from your computer.'),
+       ('key', 'Secrets in the keychain', 'Secret keys, passwords, and passphrases live in GNOME Keyring or Windows Credential Manager, not in plain files.'),
+       ('shield', 'Server keys checked', 'Unknown SSH host keys and FTPS certificates are shown with their fingerprint first. If one changes, the connection is refused.'),
+       ('undo', 'Undo is possible', 'Safe mode runs database changes inside a transaction. Values are always sent as parameters.')],
  h_h='How it works', h_sub='A light interface on a Rust core. Each part relies on a well-tested library.',
  h_win=('Window', 'Vite + TypeScript: drive, host, and connection lists, terminal, files, database'),
  h_core=('Rust core', 'settings, keychain, mount lifecycle, sessions, transfers, transactions'),
- outs=[('drive', 'rclone', '<b>S3 bucket</b> · mounted via FUSE (Ubuntu) or WinFsp (Windows), mirror via <code>bisync</code>'),
-       ('ssh', 'russh', '<b>SSH server</b> · terminal and SFTP'),
-       ('files', 'suppaftp', '<b>FTP / FTPS server</b> · explicit TLS'),
-       ('db', 'sqlx', '<b>MariaDB, PostgreSQL, SQLite</b> · direct or through an SSH tunnel')],
+ outs=[('rclone', '<b>S3 bucket</b> · mounted via FUSE (Ubuntu) or WinFsp (Windows), mirror via <code>bisync</code>'),
+       ('russh', '<b>SSH server</b> · terminal and SFTP'),
+       ('suppaftp', '<b>FTP / FTPS server</b> · explicit TLS'),
+       ('sqlx', '<b>MariaDB, PostgreSQL, SQLite</b> · direct or through an SSH tunnel')],
  h_note='Rclone ships inside the installer. On Ubuntu a drive shows up at <code>~/AwanDrive/&lt;name&gt;</code> and in the Files sidebar; on Windows it takes the letter you choose, such as <code>S:</code>.',
- d_h='Download Awan Drive', d_sub='Free, no account. Pick your operating system; every file is on the GitHub Releases page.',
- mine='Your device',
- ub_fmt='<code>.deb</code> package (<code>.AppImage</code> too) · 64-bit', ub_btn='Download for Ubuntu', from_gh='from GitHub Releases',
- ub_how=['Download the <code>.deb</code> file.', 'Install it from your downloads folder:<pre>sudo apt install ./Awan*Drive_*_amd64.deb</pre>', 'Open <b>Awan Drive</b> from the app menu. The <code>fuse3</code> package is installed along with it.'],
- win_fmt='<code>.exe</code> installer · Windows 10 and 11, 64-bit', win_btn='Download for Windows',
- win_how=['Download the <code>.exe</code> file.', 'Run the installer. If <a href="https://winfsp.dev">WinFsp</a> is missing, the installer adds it and Windows asks for administrator permission.', 'Open <b>Awan Drive</b> from the Start menu.'],
  src_sum='Build it yourself from source', src_p='You need Rust, Node.js, and the system libraries for Tauri (listed in the README). These commands download rclone once and build an installer for your system.',
  status='<b>Status: early version.</b> The app has been tested by hand on Ubuntu 24.04. The file and database windows are covered by automated tests. The installer packages have not been tested by hand, and Windows has not been tested at all. The full guide and troubleshooting are in the <a href="' + GH + '#readme">README</a>.',
  f_h='Questions', f_sub='Did not find the answer? Open an <a href="' + GH + '/issues">issue</a> on GitHub.',
@@ -414,79 +450,77 @@ T['en'] = dict(
 # =====================================================================
 # Home
 # =====================================================================
+SOURCE = '''git clone https://github.com/xfrends/awan-drive.git
+cd awan-drive
+npm install
+npm run app:build'''
+
 def home(lang):
     t = T[lang]; d = L[lang]
     tabs = ''; panels = ''
     for i, (label, acc, cap) in enumerate(t['tabs']):
         sel = 'true' if i == 0 else 'false'
-        dur = 22000 if i == 0 else 6500
-        tabs += f'<button type="button" role="tab" id="tab-{acc}" aria-controls="panel-{acc}" aria-selected="{sel}" data-dur="{dur}" data-cap="{cap.replace(chr(34), "&quot;")}" style="--acc: var(--{acc}); --dur: {dur}ms"><i></i>{label}<span class="bar"></span></button>'
+        dur = 20600 if i == 0 else 6500
+        tabs += f'<button type="button" role="tab" id="tab-{acc}" aria-controls="panel-{acc}" aria-selected="{sel}" data-dur="{dur}" data-cap="{cap.replace(chr(34), "&quot;")}" style="--dur: {dur}ms">{label}<span class="bar"></span></button>'
     sfx = d['sfx']; pre = d['pre']
-    panels = f'''<div class="show-panel light" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
+    panels = f'''<div class="show-panel" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
             <video muted loop playsinline preload="metadata" poster="{pre}media/demo-poster{sfx}.jpg" width="1440" height="1140" aria-label="{t['video_alt']}"><source src="{pre}media/demo{sfx}.webm" type="video/webm"><source src="{pre}media/demo{sfx}.mp4" type="video/mp4"></video>
           </div>
           <div class="show-panel" role="tabpanel" id="panel-ssh" aria-labelledby="tab-ssh"><img src="{shot(lang, 'terminal-split')}" alt="{t['term_alt']}" width="2000" height="1120" loading="lazy"></div>
           <div class="show-panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files"><img src="{shot(lang, 'files')}" alt="{t['files_alt']}" width="2000" height="1240" loading="lazy"></div>
           <div class="show-panel" role="tabpanel" id="panel-db" aria-labelledby="tab-db"><img src="{shot(lang, 'db')}" alt="{t['db_alt']}" width="2000" height="1240" loading="lazy"></div>'''
-    trust = ''.join(f'<li>{ic("tick")}{x}</li>' for x in t['trust'])
-    pillars = ''.join(pillar(*p) for p in t['pillars'])
-    quick = ''.join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a, b in t['quick'])
-    safe = ''.join(f'<div style="--acc: var(--{acc})">{ic(icon)}<h3>{h}</h3><p>{p}</p></div>' for icon, acc, h, p in t['safe'])
-    outs = ''.join(f'<div class="out" style="--acc: var(--{acc})"><code>{lib}</code><span>{txt}</span></div>' for acc, lib, txt in t['outs'])
-    faq = ''.join(f'<details><summary><span>{q}</span></summary><p>{a}</p></details>' for q, a in t['faq'])
+    cards = ''.join(card(*p) for p in t['pillars'])
+    safe = ''.join(f'<li>{ic(icon)}<div><h3>{h}</h3><p>{p}</p></div></li>' for icon, h, p in t['safe'])
+    outs = ''.join(f'<div class="out"><code>{lib}</code><span>{txt}</span></div>' for lib, txt in t['outs'])
+    code = lambda text: f'<div class="code"><pre tabindex="0">{text}</pre><button type="button" class="copy" data-done="{t["copied"]}">{t["copy"]}</button></div>'
+    one, two, three = t['steps']
+    faq = ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in t['faq'])
     limits = ''.join(f'<li>{x}</li>' for x in t['limits'])
-    ubhow = ''.join(f'<li>{x}</li>' for x in t['ub_how']); winhow = ''.join(f'<li>{x}</li>' for x in t['win_how'])
-    body = f'''  <div class="night hero">
-    <div class="wrap">
-      <span class="pill">{t['pill']}</span>
-      <h1>{t['h1']}</h1>
-      <p class="lead">{t['lead']}</p>
-      <div class="cta">
-        {dl_button(lang)}
-        <a class="btn ghost" href="#features" style="padding: 14px 22px">{t['see']}</a>
+    body = f'''  <div class="panels">
+    <section class="panel hero">
+      <div class="text">
+        <h1>{t['h1']}</h1>
+        <p class="lede">{t['lead']}</p>
+        <div class="cta">
+          <a class="btn" href="{REL}">{ic('dl', 'ico')}{d['download']}</a>
+          <a class="btn ghost" href="#features">{t['see']}</a>
+        </div>
+        <p class="meta">{' · '.join(t['trust'])}</p>
       </div>
-      <ul class="trust">{trust}</ul>
-      <div class="show">
+      {SCENE}
+    </section>
+
+    <section class="panel" id="features">
+      <h2>{t['p_h']}</h2>
+      <div class="cards">{cards}</div>
+    </section>
+
+    <section class="panel split show" id="app">
+      <div class="text">
+        <h2>{t['p_eyebrow']}</h2>
+        <p class="lede show-cap" aria-live="polite">{t['tabs'][0][2]}</p>
         <div class="show-tabs" role="tablist" aria-label="{t['p_eyebrow']}">{tabs}</div>
-        <div class="window">
-          <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
-            <button class="motion" type="button" aria-pressed="false" data-pause="{t['pause']}" data-play="{t['play']}" aria-label="{t['pause']}"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
-          </div>
-          <div class="show-panels">
+      </div>
+      <div class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
+          <button class="motion" type="button" aria-pressed="false" data-pause="{t['pause']}" data-play="{t['play']}" aria-label="{t['pause']}"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
+        </div>
+        <div class="show-panels">
           {panels}
-          </div>
-          <p class="show-cap" aria-live="polite">{t['tabs'][0][2]}</p>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <section id="features">
-    <div class="wrap">
-      <div class="center"><p class="eyebrow"><i></i>{t['p_eyebrow']}</p><h2>{t['p_h']}</h2><p class="sub">{t['p_sub']}</p></div>
-      <div class="pillars">{pillars}</div>
-    </div>
-  </section>
+    <section class="panel split flip" id="security">
+      <div class="text">
+        <h2>{t['s_h']}</h2>
+        <p class="lede">{t['s_sub']}</p>
+        <ul class="safe">{safe}</ul>
+      </div>
+      <img src="{shot(lang, 'stepper-kredensial')}" width="1720" height="1640" loading="lazy" alt="{t['key_alt']}">
+    </section>
 
-  <section id="start" class="soft">
-    <div class="wrap">
-      <h2>{t['q_h']}</h2>
-      <p class="sub">{t['q_sub']}</p>
-      <ol class="quick">{quick}</ol>
-    </div>
-  </section>
-
-  <section class="night" id="security">
-    <div class="wrap">
-      <p class="eyebrow" style="--acc: #6ee7b7"><i></i>{t['s_eyebrow']}</p>
-      <h2>{t['s_h']}</h2>
-      <p class="sub" style="color: var(--night-muted)">{t['s_sub']}</p>
-      <div class="safe">{safe}</div>
-    </div>
-  </section>
-
-  <section id="how">
-    <div class="wrap">
+    <section class="panel" id="how">
       <h2>{t['h_h']}</h2>
       <p class="sub">{t['h_sub']}</p>
       <div class="flow">
@@ -495,54 +529,34 @@ def home(lang):
         <div class="outs">{outs}</div>
       </div>
       <p class="flow-note">{t['h_note']}</p>
-    </div>
-  </section>
+    </section>
 
-  <section id="download" class="soft">
-    <div class="wrap">
-      <h2>{t['d_h']}</h2>
-      <p class="sub">{t['d_sub']}</p>
-      <div class="dl-cards">
-        <div class="dl-card" data-os="linux">
-          <span class="mine-tag">{t['mine']}</span>
-          <h3>{ic('linux')}Ubuntu</h3>
-          <p class="fmt">{t['ub_fmt']}</p>
-          <a class="btn btn-dl" href="{REL}">{ic('dl', 'ico')}<span><b>{t['ub_btn']}</b><small>{t['from_gh']}</small></span></a>
-          <ol class="how">{ubhow}</ol>
-        </div>
-        <div class="dl-card" data-os="win">
-          <span class="mine-tag">{t['mine']}</span>
-          <h3>{ic('win')}Windows</h3>
-          <p class="fmt">{t['win_fmt']}</p>
-          <a class="btn btn-dl" href="{REL}">{ic('dl', 'ico')}<span><b>{t['win_btn']}</b><small>{t['from_gh']}</small></span></a>
-          <ol class="how">{winhow}</ol>
-        </div>
-      </div>
-      <details class="source">
+    <section class="panel" id="download">
+      <h2>{t['q_h']}</h2>
+      <ol class="steps">
+        <li><h3>{one[0]}</h3><p>{one[1]}</p>
+          <a class="btn" href="{REL}">{ic('dl', 'ico')}{d['download']}</a></li>
+        <li><h3>{two[0]}</h3><p>{two[1]}</p>{code('sudo apt install ./Awan*Drive_*_amd64.deb')}<p>{two[2]}</p></li>
+        <li><h3>{three[0]}</h3><p>{three[1]}</p></li>
+      </ol>
+      <details>
         <summary>{t['src_sum']}</summary>
         <p>{t['src_p']}</p>
-<pre>git clone https://github.com/xfrends/awan-drive.git
-cd awan-drive
-npm install
-npm run app:build</pre>
+        {code(SOURCE)}
       </details>
       <p class="need">{t['status']}</p>
-    </div>
-  </section>
+    </section>
 
-  <section id="faq">
-    <div class="wrap faq-grid">
-      <div><h2>{t['f_h']}</h2><p class="sub">{t['f_sub']}</p></div>
-      <div class="faq">{faq}</div>
-    </div>
-  </section>
+    <section class="panel faq" id="faq">
+      <div><h2>{t['f_h']}</h2><p class="lede">{t['f_sub']}</p></div>
+      <div>{faq}</div>
+    </section>
 
-  <section id="limits" class="soft">
-    <div class="wrap">
+    <section class="panel" id="limits">
       <h2>{t['l_h']}</h2>
       <ul class="limits">{limits}</ul>
-    </div>
-  </section>
+    </section>
+  </div>
 
 '''
     page(lang, 'index.html', t['home_title'], t['home_desc'], 'daftar-drive', body, script=True)
@@ -555,14 +569,13 @@ def nexts(lang, cards):
 # =====================================================================
 def drive_page(lang):
     id_ = lang == 'id'
-    acc = 'drive'
-    hero = sub_hero(lang, acc, 'Drive',
+    hero = sub_hero(lang, 'Drive',
         'Bucket S3 Anda,<br>muncul sebagai drive.' if id_ else 'Your S3 bucket,<br>showing up as a drive.',
         'Simpan file di penyimpanan cloud milik Anda sendiri, lalu buka langsung dari file manager seperti folder biasa. Seperti Google Drive for desktop, tetapi datanya ada di bucket Anda.' if id_ else
         'Keep files in cloud storage you own, then open them straight from your file manager like any folder. Like Google Drive for desktop, but the data lives in your bucket.',
         ['Amazon S3', 'Cloudflare R2', 'Backblaze B2', 'Wasabi', 'DigitalOcean Spaces', 'MinIO'],
         'daftar-drive', 'Jendela Awan Drive dengan tiga drive: terpasang, tersinkron, dan tidak terpasang' if id_ else 'The Awan Drive window with three drives: mounted, synced, and not mounted', 1720, 1200)
-    tc = toc(acc, [('setup', 'Penyiapan' if id_ else 'Setup'), ('modes', 'Cara kerja' if id_ else 'Modes'), ('mirror', 'Mirror'), ('providers', 'Penyedia' if id_ else 'Providers'), ('daily', 'Sehari-hari' if id_ else 'Day to day')], lang)
+    tc = toc([('setup', 'Penyiapan' if id_ else 'Setup'), ('modes', 'Cara kerja' if id_ else 'Modes'), ('mirror', 'Mirror'), ('providers', 'Penyedia' if id_ else 'Providers'), ('daily', 'Sehari-hari' if id_ else 'Day to day')], lang)
     steps_id = [('Pilih penyedia', 'Menentukan isian berikutnya, misalnya endpoint untuk R2 atau region untuk Amazon S3.', 'stepper-penyedia'),
                 ('Isi kredensial, lalu tes', 'Access key dan secret key dicek langsung ke penyedia sebelum lanjut.', 'stepper-kredensial'),
                 ('Pilih bucket', 'Dari daftar, atau ketik namanya bila key tidak boleh melihat daftar. Bisa satu folder saja.', 'stepper-bucket'),
@@ -594,11 +607,11 @@ def drive_page(lang):
         states = [('ok', 'Tersinkron', 'Folder dan bucket sama'), ('wait', 'Menunggu sinkron', 'Perubahan dikirim begitu berhenti berubah'), ('off', 'Offline', 'Folder tetap bisa dipakai'), ('hold', 'Sinkron ditahan', 'Folder kosong mendadak? Anda yang memutuskan')]
     else:
         states = [('ok', 'Synced', 'Folder and bucket match'), ('wait', 'Waiting to sync', 'Changes go out once they settle'), ('off', 'Offline', 'The folder keeps working'), ('hold', 'Sync held', 'Folder suddenly empty? You decide')]
-    st = '<div class="ill acc-drive"><div class="states">' + ''.join(f'<div class="state"><b class="{c}">{a}</b><span>{b}</span></div>' for c, a, b in states) + '</div></div>'
+    st = '<div class="ill"><div class="states">' + ''.join(f'<div class="state"><b class="{c}">{a}</b><span>{b}</span></div>' for c, a, b in states) + '</div></div>'
     if id_:
-        upl = f'<div class="ill acc-drive"><div class="card"><span class="ci">{ic("cloud")}</span><h4>Masih ada file yang diunggah</h4><p>Ada 7 file di "Foto Keluarga" yang belum selesai diunggah. Kalau dilepas sekarang, unggahannya dilanjutkan saat drive dipasang lagi.</p><div class="acts"><span class="b">Batal</span><span class="b warn">Lepas sekarang</span></div></div></div>'
+        upl = f'<div class="ill"><div class="card"><span class="ci">{ic("cloud")}</span><h4>Masih ada file yang diunggah</h4><p>Ada 7 file di "Foto Keluarga" yang belum selesai diunggah. Kalau dilepas sekarang, unggahannya dilanjutkan saat drive dipasang lagi.</p><div class="acts"><span class="b">Batal</span><span class="b warn">Lepas sekarang</span></div></div></div>'
     else:
-        upl = f'<div class="ill acc-drive"><div class="card"><span class="ci">{ic("cloud")}</span><h4>Files are still uploading</h4><p>7 files in "Foto Keluarga" have not finished uploading. If you unmount now, the uploads resume when the drive is mounted again.</p><div class="acts"><span class="b">Cancel</span><span class="b warn">Unmount now</span></div></div></div>'
+        upl = f'<div class="ill"><div class="card"><span class="ci">{ic("cloud")}</span><h4>Files are still uploading</h4><p>7 files in "Foto Keluarga" have not finished uploading. If you unmount now, the uploads resume when the drive is mounted again.</p><div class="acts"><span class="b">Cancel</span><span class="b warn">Unmount now</span></div></div></div>'
     prov = [('Amazon S3', 'tidak perlu diisi' if id_ else 'leave empty', 'wajib, mis. <code>ap-southeast-3</code>' if id_ else 'required, e.g. <code>ap-southeast-3</code>'),
             ('Cloudflare R2', '<code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code>', '<code>auto</code>'),
             ('Backblaze B2', ('mis. ' if id_ else 'e.g. ') + '<code>https://s3.us-west-004.backblazeb2.com</code>', 'tidak ada' if id_ else 'none'),
@@ -612,16 +625,16 @@ def drive_page(lang):
     wtable = '<div class="table-wrap"><table><thead><tr><th>' + ('Sistem' if id_ else 'System') + '</th><th>Stream</th><th>Mirror</th></tr></thead><tbody>' + ''.join(f'<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>' for a, b, c in where) + '</tbody></table></div>'
 
     body = hero + tc
-    body += f'''  <section id="setup" class="acc-drive">
+    body += f'''  <section id="setup">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow"><i></i>{'Penyiapan' if id_ else 'Setup'}</p><h2>{'Lima langkah, kredensial dites di awal' if id_ else 'Five steps, keys tested up front'}</h2>
+      <div class="sec-head"><p class="eyebrow">{'Penyiapan' if id_ else 'Setup'}</p><h2>{'Lima langkah, kredensial dites di awal' if id_ else 'Five steps, keys tested up front'}</h2>
       <p class="sub">{'Salah ketik ketahuan sebelum drive dibuat. Geser untuk melihat semua langkah.' if id_ else 'Typos are caught before the drive is created. Scroll to see every step.'}</p></div>
       <ol class="strip">{strip}</ol>
     </div>
   </section>
-  <section id="modes" class="soft acc-drive">
+  <section id="modes" class="soft">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow"><i></i>{'Cara kerja' if id_ else 'Modes'}</p><h2>{'Tiga cara kerja, pilih per drive' if id_ else 'Three modes, chosen per drive'}</h2>
+      <div class="sec-head"><p class="eyebrow">{'Cara kerja' if id_ else 'Modes'}</p><h2>{'Tiga cara kerja, pilih per drive' if id_ else 'Three modes, chosen per drive'}</h2>
       <p class="sub">{'Hemat disk, cepat dibuka, atau bisa dipakai offline. Drive stream bisa berpindah antara stream langsung dan stream + cache kapan saja.' if id_ else 'Save disk, open fast, or work offline. A stream drive can switch between direct stream and stream + cache at any time.'}</p></div>
       <div class="modes">{mhtml}</div>
     </div>
@@ -630,20 +643,20 @@ def drive_page(lang):
     <div class="wrap">
 '''
     if id_:
-        body += feat(acc, 'Mirror', 'Kerja offline, sinkron dua arah', 'Folder diperiksa tiap 3 detik dan bucket tiap menit. Perubahan dibandingkan menurut isi (ukuran dan MD5), bukan waktu.', st,
+        body += feat('Mirror', 'Kerja offline, sinkron dua arah', 'Folder diperiksa tiap 3 detik dan bucket tiap menit. Perubahan dibandingkan menurut isi (ukuran dan MD5), bukan waktu.', st,
             ['Satu file diubah di dua tempat? Keduanya disimpan: <code>nama.dari-bucket1.ext</code>', 'Pengaman menahan sinkron bila folder atau bucket mendadak kosong, atau sebagian besar file berubah', 'Disk tidak pernah diisi sampai penuh: sisa cadangan 2 GB selalu dijaga'])
-        body += feat(acc, 'Stream + cache', 'Unggahan tidak hilang diam-diam', 'File yang disalin ke drive diunggah di latar belakang. Daftar drive menampilkan jumlah file yang masih diunggah, dan Awan Drive bertanya dulu sebelum melepas drive atau keluar.', upl,
+        body += feat('Stream + cache', 'Unggahan tidak hilang diam-diam', 'File yang disalin ke drive diunggah di latar belakang. Daftar drive menampilkan jumlah file yang masih diunggah, dan Awan Drive bertanya dulu sebelum melepas drive atau keluar.', upl,
             ['Unggahan yang terputus dilanjutkan saat drive dipasang lagi', 'Program yang masih membuka file di drive juga ditanyakan'], flip=True)
     else:
-        body += feat(acc, 'Mirror', 'Work offline, sync both ways', 'The folder is checked every 3 seconds and the bucket every minute. Changes are compared by content (size and MD5), not by time.', st,
+        body += feat('Mirror', 'Work offline, sync both ways', 'The folder is checked every 3 seconds and the bucket every minute. Changes are compared by content (size and MD5), not by time.', st,
             ['A file changed in two places? Both are kept: <code>name.dari-bucket1.ext</code>', 'Safeguards hold the sync if the folder or bucket is suddenly empty, or most files change at once', 'The disk is never filled up: 2 GB is always kept free'])
-        body += feat(acc, 'Stream + cache', 'Uploads never vanish quietly', 'Files copied to the drive upload in the background. The drive list shows how many are still uploading, and Awan Drive asks before unmounting or quitting.', upl,
+        body += feat('Stream + cache', 'Uploads never vanish quietly', 'Files copied to the drive upload in the background. The drive list shows how many are still uploading, and Awan Drive asks before unmounting or quitting.', upl,
             ['Interrupted uploads resume when the drive is mounted again', 'Programs that still have files open on the drive are asked about too'], flip=True)
     body += f'''    </div>
   </section>
-  <section id="providers" class="soft acc-drive">
+  <section id="providers" class="soft">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow"><i></i>{'Penyedia' if id_ else 'Providers'}</p><h2>{'Semua layanan S3-compatible' if id_ else 'Any S3-compatible service'}</h2>
+      <div class="sec-head"><p class="eyebrow">{'Penyedia' if id_ else 'Providers'}</p><h2>{'Semua layanan S3-compatible' if id_ else 'Any S3-compatible service'}</h2>
       <p class="sub">{'Yang diminta di langkah Kredensial, per penyedia. MinIO dan "Lainnya" memakai alamat gaya path secara default.' if id_ else 'What the Credentials step asks for, per provider. MinIO and "Other" use path-style addresses by default.'}</p></div>
       {ptable}
       {wtable}
@@ -653,11 +666,11 @@ def drive_page(lang):
     <div class="wrap">
 '''
     if id_:
-        body += feat(acc, 'Sehari-hari', 'Jalan di tray, mulai saat login', 'Menutup jendela tidak melepas drive. Awan Drive bisa dijalankan saat login, langsung ke tray, lalu memasang drive yang ditandai pasang otomatis.',
+        body += feat('Sehari-hari', 'Jalan di tray, mulai saat login', 'Menutup jendela tidak melepas drive. Awan Drive bisa dijalankan saat login, langsung ke tray, lalu memasang drive yang ditandai pasang otomatis.',
             img(lang, 'pengaturan', 'Halaman Pengaturan: pilihan bahasa, jalankan saat login, dan tombol Keluar', 1720, 1200),
             ['Pilihan bahasa English atau Bahasa Indonesia', 'Menu tray untuk membuka jendela atau keluar', '<b>Hapus</b> drive tidak pernah menyentuh isi bucket'])
     else:
-        body += feat(acc, 'Day to day', 'Lives in the tray, starts at login', 'Closing the window does not unmount anything. Awan Drive can start at login, go straight to the tray, and mount the drives marked to mount automatically.',
+        body += feat('Day to day', 'Lives in the tray, starts at login', 'Closing the window does not unmount anything. Awan Drive can start at login, go straight to the tray, and mount the drives marked to mount automatically.',
             img(lang, 'pengaturan', 'The Settings page: language, start at login, and the Quit button', 1720, 1200),
             ['English or Bahasa Indonesia', 'A tray menu to open the window or quit', '<b>Remove</b> on a drive never touches what is in the bucket'])
     body += '    </div>\n  </section>\n'
@@ -673,59 +686,58 @@ def drive_page(lang):
 # =====================================================================
 def ssh_page(lang):
     id_ = lang == 'id'
-    acc = 'ssh'
-    hero = sub_hero(lang, acc, 'SSH &amp; FTP',
+    hero = sub_hero(lang, 'SSH &amp; FTP',
         'Terminal dan file server,<br>di aplikasi yang sama.' if id_ else 'Terminals and server files,<br>in the same app.',
         'Simpan server sekali, lalu buka terminal atau jendela file ke sana. Daftar host tersinkron dengan <code>~/.ssh/config</code>, mirip Termius tanpa akun dan langganan.' if id_ else
         'Save a server once, then open a terminal or a file window to it. The host list syncs with <code>~/.ssh/config</code>, like Termius without an account or subscription.',
         ['SSH', 'SFTP', 'FTP', 'FTPS', 'Password', 'Private key'],
         'ssh-host', 'Panel SSH &amp; FTP dengan empat host: tiga host SSH dan satu host FTPS, dengan kolom cari' if id_ else 'The SSH &amp; FTP panel with four hosts: three SSH hosts and one FTPS host, with a search box', 1720, 1520)
-    tc = toc(acc, [('hosts', 'Host'), ('terminal', 'Terminal'), ('files', 'File' if id_ else 'Files'), ('keys', 'Pintasan' if id_ else 'Shortcuts')], lang)
-    fp_id = f'<div class="ill acc-ssh"><div class="ghost-text">$ ssh deploy@web-01\n\n\n\n\n\n\n</div><div class="card"><span class="ci">{ic("shield")}</span><h4>Percayai server ini?</h4><p>203.0.113.10 belum pernah dihubungi dari komputer ini. Bandingkan sidik jarinya dengan milik server.</p><code>SHA256:Wq3nY0b+7cT2kE5vR9aL1xM8dF4hJ6sP0uZ2iO7gN3e</code><div class="acts"><span class="b">Tutup panel</span><span class="b on">Percayai dan hubungkan</span></div></div></div>'
-    fp_en = f'<div class="ill acc-ssh"><div class="ghost-text">$ ssh deploy@web-01\n\n\n\n\n\n\n</div><div class="card"><span class="ci">{ic("shield")}</span><h4>Trust this server?</h4><p>203.0.113.10 has never been contacted from this computer. Compare the fingerprint with the server\'s own.</p><code>SHA256:Wq3nY0b+7cT2kE5vR9aL1xM8dF4hJ6sP0uZ2iO7gN3e</code><div class="acts"><span class="b">Close pane</span><span class="b on">Trust and connect</span></div></div></div>'
+    tc = toc([('hosts', 'Host'), ('terminal', 'Terminal'), ('files', 'File' if id_ else 'Files'), ('keys', 'Pintasan' if id_ else 'Shortcuts')], lang)
+    fp_id = f'<div class="ill"><div class="ghost-text">$ ssh deploy@web-01\n\n\n\n\n\n\n</div><div class="card"><span class="ci">{ic("shield")}</span><h4>Percayai server ini?</h4><p>203.0.113.10 belum pernah dihubungi dari komputer ini. Bandingkan sidik jarinya dengan milik server.</p><code>SHA256:Wq3nY0b+7cT2kE5vR9aL1xM8dF4hJ6sP0uZ2iO7gN3e</code><div class="acts"><span class="b">Tutup panel</span><span class="b on">Percayai dan hubungkan</span></div></div></div>'
+    fp_en = f'<div class="ill"><div class="ghost-text">$ ssh deploy@web-01\n\n\n\n\n\n\n</div><div class="card"><span class="ci">{ic("shield")}</span><h4>Trust this server?</h4><p>203.0.113.10 has never been contacted from this computer. Compare the fingerprint with the server\'s own.</p><code>SHA256:Wq3nY0b+7cT2kE5vR9aL1xM8dF4hJ6sP0uZ2iO7gN3e</code><div class="acts"><span class="b">Close pane</span><span class="b on">Trust and connect</span></div></div></div>'
     body = hero + tc + '  <section id="hosts"><div class="wrap">\n'
     if id_:
-        body += feat('ssh', 'Host', 'Satu daftar, tersinkron dengan <code>~/.ssh/config</code>', 'Host yang sudah ada di <code>~/.ssh/config</code> langsung muncul, dan yang Anda tambah atau ubah di aplikasi ditulis balik ke sana. Hanya blok host itu yang disentuh; komentar, <code>Include</code>, dan opsi lain dibiarkan.',
+        body += feat('Host', 'Satu daftar, tersinkron dengan <code>~/.ssh/config</code>', 'Host yang sudah ada di <code>~/.ssh/config</code> langsung muncul, dan yang Anda tambah atau ubah di aplikasi ditulis balik ke sana. Hanya blok host itu yang disentuh; komentar, <code>Include</code>, dan opsi lain dibiarkan.',
             img(lang, 'ssh-dialog', 'Dialog Tambah host: protokol SSH, alias, alamat, username, dan login dengan private key', 1720, 1600),
             ['Login dengan password atau private key (PEM, OpenSSH, PuTTY <code>.ppk</code>)', 'Salinan asli disimpan sebagai <code>~/.ssh/config.awan-drive.bak</code> sebelum perubahan pertama', 'Impor dan ekspor file berformat ssh config', 'Server banyak? Ketik di kolom cari, atau tekan <kbd>Ctrl+F</kbd>'])
     else:
-        body += feat('ssh', 'Hosts', 'One list, synced with <code>~/.ssh/config</code>', 'Hosts already in <code>~/.ssh/config</code> show up right away, and the ones you add or change in the app are written back. Only that host block is touched; comments, <code>Include</code>, and other options are left alone.',
+        body += feat('Hosts', 'One list, synced with <code>~/.ssh/config</code>', 'Hosts already in <code>~/.ssh/config</code> show up right away, and the ones you add or change in the app are written back. Only that host block is touched; comments, <code>Include</code>, and other options are left alone.',
             img(lang, 'ssh-dialog', 'The Add host dialog: SSH protocol, alias, address, username, and login with a private key', 1720, 1600),
             ['Log in with a password or a private key (PEM, OpenSSH, PuTTY <code>.ppk</code>)', 'The original is saved as <code>~/.ssh/config.awan-drive.bak</code> before the first change', 'Import and export ssh config files', 'Lots of servers? Type in the search box, or press <kbd>Ctrl+F</kbd>'])
     body += '  </div></section>\n  <section id="terminal" class="soft"><div class="wrap">\n'
     if id_:
-        body += feat('ssh', 'Terminal', 'Tab dan split seperti Terminator', 'Semua sesi ada di satu jendela, masing-masing di tab. Bagi panel atas-bawah atau kiri-kanan, lalu pilih isinya: host yang sama, host lain, atau terminal lokal.',
+        body += feat('Terminal', 'Tab dan split seperti Terminator', 'Semua sesi ada di satu jendela, masing-masing di tab. Bagi panel atas-bawah atau kiri-kanan, lalu pilih isinya: host yang sama, host lain, atau terminal lokal.',
             img(lang, 'terminal-split', 'Jendela terminal dengan dua tab; tab pertama dibagi tiga panel dan menu pilihan isi panel baru terbuka', 2000, 1120, dark=True),
             ['Terminal lokal: shell bawaan di Ubuntu, <code>cmd</code> di Windows', 'Koneksi putus? Panel tetap ada dan Enter membukanya lagi', 'Ukuran teks diingat untuk semua panel'], flip=True)
-        body += feat('ssh', 'Keamanan', 'Kunci server dicek', 'Saat pertama terhubung, sidik jari kunci server ditampilkan untuk Anda bandingkan dan setujui. Bila kemudian kuncinya berubah, koneksi ditolak sampai Anda memutuskan.', fp_id,
+        body += feat('Keamanan', 'Kunci server dicek', 'Saat pertama terhubung, sidik jari kunci server ditampilkan untuk Anda bandingkan dan setujui. Bila kemudian kuncinya berubah, koneksi ditolak sampai Anda memutuskan.', fp_id,
             ['Kunci yang disetujui disimpan per host dan port', 'Password, passphrase, dan isi key tidak pernah ditulis ke file aplikasi'])
     else:
-        body += feat('ssh', 'Terminal', 'Tabs and splits like Terminator', 'Every session lives in one window, each in a tab. Split a pane top-bottom or left-right, then choose what goes in it: the same host, another host, or a local terminal.',
+        body += feat('Terminal', 'Tabs and splits like Terminator', 'Every session lives in one window, each in a tab. Split a pane top-bottom or left-right, then choose what goes in it: the same host, another host, or a local terminal.',
             img(lang, 'terminal-split', 'Terminal window with two tabs; the first tab is split into three panes and the menu for the new pane is open', 2000, 1120, dark=True),
             ['Local terminal: your shell on Ubuntu, <code>cmd</code> on Windows', 'Connection lost? The pane stays, and Enter opens it again', 'Text size is remembered for every pane'], flip=True)
-        body += feat('ssh', 'Security', 'Server keys checked', 'On the first connection, the server key fingerprint is shown for you to compare and accept. If the key changes later, the connection is refused until you decide.', fp_en,
+        body += feat('Security', 'Server keys checked', 'On the first connection, the server key fingerprint is shown for you to compare and accept. If the key changes later, the connection is refused until you decide.', fp_en,
             ['Accepted keys are kept per host and port', 'Passwords, passphrases, and key contents are never written to app files'])
     body += '  </div></section>\n'
     fimg = f'<div class="shot-frame dark" style="margin-top: 34px"><img src="{shot(lang, "files")}" alt="{"Jendela file dua panel lewat SFTP dengan transfer tiga item sedang berjalan" if id_ else "Two-pane file window over SFTP with a three-item transfer running"}" width="2000" height="1240" loading="lazy"></div>'
     if id_:
-        body += f'''  <section id="files" class="acc-files">
+        body += f'''  <section id="files">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow"><i></i>File lewat SFTP, FTP, FTPS</p><h2>Pindahkan file seperti di file manager</h2>
+      <div class="sec-head"><p class="eyebrow">File lewat SFTP, FTP, FTPS</p><h2>Pindahkan file seperti di file manager</h2>
       <p class="sub">Tombol <b>File</b> di tiap host membuka jendela dua panel: komputer ini di kiri, server di kanan, dan antrean transfer di bawah. Host SSH dibuka lewat SFTP; host FTP dan FTPS ditambahkan lewat pilihan <b>Protokol</b> di dialog host.</p></div>
       {fimg}
 '''
-        body += feat('files', 'Transfer', 'Seret, klik dua kali, atau Unggah/Unduh', 'Folder disalin beserta isinya, dan app bertanya dulu sebelum menimpa nama yang sudah ada. Transfer bisa dihentikan; file yang setengah tersalin dihapus.',
-            f'<div class="ill acc-files"><div class="card"><span class="ci">{ic("shield")}</span><h4>Percayai sertifikat ini?</h4><p>Sertifikat <b>ftp.example.com</b> tidak dijamin otoritas publik (misalnya self-signed). Bandingkan sidik jarinya sebelum lanjut.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Batal</span><span class="b on">Percayai dan hubungkan</span></div></div></div>',
+        body += feat('Transfer', 'Seret, klik dua kali, atau Unggah/Unduh', 'Folder disalin beserta isinya, dan app bertanya dulu sebelum menimpa nama yang sudah ada. Transfer bisa dihentikan; file yang setengah tersalin dihapus.',
+            f'<div class="ill"><div class="card"><span class="ci">{ic("shield")}</span><h4>Percayai sertifikat ini?</h4><p>Sertifikat <b>ftp.example.com</b> tidak dijamin otoritas publik (misalnya self-signed). Bandingkan sidik jarinya sebelum lanjut.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Batal</span><span class="b on">Percayai dan hubungkan</span></div></div></div>',
             ['Ganti nama, hapus, folder baru, salin lokasi, dan <b>Izin</b> (chmod) dari menu klik kanan', 'FTP memakai koneksi terpisah untuk tiap transfer, jadi menjelajah tetap jalan', 'FTPS memakai TLS explicit; sertifikat self-signed ditanyakan dulu dengan sidik jarinya', 'FTP biasa tidak terenkripsi, dan diberi tanda di daftar host'])
     else:
-        body += f'''  <section id="files" class="acc-files">
+        body += f'''  <section id="files">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow"><i></i>Files over SFTP, FTP, FTPS</p><h2>Move files like in a file manager</h2>
+      <div class="sec-head"><p class="eyebrow">Files over SFTP, FTP, FTPS</p><h2>Move files like in a file manager</h2>
       <p class="sub">The <b>Files</b> button on each host opens a two-pane window: this computer on the left, the server on the right, and the transfer queue below. SSH hosts open over SFTP; add FTP and FTPS hosts with the <b>Protocol</b> choice in the host dialog.</p></div>
       {fimg}
 '''
-        body += feat('files', 'Transfers', 'Drag, double-click, or Upload/Download', 'Folders are copied with everything in them, and the app asks before replacing a name that exists. Transfers can be stopped; half-copied files are removed.',
-            f'<div class="ill acc-files"><div class="card"><span class="ci">{ic("shield")}</span><h4>Trust this certificate?</h4><p>The certificate of <b>ftp.example.com</b> is not vouched for by a public authority (it may be self-signed). Compare its fingerprint before going on.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Cancel</span><span class="b on">Trust and connect</span></div></div></div>',
+        body += feat('Transfers', 'Drag, double-click, or Upload/Download', 'Folders are copied with everything in them, and the app asks before replacing a name that exists. Transfers can be stopped; half-copied files are removed.',
+            f'<div class="ill"><div class="card"><span class="ci">{ic("shield")}</span><h4>Trust this certificate?</h4><p>The certificate of <b>ftp.example.com</b> is not vouched for by a public authority (it may be self-signed). Compare its fingerprint before going on.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Cancel</span><span class="b on">Trust and connect</span></div></div></div>',
             ['Rename, delete, new folder, copy path, and <b>Permissions</b> (chmod) from the right-click menu', 'FTP uses a separate connection for each transfer, so browsing keeps working', 'FTPS uses explicit TLS; a self-signed certificate is shown with its fingerprint first', 'Plain FTP is not encrypted, and is marked in the host list'])
     body += '    </div>\n  </section>\n'
     if id_:
@@ -739,7 +751,7 @@ def ssh_page(lang):
                 ('Hosts and splits', [(['Ctrl', 'F'], 'Search hosts'), (['Esc'], 'Clear the search'), (['↑', '↓'], 'Choose the new pane when splitting'), (['Enter'], 'Same as this pane')])]
         kh, ks = 'Fast with the keyboard', 'Terminal shortcuts follow Terminator, so they feel familiar if you already use it.'
     kc = ''.join(f'<div><h4>{h}</h4>{kb(rows)}</div>' for h, rows in cols)
-    body += f'''  <section id="keys" class="soft acc-ssh">
+    body += f'''  <section id="keys" class="soft">
     <div class="wrap">
       <div class="sec-head"><h2>{kh}</h2><p class="sub">{ks}</p></div>
       <div class="kb-cols">{kc}</div>
@@ -758,80 +770,79 @@ def ssh_page(lang):
 # =====================================================================
 def db_page(lang):
     id_ = lang == 'id'
-    acc = 'db'
-    hero = sub_hero(lang, acc, 'Database',
+    hero = sub_hero(lang, 'Database',
         'Ubah data dengan tenang.<br>Commit saat sudah yakin.' if id_ else 'Change data calmly.<br>Commit when you are sure.',
         'Ubah data, rancang tabel, jalankan SQL, lalu impor, ekspor, atau dump. Untuk MariaDB, MySQL, PostgreSQL, dan SQLite, dengan mode aman yang menunggu Commit Anda.' if id_ else
         'Edit data, design tables, run SQL, then import, export, or dump. For MariaDB, MySQL, PostgreSQL, and SQLite, with a safe mode that waits for your Commit.',
         ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite', 'Tunnel SSH' if id_ else 'SSH tunnel', 'TLS'],
         'db', 'Jendela database: tabel barang di MariaDB dengan satu perubahan menunggu Commit' if id_ else 'Database window: the barang table in MariaDB with one change waiting for Commit', 2000, 1240)
-    tc = toc(acc, [('connections', 'Koneksi' if id_ else 'Connections'), ('safe', 'Mode aman' if id_ else 'Safe mode'), ('tables', 'Data'), ('design', 'Desain' if id_ else 'Design'), ('relations', 'Relasi' if id_ else 'Relations'), ('sql', 'SQL'), ('move', 'Impor &amp; dump' if id_ else 'Import &amp; dump'), ('keys', 'Pintasan' if id_ else 'Shortcuts')], lang)
+    tc = toc([('connections', 'Koneksi' if id_ else 'Connections'), ('safe', 'Mode aman' if id_ else 'Safe mode'), ('tables', 'Data'), ('design', 'Desain' if id_ else 'Design'), ('relations', 'Relasi' if id_ else 'Relations'), ('sql', 'SQL'), ('move', 'Impor &amp; dump' if id_ else 'Import &amp; dump'), ('keys', 'Pintasan' if id_ else 'Shortcuts')], lang)
     if id_:
         txs = [('begin', 'BEGIN', 'otomatis'), ('pend', "UPDATE barang SET harga = 15750", 'menunggu'), ('pend', "DELETE FROM barang WHERE id = 24", 'menunggu')]
         txe = '<div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div>'
     else:
         txs = [('begin', 'BEGIN', 'automatic'), ('pend', "UPDATE barang SET harga = 15750", 'pending'), ('pend', "DELETE FROM barang WHERE id = 24", 'pending')]
         txe = '<div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div>'
-    tx = '<div class="ill acc-db"><div class="tx">' + ''.join(f'<div class="tx-row {c}"><span class="dot"></span>{a}<small>{b}</small></div>' for c, a, b in txs) + txe + '</div></div>'
+    tx = '<div class="ill"><div class="tx">' + ''.join(f'<div class="tx-row {c}"><span class="dot"></span>{a}<small>{b}</small></div>' for c, a, b in txs) + txe + '</div></div>'
     body = hero + tc + '  <section id="connections"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'Koneksi', 'Langsung, atau lewat host SSH yang sudah ada', 'Bagian <b>Database</b> menyimpan koneksi: server, port, user, database awal, dan enkripsi TLS. <b>Tes koneksi</b> mencoba menghubungkan sebelum disimpan.',
+        body += feat('Koneksi', 'Langsung, atau lewat host SSH yang sudah ada', 'Bagian <b>Database</b> menyimpan koneksi: server, port, user, database awal, dan enkripsi TLS. <b>Tes koneksi</b> mencoba menghubungkan sebelum disimpan.',
             img(lang, 'db-list', 'Bagian Database dengan tiga koneksi: MariaDB, PostgreSQL lewat db-staging, dan file SQLite', 1720, 1200),
             ['Lewat SSH: pilih host tersimpan, app meneruskan koneksi lewat SSH dengan pemeriksaan kunci yang sama', 'Password di penyimpanan kunci sistem', 'SQLite cukup memilih file di komputer ini', 'Kolom cari dan <kbd>Ctrl+F</kbd> untuk daftar yang panjang'])
     else:
-        body += feat(acc, 'Connections', 'Direct, or through an SSH host you already have', 'The <b>Database</b> section keeps your connections: server, port, user, starting database, and TLS. <b>Test connection</b> tries to connect before saving.',
+        body += feat('Connections', 'Direct, or through an SSH host you already have', 'The <b>Database</b> section keeps your connections: server, port, user, starting database, and TLS. <b>Test connection</b> tries to connect before saving.',
             img(lang, 'db-list', 'The Database section with three connections: MariaDB, PostgreSQL through db-staging, and an SQLite file', 1720, 1200),
             ['Through SSH: pick a saved host, and the app forwards the connection over SSH with the same key checks', 'Passwords in the system keychain', 'For SQLite, just pick a file on this computer', 'A search box and <kbd>Ctrl+F</kbd> for long lists'])
     body += '  </div></section>\n  <section id="safe" class="soft"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'Mode aman', 'Tidak ada yang final sampai Commit', 'Mode aman menyala di setiap jendela baru. Setiap perubahan, dari tabel maupun SQL, berjalan di dalam transaksi dan belum tersimpan sampai Anda menekan <b>Commit</b> di bar atas. <b>Rollback</b> membatalkan semuanya.', tx,
+        body += feat('Mode aman', 'Tidak ada yang final sampai Commit', 'Mode aman menyala di setiap jendela baru. Setiap perubahan, dari tabel maupun SQL, berjalan di dalam transaksi dan belum tersimpan sampai Anda menekan <b>Commit</b> di bar atas. <b>Rollback</b> membatalkan semuanya.', tx,
             ['Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya', 'Menutup jendela atau keluar dengan perubahan tertunda, atau saat impor dan dump masih berjalan, akan ditanyakan dulu', 'MariaDB langsung menyimpan <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>; app bertanya dulu sebelum menjalankannya', 'Membuat atau menghapus database dan membuat ulang tabel SQLite juga langsung tersimpan, dan app mengatakannya dulu', 'PostgreSQL dan SQLite bisa me-rollback perubahan struktur lainnya'], flip=True)
     else:
-        body += feat(acc, 'Safe mode', 'Nothing is final until Commit', 'Safe mode is on in every new window. Every change, from a table or from SQL, runs inside a transaction and is not saved until you press <b>Commit</b> in the top bar. <b>Rollback</b> undoes it all.', tx,
+        body += feat('Safe mode', 'Nothing is final until Commit', 'Safe mode is on in every new window. Every change, from a table or from SQL, runs inside a transaction and is not saved until you press <b>Commit</b> in the top bar. <b>Rollback</b> undoes it all.', tx,
             ['A change that fails is undone by itself without breaking the transaction', 'Closing the window or quitting asks first when changes are pending, or an import or dump is still running', 'MariaDB saves <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code> at once; the app asks before running them', 'Creating or dropping a database and rebuilding an SQLite table are saved at once too, and the app says so first', 'PostgreSQL and SQLite can roll back other schema changes'], flip=True)
     body += '  </div></section>\n  <section id="tables"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'Data', 'Ubah baris langsung di tabel', 'Tab <b>Data</b> menampilkan 100 baris per halaman: urutkan dengan klik judul kolom, saring dengan kondisi <code>WHERE</code>. Tab <b>Struktur</b> dan <b>SQL</b> menampilkan kolom, indeks, dan perintah pembuatnya.',
+        body += feat('Data', 'Ubah baris langsung di tabel', 'Tab <b>Data</b> menampilkan 100 baris per halaman: urutkan dengan klik judul kolom, saring dengan kondisi <code>WHERE</code>. Tab <b>Struktur</b> dan <b>SQL</b> menampilkan kolom, indeks, dan perintah pembuatnya.',
             img(lang, 'db', 'Tab Data tabel barang dengan kolom id, nama, harga, dan foto', 2000, 1240, dark=True),
             ['Klik dua kali sel untuk mengubahnya; klik kanan untuk NULL atau formulir baris', '<b>Tambah baris</b> dan <b>Hapus</b> untuk baris yang dipilih', 'Baris ditemukan lewat primary key; nilai selalu dikirim sebagai parameter', 'Tempel baris dari spreadsheet, atau isi satu kolom di banyak baris sekaligus', 'Simpan nilai biner ke file, atau isi dari file'])
     else:
-        body += feat(acc, 'Data', 'Edit rows right in the table', 'The <b>Data</b> tab shows 100 rows per page: sort by clicking a column header, filter with a <code>WHERE</code> condition. The <b>Structure</b> and <b>SQL</b> tabs show its columns, indexes, and the statement that creates it.',
+        body += feat('Data', 'Edit rows right in the table', 'The <b>Data</b> tab shows 100 rows per page: sort by clicking a column header, filter with a <code>WHERE</code> condition. The <b>Structure</b> and <b>SQL</b> tabs show its columns, indexes, and the statement that creates it.',
             img(lang, 'db', 'The Data tab of the barang table with id, nama, harga, and foto columns', 2000, 1240, dark=True),
             ['Double-click a cell to edit it; right-click for NULL or the row form', '<b>Add row</b> and <b>Delete</b> for the selected rows', 'Rows are found by their primary key; values are always sent as parameters', 'Paste rows from a spreadsheet, or set one column in many rows at once', 'Save binary values to a file, or load them from one'])
     body += '  </div></section>\n  <section id="design" class="soft"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'Desain', 'Buat dan ubah tabel tanpa menghafal SQL', 'Desainer tabel mengatur kolom, indeks, foreign key, dan check. SQL yang akan dijalankan selalu ditampilkan dulu, jadi Anda tahu persis apa yang berubah.',
+        body += feat('Desain', 'Buat dan ubah tabel tanpa menghafal SQL', 'Desainer tabel mengatur kolom, indeks, foreign key, dan check. SQL yang akan dijalankan selalu ditampilkan dulu, jadi Anda tahu persis apa yang berubah.',
             img(lang, 'db-design', 'Desainer tabel barang: lima kolom dengan tipe, null, bawaan, nomor otomatis, dan komentar', 2000, 1240, dark=True),
             ['Buat, ubah, dan hapus database; ganti nama, duplikat, kosongkan, dan hapus tabel', 'View, fungsi, prosedur, trigger, event, dan sequence dibuat dan diubah sebagai SQL', 'Opsi dan status objek tetap setelah diubah: trigger yang nonaktif, misalnya, tetap nonaktif', 'User dan hak akses untuk MariaDB, MySQL, dan PostgreSQL'], flip=True)
     else:
-        body += feat(acc, 'Design', 'Create and change tables without memorising SQL', 'The table designer covers columns, indexes, foreign keys, and checks. The SQL it is about to run is always shown first, so you know exactly what changes.',
+        body += feat('Design', 'Create and change tables without memorising SQL', 'The table designer covers columns, indexes, foreign keys, and checks. The SQL it is about to run is always shown first, so you know exactly what changes.',
             img(lang, 'db-design', 'The designer for the barang table: five columns with type, null, default, auto number, and comment', 2000, 1240, dark=True),
             ['Create, edit, and drop databases; rename, duplicate, empty, and drop tables', 'Views, functions, procedures, triggers, events, and sequences, created and edited as SQL', 'An edited object keeps its options and state: a disabled trigger, for example, stays disabled', 'Users and privileges for MariaDB, MySQL, and PostgreSQL'], flip=True)
     body += '  </div></section>\n  <section id="relations"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'Relasi', 'Lihat bagaimana tabel saling terhubung', 'Diagram menggambar tabel dan foreign key-nya. Geser, perbesar, dan klik dua kali sebuah tabel untuk membukanya.',
+        body += feat('Relasi', 'Lihat bagaimana tabel saling terhubung', 'Diagram menggambar tabel dan foreign key-nya. Geser, perbesar, dan klik dua kali sebuah tabel untuk membukanya.',
             img(lang, 'db-diagram', 'Diagram empat tabel: pembelian merujuk barang dan pelanggan, barang merujuk pemasok', 2000, 1240, dark=True),
             ['Klik kanan sel untuk membuka baris yang dirujuk, atau baris tabel lain yang merujuk ke sini', '<b>Saring…</b> menyusun syarat per kolom tanpa menulis SQL'])
     else:
-        body += feat(acc, 'Relations', 'See how the tables connect', 'The diagram draws the tables and their foreign keys. Drag, zoom, and double-click a table to open it.',
+        body += feat('Relations', 'See how the tables connect', 'The diagram draws the tables and their foreign keys. Drag, zoom, and double-click a table to open it.',
             img(lang, 'db-diagram', 'A diagram of four tables: pembelian refers to barang and pelanggan, barang refers to pemasok', 2000, 1240, dark=True),
             ['Right-click a cell to open the row it refers to, or the rows elsewhere that refer to it', '<b>Filter…</b> builds a condition per column without writing SQL'])
     body += '  </div></section>\n  <section id="sql" class="soft"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'SQL', 'Query di tab sendiri', 'Buka tab SQL dengan tombol + atau <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> menjalankan perintah di kursor atau yang dipilih, <kbd>Ctrl+Shift+Enter</kbd> semuanya.',
+        body += feat('SQL', 'Query di tab sendiri', 'Buka tab SQL dengan tombol + atau <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> menjalankan perintah di kursor atau yang dipilih, <kbd>Ctrl+Shift+Enter</kbd> semuanya.',
             img(lang, 'db-query', 'Tab SQL dengan query COUNT dan hasilnya satu baris', 2000, 1240, dark=True),
             ['Tiap hasil tampil sebagai tabel (maksimal 1000 baris) atau jumlah baris yang terpengaruh', 'Pewarnaan SQL, cari dan ganti, serta pelengkap nama tabel dan kolom', 'Hentikan query yang terlalu lama, lihat rencananya dengan Explain, rapikan SQL-nya', 'Query tersimpan dan riwayat per koneksi; riwayat bisa dimatikan', 'Lihat proses di server dan hentikan query yang mengganggu', 'Waktu eksekusi dan status transaksi di bar bawah'], flip=True)
     else:
-        body += feat(acc, 'SQL', 'Queries in their own tab', 'Open a SQL tab with the + button or <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> runs the statement at the cursor or the selection, <kbd>Ctrl+Shift+Enter</kbd> runs everything.',
+        body += feat('SQL', 'Queries in their own tab', 'Open a SQL tab with the + button or <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> runs the statement at the cursor or the selection, <kbd>Ctrl+Shift+Enter</kbd> runs everything.',
             img(lang, 'db-query', 'A SQL tab with a COUNT query and its one-row result', 2000, 1240, dark=True),
             ['Each result shows as a table (up to 1000 rows) or the number of affected rows', 'SQL colours, find and replace, and completion of table and column names', 'Stop a query that takes too long, see its plan with Explain, format the SQL', 'Saved queries and history per connection; the history can be turned off', 'See what the server is doing and stop a query that gets in the way', 'Run time and transaction state in the bottom bar'], flip=True)
     body += '  </div></section>\n  <section id="move"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'Impor &amp; dump', 'Data masuk dan keluar tanpa alat tambahan', 'Ekspor tabel atau hasil query, impor CSV, dan salin seluruh database lewat satu file SQL. Tidak perlu memasang <code>mysqldump</code> atau <code>pg_dump</code>.',
+        body += feat('Impor &amp; dump', 'Data masuk dan keluar tanpa alat tambahan', 'Ekspor tabel atau hasil query, impor CSV, dan salin seluruh database lewat satu file SQL. Tidak perlu memasang <code>mysqldump</code> atau <code>pg_dump</code>.',
             img(lang, 'db-export', 'Dialog ekspor tabel barang dengan pilihan format CSV, JSON, atau SQL', 2000, 1240, dark=True),
             ['Ekspor semua baris ke CSV, JSON, atau SQL <code>INSERT</code>, mengikuti saringan dan urutannya', 'Impor CSV dengan pratinjau dan pemetaan kolom: semua baris masuk atau tidak sama sekali', 'Dump database beserta view, fungsi, dan trigger; user dan hak akses tidak ikut', 'Jalankan file <code>.sql</code> sebesar apa pun. Perubahannya langsung tersimpan, jadi app meminta persetujuan dulu', 'Kemajuannya terlihat dan bisa dihentikan'])
     else:
-        body += feat(acc, 'Import &amp; dump', 'Data in and out, no extra tools', 'Export a table or a query result, import CSV, and copy a whole database through one SQL file. No need to install <code>mysqldump</code> or <code>pg_dump</code>.',
+        body += feat('Import &amp; dump', 'Data in and out, no extra tools', 'Export a table or a query result, import CSV, and copy a whole database through one SQL file. No need to install <code>mysqldump</code> or <code>pg_dump</code>.',
             img(lang, 'db-export', 'The export dialog of the barang table with a choice of CSV, JSON, or SQL', 2000, 1240, dark=True),
             ['Export every row to CSV, JSON, or SQL <code>INSERT</code>, with the filter and order applied', 'Import CSV with a preview and column mapping: all rows go in, or none', 'Dump a database with its views, functions, and triggers; users and privileges are not included', 'Run <code>.sql</code> files of any size. Their changes are saved at once, so the app asks for your agreement first', 'Progress is shown, and you can stop it'])
     body += '  </div></section>\n'
@@ -841,7 +852,7 @@ def db_page(lang):
     else:
         rows = [(['Ctrl', 'Enter'], 'Run the statement at the cursor'), (['Ctrl', 'Shift', 'Enter'], 'Run everything'), (['Ctrl', 'T'], 'New SQL query'), (['Ctrl', 'W'], 'Close tab'), (['F5'], 'Reload tab'), (['Enter', 'Esc'], 'Save / cancel a cell edit'), (['Delete'], 'Delete the selected rows')]
         kh = 'Database window shortcuts'
-    body += f'''  <section id="keys" class="soft acc-db">
+    body += f'''  <section id="keys" class="soft">
     <div class="wrap" style="max-width: 760px">
       <h2>{kh}</h2>
       {kb(rows)}

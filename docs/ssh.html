@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SSH &amp; FTP di Awan Drive: terminal SSH, SFTP, FTP, dan FTPS</title>
 <meta name="description" content="Simpan server SSH tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, dan pindahkan file lewat SFTP, FTP, atau FTPS di jendela dua panel.">
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#0f0e0f">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/ssh.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/ssh.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/ssh.html">
@@ -33,33 +33,31 @@
   </div>
 </header>
 <main id="main">
-  <div class="night page-hero acc-ssh">
+  <div class="night page-hero">
     <div class="wrap">
-      <div class="grid">
-        <div><a class="crumb" href="./">← Beranda</a></div>
-        <p class="eyebrow"><i></i>SSH &amp; FTP</p>
+      <p class="crumb"><a href="./">Beranda</a><span aria-hidden="true">/</span>SSH &amp; FTP</p>
+      <div class="intro">
         <h1>Terminal dan file server,<br>di aplikasi yang sama.</h1>
-        <p class="lead">Simpan server sekali, lalu buka terminal atau jendela file ke sana. Daftar host tersinkron dengan <code>~/.ssh/config</code>, mirip Termius tanpa akun dan langganan.</p>
-        <ul class="chips"><li>SSH</li><li>SFTP</li><li>FTP</li><li>FTPS</li><li>Password</li><li>Private key</li></ul>
+        <div><p class="lead">Simpan server sekali, lalu buka terminal atau jendela file ke sana. Daftar host tersinkron dengan <code>~/.ssh/config</code>, mirip Termius tanpa akun dan langganan.</p><ul class="chips"><li>SSH</li><li>SFTP</li><li>FTP</li><li>FTPS</li><li>Password</li><li>Private key</li></ul></div>
       </div>
       <div class="shot"><img src="screenshots/ssh-host.png" alt="Panel SSH &amp; FTP dengan empat host: tiga host SSH dan satu host FTPS, dengan kolom cari" width="1720" height="1520"></div>
     </div>
   </div>
-  <nav class="toc acc-ssh" aria-label="Isi halaman"><div class="wrap"><a href="#hosts">Host</a><a href="#terminal">Terminal</a><a href="#files">File</a><a href="#keys">Pintasan</a></div></nav>
+  <nav class="toc" aria-label="Isi halaman"><div class="wrap"><a href="#hosts">Host</a><a href="#terminal">Terminal</a><a href="#files">File</a><a href="#keys">Pintasan</a></div></nav>
   <section id="hosts"><div class="wrap">
-      <article class="feat acc-ssh">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Host</span><h3>Satu daftar, tersinkron dengan <code>~/.ssh/config</code></h3><p>Host yang sudah ada di <code>~/.ssh/config</code> langsung muncul, dan yang Anda tambah atau ubah di aplikasi ditulis balik ke sana. Hanya blok host itu yang disentuh; komentar, <code>Include</code>, dan opsi lain dibiarkan.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Login dengan password atau private key (PEM, OpenSSH, PuTTY <code>.ppk</code>)</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Salinan asli disimpan sebagai <code>~/.ssh/config.awan-drive.bak</code> sebelum perubahan pertama</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Impor dan ekspor file berformat ssh config</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Server banyak? Ketik di kolom cari, atau tekan <kbd>Ctrl+F</kbd></span></li></ul></div>
         <div class="feat-media"><div class="shot-frame"><img src="screenshots/ssh-dialog.png" alt="Dialog Tambah host: protokol SSH, alias, alamat, username, dan login dengan private key" width="1720" height="1600" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="terminal" class="soft"><div class="wrap">
-      <article class="feat acc-ssh flip">
+      <article class="feat flip">
         <div class="feat-text"><span class="tag">Terminal</span><h3>Tab dan split seperti Terminator</h3><p>Semua sesi ada di satu jendela, masing-masing di tab. Bagi panel atas-bawah atau kiri-kanan, lalu pilih isinya: host yang sama, host lain, atau terminal lokal.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Terminal lokal: shell bawaan di Ubuntu, <code>cmd</code> di Windows</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Koneksi putus? Panel tetap ada dan Enter membukanya lagi</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ukuran teks diingat untuk semua panel</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/terminal-split.png" alt="Jendela terminal dengan dua tab; tab pertama dibagi tiga panel dan menu pilihan isi panel baru terbuka" width="2000" height="1120" loading="lazy"></div></div>
       </article>
-      <article class="feat acc-ssh">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Keamanan</span><h3>Kunci server dicek</h3><p>Saat pertama terhubung, sidik jari kunci server ditampilkan untuk Anda bandingkan dan setujui. Bila kemudian kuncinya berubah, koneksi ditolak sampai Anda memutuskan.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Kunci yang disetujui disimpan per host dan port</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Password, passphrase, dan isi key tidak pernah ditulis ke file aplikasi</span></li></ul></div>
-        <div class="feat-media"><div class="ill acc-ssh"><div class="ghost-text">$ ssh deploy@web-01
+        <div class="feat-media"><div class="ill"><div class="ghost-text">$ ssh deploy@web-01
 
 
 
@@ -69,29 +67,29 @@
 </div><div class="card"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h4>Percayai server ini?</h4><p>203.0.113.10 belum pernah dihubungi dari komputer ini. Bandingkan sidik jarinya dengan milik server.</p><code>SHA256:Wq3nY0b+7cT2kE5vR9aL1xM8dF4hJ6sP0uZ2iO7gN3e</code><div class="acts"><span class="b">Tutup panel</span><span class="b on">Percayai dan hubungkan</span></div></div></div></div>
       </article>
   </div></section>
-  <section id="files" class="acc-files">
+  <section id="files">
     <div class="wrap">
-      <div class="sec-head"><p class="eyebrow"><i></i>File lewat SFTP, FTP, FTPS</p><h2>Pindahkan file seperti di file manager</h2>
+      <div class="sec-head"><p class="eyebrow">File lewat SFTP, FTP, FTPS</p><h2>Pindahkan file seperti di file manager</h2>
       <p class="sub">Tombol <b>File</b> di tiap host membuka jendela dua panel: komputer ini di kiri, server di kanan, dan antrean transfer di bawah. Host SSH dibuka lewat SFTP; host FTP dan FTPS ditambahkan lewat pilihan <b>Protokol</b> di dialog host.</p></div>
       <div class="shot-frame dark" style="margin-top: 34px"><img src="screenshots/files.png" alt="Jendela file dua panel lewat SFTP dengan transfer tiga item sedang berjalan" width="2000" height="1240" loading="lazy"></div>
-      <article class="feat acc-files">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Transfer</span><h3>Seret, klik dua kali, atau Unggah/Unduh</h3><p>Folder disalin beserta isinya, dan app bertanya dulu sebelum menimpa nama yang sudah ada. Transfer bisa dihentikan; file yang setengah tersalin dihapus.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ganti nama, hapus, folder baru, salin lokasi, dan <b>Izin</b> (chmod) dari menu klik kanan</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTP memakai koneksi terpisah untuk tiap transfer, jadi menjelajah tetap jalan</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTPS memakai TLS explicit; sertifikat self-signed ditanyakan dulu dengan sidik jarinya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTP biasa tidak terenkripsi, dan diberi tanda di daftar host</span></li></ul></div>
-        <div class="feat-media"><div class="ill acc-files"><div class="card"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h4>Percayai sertifikat ini?</h4><p>Sertifikat <b>ftp.example.com</b> tidak dijamin otoritas publik (misalnya self-signed). Bandingkan sidik jarinya sebelum lanjut.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Batal</span><span class="b on">Percayai dan hubungkan</span></div></div></div></div>
+        <div class="feat-media"><div class="ill"><div class="card"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h4>Percayai sertifikat ini?</h4><p>Sertifikat <b>ftp.example.com</b> tidak dijamin otoritas publik (misalnya self-signed). Bandingkan sidik jarinya sebelum lanjut.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Batal</span><span class="b on">Percayai dan hubungkan</span></div></div></div></div>
       </article>
     </div>
   </section>
-  <section id="keys" class="soft acc-ssh">
+  <section id="keys" class="soft">
     <div class="wrap">
       <div class="sec-head"><h2>Kerja cepat dengan keyboard</h2><p class="sub">Pintasan terminal mengikuti Terminator, jadi terasa familier bila Anda sudah terbiasa.</p></div>
       <div class="kb-cols"><div><h4>Terminal</h4><ul class="kb"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>T</kbd></span><span>Tab lokal baru</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span><span>Bagi atas-bawah</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></span><span>Bagi kiri-kanan</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>W</kbd></span><span>Tutup panel</span></li><li><span class="kbd"><kbd>Alt</kbd><kbd>←↑↓→</kbd></span><span>Pindah panel</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>PgUp/PgDn</kbd></span><span>Pindah tab</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>+ − 0</kbd></span><span>Ukuran teks</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>C / V</kbd></span><span>Salin / tempel</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Q</kbd></span><span>Tutup jendela terminal</span></li></ul></div><div><h4>Jendela file</h4><ul class="kb"><li><span class="kbd"><kbd>Enter</kbd></span><span>Buka / salin</span></li><li><span class="kbd"><kbd>Backspace</kbd></span><span>Naik folder</span></li><li><span class="kbd"><kbd>F2</kbd></span><span>Ganti nama</span></li><li><span class="kbd"><kbd>F5</kbd></span><span>Muat ulang</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>A</kbd></span><span>Pilih semua</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>L</kbd></span><span>Lokasi folder</span></li><li><span class="kbd"><kbd>Tab</kbd></span><span>Pindah panel</span></li></ul></div><div><h4>Host dan split</h4><ul class="kb"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>F</kbd></span><span>Cari host</span></li><li><span class="kbd"><kbd>Esc</kbd></span><span>Kosongkan pencarian</span></li><li><span class="kbd"><kbd>↑</kbd><kbd>↓</kbd></span><span>Pilih isi panel baru saat split</span></li><li><span class="kbd"><kbd>Enter</kbd></span><span>Sama seperti panel ini</span></li></ul></div></div>
     </div>
   </section>
-  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar acc-drive" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>Bucket S3 sebagai drive</h3><p>Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Fitur drive<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-db" href="db.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span><h3>Database dengan mode aman</h3><p>Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database. Langsung atau lewat host SSH, dengan Commit dan Rollback.</p><ul><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li></ul><span class="arrow">Fitur database<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
+  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>Bucket S3 sebagai drive</h3><p>Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Fitur drive<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar" href="db.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span><h3>Database dengan mode aman</h3><p>Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database. Langsung atau lewat host SSH, dengan Commit dan Rollback.</p><ul><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li></ul><span class="arrow">Fitur database<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
   <section class="night cta-band">
     <div class="wrap">
       <h2>Siap mencoba?</h2>
       <p>Pasang dalam satu menit. Hubungkan bucket, server, atau database pertama Anda.</p>
-      <a class="btn btn-dl light" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
+      <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Unduh Awan Drive</b><small>Windows dan Ubuntu · gratis</small></span></a>
     </div>
   </section>
 </main>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Awan Drive: S3 drives, SSH terminals, SFTP/FTP files, and databases in one app</title>
 <meta name="description" content="Awan Drive mounts S3-compatible buckets as drives in the Windows and Ubuntu file manager, with an SSH terminal, SFTP/FTP/FTPS file windows, and a MariaDB, MySQL, PostgreSQL, and SQLite client. Free and open source.">
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#0f0e0f">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/en/">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/">
@@ -33,124 +33,141 @@
   </div>
 </header>
 <main id="main">
-  <div class="night hero">
-    <div class="wrap">
-      <span class="pill"><b>New</b>Design tables, import, export, and dump databases</span>
-      <h1>Your buckets, servers, and databases.<br><span class="gradtext">One app.</span></h1>
-      <p class="lead">Awan Drive mounts S3 buckets as drives in your file manager, then rounds them out with an SSH terminal, SFTP/FTP file windows, and a database client. No account, no subscription. Your data stays where it is.</p>
-      <div class="cta">
-        <a class="btn btn-dl " href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small data-dl-label data-any="for Windows and Ubuntu" data-win="for Windows (.exe)" data-linux="for Ubuntu (.deb)">for Windows and Ubuntu</small></span></a>
-        <a class="btn ghost" href="#features" style="padding: 14px 22px">See the features</a>
+  <div class="panels">
+    <section class="panel hero">
+      <div class="text">
+        <h1>Your buckets, servers, and databases.<br>One app.</h1>
+        <p class="lede">Awan Drive mounts S3 buckets as drives in your file manager, then rounds them out with an SSH terminal, SFTP/FTP file windows, and a database client. No account, no subscription. Your data stays where it is.</p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download</a>
+          <a class="btn ghost" href="#features">See the features</a>
+        </div>
+        <p class="meta">No account · Passwords and keys in the system keychain · Open source, Apache 2.0</p>
       </div>
-      <ul class="trust"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No account</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Passwords and keys in the system keychain</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Open source, Apache 2.0</li></ul>
-      <div class="show">
-        <div class="show-tabs" role="tablist" aria-label="Four tools, one app"><button type="button" role="tab" id="tab-drive" aria-controls="panel-drive" aria-selected="true" data-dur="22000" data-cap="<b>Drive:</b> adding a Cloudflare R2 drive in five steps, then it shows up in the file manager." style="--acc: var(--drive); --dur: 22000ms"><i></i>Drive<span class="bar"></span></button><button type="button" role="tab" id="tab-ssh" aria-controls="panel-ssh" aria-selected="false" data-dur="6500" data-cap="<b>Terminal:</b> local and SSH sessions in tabs, split into panes like Terminator." style="--acc: var(--ssh); --dur: 6500ms"><i></i>Terminal<span class="bar"></span></button><button type="button" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="false" data-dur="6500" data-cap="<b>Files:</b> this computer on the left, the server on the right, and the transfer queue below." style="--acc: var(--files); --dur: 6500ms"><i></i>Files<span class="bar"></span></button><button type="button" role="tab" id="tab-db" aria-controls="panel-db" aria-selected="false" data-dur="6500" data-cap="<b>Database:</b> a MariaDB table with one change waiting for Commit in safe mode." style="--acc: var(--db); --dur: 6500ms"><i></i>Database<span class="bar"></span></button></div>
-        <div class="window">
-          <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
-            <button class="motion" type="button" aria-pressed="false" data-pause="Pause the tour" data-play="Play the tour" aria-label="Pause the tour"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
-          </div>
-          <div class="show-panels">
-          <div class="show-panel light" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
+      <div class="scene" aria-hidden="true">
+        <div class="paper"><pre>~/AwanDrive
+
+Foto Keluarga/
+  2024/bali/IMG_0412.jpg
+  2024/bali/IMG_0413.jpg
+  2024/lebaran/VID_0021.mp4
+  2025/ulang-tahun/IMG_1180.jpg
+  2025/ulang-tahun/IMG_1181.jpg
+  album.xlsx
+
+Proyek Tim/
+  brief/ringkasan.docx
+  desain/beranda.fig
+  desain/ikon.svg
+  laporan/q3-2026.pdf
+  laporan/q4-2026.pdf
+  README.md
+
+Arsip Kantor/
+  2023/faktur-0912.pdf
+  2023/faktur-0913.pdf
+  2024/kontrak-sewa.pdf
+  2025/notulen-rapat.md
+  backup/toko-2026-11.sql
+  backup/toko-2026-12.sql
+  pajak/spt-2025.pdf</pre></div>
+        <svg class="disk" viewBox="0 0 300 400">
+          <defs>
+            <linearGradient id="disk-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf9f7"/><stop offset="1" stop-color="#cbc5c0"/></linearGradient>
+            <clipPath id="disk-c"><rect x="14" y="10" width="262" height="366" rx="46"/></clipPath>
+          </defs>
+          <rect x="30" y="34" width="262" height="362" rx="46" fill="#000" opacity=".38"/>
+          <rect x="14" y="10" width="262" height="366" rx="46" fill="url(#disk-g)"/>
+          <path d="M0 0h300v400H0zM-60-30H200a44 44 0 0 1 44 44V300a44 44 0 0 1-44 44H-60z" fill="#a9a29d" fill-rule="evenodd" opacity=".45" clip-path="url(#disk-c)"/>
+          <path d="M18 96V56a42 42 0 0 1 42-42h30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path class="mark" d="M85 208a33 33 0 0 1 4-66 48 48 0 0 1 91-8 38 38 0 0 1 11 74z"/>
+          <path d="M50 306h70" stroke="#a9a29d" stroke-width="6" stroke-linecap="round"/>
+          <circle class="led" cx="206" cy="306" r="7"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="panel" id="features">
+      <h2>Everything you open every day to work with clouds and servers</h2>
+      <div class="cards"><a class="card-link" href="features.html"><svg viewBox="0 0 320 190" aria-hidden="true"><path class="a-body" d="M118 96a26 26 0 0 1 3-52 38 38 0 0 1 72-6 30 30 0 0 1 9 58z"/><rect class="a-body" x="100" y="134" width="120" height="36" rx="11"/><circle class="a-dot" cx="201" cy="152" r="5"/><path class="a-cut" d="M116 152h46"/><path class="a-line" d="M160 74v44m-9-9 9 9 9-9"/></svg><h3>S3 buckets as drives</h3><p>Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.</p><span class="arrow">Drive features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="card-link" href="ssh.html"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-cut" d="M160 24v142M160 95h78"/><path class="a-line" d="m98 52 10 9-10 9M116 72h16"/><path class="a-cut" d="M98 92h42M98 108h28M98 124h36M176 52h40M176 68h26"/><path class="a-line" d="m176 118 9 8-9 8M192 136h14"/></svg><h3>SSH and local terminals</h3><p>Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.</p><span class="arrow">Terminal features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="card-link" href="ssh.html#files"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="64" y="30" width="84" height="130" rx="13"/><rect class="a-body" x="172" y="30" width="84" height="130" rx="13"/><path class="a-cut" d="M80 54h38M80 74h50M80 134h30M188 54h46M188 74h32M188 134h42"/><rect class="a-ghost" x="78" y="92" width="56" height="24" rx="6"/><rect class="a-dot" x="186" y="92" width="56" height="24" rx="6"/><path class="a-line" d="M142 104h34m-9-8 9 8-9 8"/></svg><h3>Files over SFTP, FTP, FTPS</h3><p>Two panes, drag to move, a transfer queue you can stop. Rename, delete, and chmod on the server.</p><span class="arrow">File features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="card-link" href="db.html"><svg viewBox="0 0 320 190" aria-hidden="true"><rect class="a-body" x="82" y="24" width="156" height="142" rx="14"/><path class="a-cut" d="M82 54h156M82 82h156M82 138h156M130 24v142M184 24v142"/><rect class="a-dot" x="74" y="88" width="172" height="44" rx="10"/><path class="a-tick" d="m148 110 9 9 16-18"/></svg><h3>Databases with safe mode</h3><p>Edit data, design tables, run SQL, import CSV, and dump databases. Direct or through an SSH host, with Commit and Rollback.</p><span class="arrow">Database features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div>
+    </section>
+
+    <section class="panel split show" id="app">
+      <div class="text">
+        <h2>Four tools, one app</h2>
+        <p class="lede show-cap" aria-live="polite"><b>Drive:</b> adding a Cloudflare R2 drive in five steps, then it shows up in the file manager.</p>
+        <div class="show-tabs" role="tablist" aria-label="Four tools, one app"><button type="button" role="tab" id="tab-drive" aria-controls="panel-drive" aria-selected="true" data-dur="20600" data-cap="<b>Drive:</b> adding a Cloudflare R2 drive in five steps, then it shows up in the file manager." style="--dur: 20600ms">Drive<span class="bar"></span></button><button type="button" role="tab" id="tab-ssh" aria-controls="panel-ssh" aria-selected="false" data-dur="6500" data-cap="<b>Terminal:</b> local and SSH sessions in tabs, split into panes like Terminator." style="--dur: 6500ms">Terminal<span class="bar"></span></button><button type="button" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="false" data-dur="6500" data-cap="<b>Files:</b> this computer on the left, the server on the right, and the transfer queue below." style="--dur: 6500ms">Files<span class="bar"></span></button><button type="button" role="tab" id="tab-db" aria-controls="panel-db" aria-selected="false" data-dur="6500" data-cap="<b>Database:</b> a MariaDB table with one change waiting for Commit in safe mode." style="--dur: 6500ms">Database<span class="bar"></span></button></div>
+      </div>
+      <div class="window">
+        <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
+          <button class="motion" type="button" aria-pressed="false" data-pause="Pause the tour" data-play="Play the tour" aria-label="Pause the tour"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
+        </div>
+        <div class="show-panels">
+          <div class="show-panel" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
             <video muted loop playsinline preload="metadata" poster="../media/demo-poster-en.jpg" width="1440" height="1140" aria-label="Screen recording of Awan Drive: adding a Cloudflare R2 drive in five steps, then the drive shows up mounted in the list"><source src="../media/demo-en.webm" type="video/webm"><source src="../media/demo-en.mp4" type="video/mp4"></video>
           </div>
           <div class="show-panel" role="tabpanel" id="panel-ssh" aria-labelledby="tab-ssh"><img src="../screenshots/terminal-split-en.png" alt="Terminal window with two tabs; the first tab is split into three panes" width="2000" height="1120" loading="lazy"></div>
           <div class="show-panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files"><img src="../screenshots/files-en.png" alt="Two-pane file window: this computer and server-kantor over SFTP, with a three-item transfer running" width="2000" height="1240" loading="lazy"></div>
           <div class="show-panel" role="tabpanel" id="panel-db" aria-labelledby="tab-db"><img src="../screenshots/db-en.png" alt="Database window: the barang table in MariaDB, one change not yet committed, with Rollback and Commit buttons" width="2000" height="1240" loading="lazy"></div>
-          </div>
-          <p class="show-cap" aria-live="polite"><b>Drive:</b> adding a Cloudflare R2 drive in five steps, then it shows up in the file manager.</p>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <section id="features">
-    <div class="wrap">
-      <div class="center"><p class="eyebrow"><i></i>Four tools, one app</p><h2>Everything you open every day to work with clouds and servers</h2><p class="sub">Start with a drive and add the rest when you need it. Each part has its own section in the left menu, so what you do not use stays out of the way.</p></div>
-      <div class="pillars"><a class="pillar acc-drive" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>S3 buckets as drives</h3><p>Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Drive features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-ssh" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>SSH and local terminals</h3><p>Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Terminal features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-files" href="ssh.html#files"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 11v5m-2.5-2.5L12 16l2.5-2.5"/></svg></span><h3>Files over SFTP, FTP, FTPS</h3><p>Two panes, drag to move, a transfer queue you can stop. Rename, delete, and chmod on the server.</p><ul><li>SFTP</li><li>FTP</li><li>FTPS</li></ul><span class="arrow">File features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-db" href="db.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg></span><h3>Databases with safe mode</h3><p>Edit data, design tables, run SQL, import CSV, and dump databases. Direct or through an SSH host, with Commit and Rollback.</p><ul><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li></ul><span class="arrow">Database features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div>
-    </div>
-  </section>
+    <section class="panel split flip" id="security">
+      <div class="text">
+        <h2>Your keys stay yours</h2>
+        <p class="lede">Awan Drive has no server. The app connects straight from your computer to your storage, servers, and databases.</p>
+        <ul class="safe"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/><path d="M4 4l16 16"/></svg><div><h3>Nothing in between</h3><p>No Awan Drive account, server, or service in the middle. Connections go straight from your computer.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/></svg><div><h3>Secrets in the keychain</h3><p>Secret keys, passwords, and passphrases live in GNOME Keyring or Windows Credential Manager, not in plain files.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><div><h3>Server keys checked</h3><p>Unknown SSH host keys and FTPS certificates are shown with their fingerprint first. If one changes, the connection is refused.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><div><h3>Undo is possible</h3><p>Safe mode runs database changes inside a transaction. Values are always sent as parameters.</p></div></li></ul>
+      </div>
+      <img src="../screenshots/stepper-kredensial-en.png" width="1720" height="1640" loading="lazy" alt="The Credentials step when adding a drive: endpoint, region, access key, and a secret key kept in the system keychain">
+    </section>
 
-  <section id="start" class="soft">
-    <div class="wrap">
-      <h2>Get started in three steps</h2>
-      <p class="sub">All you need is a bucket at an S3-compatible provider and its access key. Servers and databases can be added any time.</p>
-      <ol class="quick"><li><h3>Download and install</h3><p>Get the installer for Windows or Ubuntu from the <a href="#download">Download section</a>, and install it like any other app.</p></li><li><h3>Connect</h3><p>Add a bucket with the five-step setup, save an SSH/FTP server, or fill in a database connection. Each one is tested before it is saved.</p></li><li><h3>Work as usual</h3><p>Drives show up in the file manager, terminals and file windows open from the host list, databases from the connection list.</p></li></ol>
-    </div>
-  </section>
-
-  <section class="night" id="security">
-    <div class="wrap">
-      <p class="eyebrow" style="--acc: #6ee7b7"><i></i>Safe from the start</p>
-      <h2>Your keys stay yours</h2>
-      <p class="sub" style="color: var(--night-muted)">Awan Drive has no server. The app connects straight from your computer to your storage, servers, and databases.</p>
-      <div class="safe"><div style="--acc: var(--drive)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/><path d="M4 4l16 16"/></svg><h3>Nothing in between</h3><p>No Awan Drive account, server, or service in the middle. Connections go straight from your computer.</p></div><div style="--acc: var(--ssh)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/></svg><h3>Secrets in the keychain</h3><p>Secret keys, passwords, and passphrases live in GNOME Keyring or Windows Credential Manager, not in plain files.</p></div><div style="--acc: var(--files)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><h3>Server keys checked</h3><p>Unknown SSH host keys and FTPS certificates are shown with their fingerprint first. If one changes, the connection is refused.</p></div><div style="--acc: var(--db)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><h3>Undo is possible</h3><p>Safe mode runs database changes inside a transaction. Values are always sent as parameters.</p></div></div>
-    </div>
-  </section>
-
-  <section id="how">
-    <div class="wrap">
+    <section class="panel" id="how">
       <h2>How it works</h2>
       <p class="sub">A light interface on a Rust core. Each part relies on a well-tested library.</p>
       <div class="flow">
         <div class="node"><b>Window</b>Vite + TypeScript: drive, host, and connection lists, terminal, files, database</div>
         <div class="node core"><b>Rust core</b>settings, keychain, mount lifecycle, sessions, transfers, transactions</div>
-        <div class="outs"><div class="out" style="--acc: var(--drive)"><code>rclone</code><span><b>S3 bucket</b> · mounted via FUSE (Ubuntu) or WinFsp (Windows), mirror via <code>bisync</code></span></div><div class="out" style="--acc: var(--ssh)"><code>russh</code><span><b>SSH server</b> · terminal and SFTP</span></div><div class="out" style="--acc: var(--files)"><code>suppaftp</code><span><b>FTP / FTPS server</b> · explicit TLS</span></div><div class="out" style="--acc: var(--db)"><code>sqlx</code><span><b>MariaDB, PostgreSQL, SQLite</b> · direct or through an SSH tunnel</span></div></div>
+        <div class="outs"><div class="out"><code>rclone</code><span><b>S3 bucket</b> · mounted via FUSE (Ubuntu) or WinFsp (Windows), mirror via <code>bisync</code></span></div><div class="out"><code>russh</code><span><b>SSH server</b> · terminal and SFTP</span></div><div class="out"><code>suppaftp</code><span><b>FTP / FTPS server</b> · explicit TLS</span></div><div class="out"><code>sqlx</code><span><b>MariaDB, PostgreSQL, SQLite</b> · direct or through an SSH tunnel</span></div></div>
       </div>
       <p class="flow-note">Rclone ships inside the installer. On Ubuntu a drive shows up at <code>~/AwanDrive/&lt;name&gt;</code> and in the Files sidebar; on Windows it takes the letter you choose, such as <code>S:</code>.</p>
-    </div>
-  </section>
+    </section>
 
-  <section id="download" class="soft">
-    <div class="wrap">
-      <h2>Download Awan Drive</h2>
-      <p class="sub">Free, no account. Pick your operating system; every file is on the GitHub Releases page.</p>
-      <div class="dl-cards">
-        <div class="dl-card" data-os="linux">
-          <span class="mine-tag">Your device</span>
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-2 0-3 1.7-3 4 0 1.5-.6 2.6-1.6 3.9C6.2 12.4 5 14.4 5 16.5 5 19.5 8 21 12 21s7-1.5 7-4.5c0-2.1-1.2-4.1-2.4-5.6C15.6 9.6 15 8.5 15 7c0-2.3-1-4-3-4z"/><circle cx="10.5" cy="8" r=".6"/><circle cx="13.5" cy="8" r=".6"/></svg>Ubuntu</h3>
-          <p class="fmt"><code>.deb</code> package (<code>.AppImage</code> too) · 64-bit</p>
-          <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download for Ubuntu</b><small>from GitHub Releases</small></span></a>
-          <ol class="how"><li>Download the <code>.deb</code> file.</li><li>Install it from your downloads folder:<pre>sudo apt install ./Awan*Drive_*_amd64.deb</pre></li><li>Open <b>Awan Drive</b> from the app menu. The <code>fuse3</code> package is installed along with it.</li></ol>
-        </div>
-        <div class="dl-card" data-os="win">
-          <span class="mine-tag">Your device</span>
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg>Windows</h3>
-          <p class="fmt"><code>.exe</code> installer · Windows 10 and 11, 64-bit</p>
-          <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download for Windows</b><small>from GitHub Releases</small></span></a>
-          <ol class="how"><li>Download the <code>.exe</code> file.</li><li>Run the installer. If <a href="https://winfsp.dev">WinFsp</a> is missing, the installer adds it and Windows asks for administrator permission.</li><li>Open <b>Awan Drive</b> from the Start menu.</li></ol>
-        </div>
-      </div>
-      <details class="source">
+    <section class="panel" id="download">
+      <h2>Get started in three steps</h2>
+      <ol class="steps">
+        <li><h3>Download the installer</h3><p>Free, no account. For Ubuntu (<code>.deb</code>, or <code>.AppImage</code>) and Windows 10 and 11, 64-bit.</p>
+          <a class="btn" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>Download</a></li>
+        <li><h3>Install it</h3><p><b>Ubuntu:</b> open a terminal in your downloads folder and run:</p><div class="code"><pre tabindex="0">sudo apt install ./Awan*Drive_*_amd64.deb</pre><button type="button" class="copy" data-done="Copied">Copy</button></div><p><b>Windows:</b> run the <code>.exe</code> installer. If <a href="https://winfsp.dev">WinFsp</a> is missing, the installer adds it and Windows asks for administrator permission.</p></li>
+        <li><h3>Connect</h3><p>Open <b>Awan Drive</b>, then add a bucket in five steps, save an SSH/FTP server, or fill in a database connection. Drives show up in the file manager right away.</p></li>
+      </ol>
+      <details>
         <summary>Build it yourself from source</summary>
         <p>You need Rust, Node.js, and the system libraries for Tauri (listed in the README). These commands download rclone once and build an installer for your system.</p>
-<pre>git clone https://github.com/xfrends/awan-drive.git
+        <div class="code"><pre tabindex="0">git clone https://github.com/xfrends/awan-drive.git
 cd awan-drive
 npm install
-npm run app:build</pre>
+npm run app:build</pre><button type="button" class="copy" data-done="Copied">Copy</button></div>
       </details>
       <p class="need"><b>Status: early version.</b> The app has been tested by hand on Ubuntu 24.04. The file and database windows are covered by automated tests. The installer packages have not been tested by hand, and Windows has not been tested at all. The full guide and troubleshooting are in the <a href="https://github.com/xfrends/awan-drive#readme">README</a>.</p>
-    </div>
-  </section>
+    </section>
 
-  <section id="faq">
-    <div class="wrap faq-grid">
-      <div><h2>Questions</h2><p class="sub">Did not find the answer? Open an <a href="https://github.com/xfrends/awan-drive/issues">issue</a> on GitHub.</p></div>
-      <div class="faq"><details><summary><span>What is an S3 bucket?</span></summary><p>A bucket is a container for files at a cloud storage service such as Amazon S3, Cloudflare R2, Backblaze B2, or Wasabi. You create it in the provider dashboard, along with the access key and secret key that Awan Drive uses to sign in.</p></details><details><summary><span>Is Awan Drive free?</span></summary><p>Yes, free and open source under the Apache 2.0 license. The only thing you pay for is storage at your bucket provider, at their rates.</p></details><details><summary><span>Are my files or passwords sent to an Awan Drive server?</span></summary><p>No. Awan Drive has no server. The app connects straight to your storage provider, servers, and databases, and the secrets stay in your system keychain.</p></details><details><summary><span>Can I use only SSH or databases, without drives?</span></summary><p>Yes. Drive, SSH &amp; FTP, and Database are separate sections in the left menu. Use only what you need.</p></details><details><summary><span>Does it change my <code>~/.ssh/config</code>?</span></summary><p>Only the host blocks you add, edit, or remove in the app; comments and other blocks are left alone. Before the first change, the original is saved as <code>~/.ssh/config.awan-drive.bak</code>. Hosts can also be kept in the app only.</p></details><details><summary><span>What if I change the wrong data in a database?</span></summary><p>With safe mode (on in every new window), changes run inside a transaction and are saved only when you press <b>Commit</b>. <b>Rollback</b> undoes them. Some things are saved at once, such as <code>ALTER</code> on MariaDB or running a <code>.sql</code> file; the app says so before it runs them.</p></details><details><summary><span>Do I need <code>mysqldump</code> or <code>pg_dump</code> to copy a database?</span></summary><p>No. The app writes one SQL file with the tables, rows, views, functions, and triggers, and loads it into another database. Users and privileges are not included. For a backup that matters, load the file into an empty database first to check it.</p></details><details><summary><span>Does it work without internet?</span></summary><p>A <b>mirror</b> drive copies the whole bucket to your computer and stays usable offline; changes are sent when the connection is back. Stream modes need internet for files that are not in the cache yet.</p></details><details><summary><span>Is there a macOS version?</span></summary><p>Not yet. Awan Drive is available for Windows and Ubuntu for now.</p></details></div>
-    </div>
-  </section>
+    <section class="panel faq" id="faq">
+      <div><h2>Questions</h2><p class="lede">Did not find the answer? Open an <a href="https://github.com/xfrends/awan-drive/issues">issue</a> on GitHub.</p></div>
+      <div><details><summary>What is an S3 bucket?</summary><p>A bucket is a container for files at a cloud storage service such as Amazon S3, Cloudflare R2, Backblaze B2, or Wasabi. You create it in the provider dashboard, along with the access key and secret key that Awan Drive uses to sign in.</p></details><details><summary>Is Awan Drive free?</summary><p>Yes, free and open source under the Apache 2.0 license. The only thing you pay for is storage at your bucket provider, at their rates.</p></details><details><summary>Are my files or passwords sent to an Awan Drive server?</summary><p>No. Awan Drive has no server. The app connects straight to your storage provider, servers, and databases, and the secrets stay in your system keychain.</p></details><details><summary>Can I use only SSH or databases, without drives?</summary><p>Yes. Drive, SSH &amp; FTP, and Database are separate sections in the left menu. Use only what you need.</p></details><details><summary>Does it change my <code>~/.ssh/config</code>?</summary><p>Only the host blocks you add, edit, or remove in the app; comments and other blocks are left alone. Before the first change, the original is saved as <code>~/.ssh/config.awan-drive.bak</code>. Hosts can also be kept in the app only.</p></details><details><summary>What if I change the wrong data in a database?</summary><p>With safe mode (on in every new window), changes run inside a transaction and are saved only when you press <b>Commit</b>. <b>Rollback</b> undoes them. Some things are saved at once, such as <code>ALTER</code> on MariaDB or running a <code>.sql</code> file; the app says so before it runs them.</p></details><details><summary>Do I need <code>mysqldump</code> or <code>pg_dump</code> to copy a database?</summary><p>No. The app writes one SQL file with the tables, rows, views, functions, and triggers, and loads it into another database. Users and privileges are not included. For a backup that matters, load the file into an empty database first to check it.</p></details><details><summary>Does it work without internet?</summary><p>A <b>mirror</b> drive copies the whole bucket to your computer and stays usable offline; changes are sent when the connection is back. Stream modes need internet for files that are not in the cache yet.</p></details><details><summary>Is there a macOS version?</summary><p>Not yet. Awan Drive is available for Windows and Ubuntu for now.</p></details></div>
+    </section>
 
-  <section id="limits" class="soft">
-    <div class="wrap">
+    <section class="panel" id="limits">
       <h2>Limits worth knowing</h2>
       <ul class="limits"><li>Stream modes are not sync: without internet, direct stream opens nothing and stream + cache only what is already cached.</li><li>Mirror mode needs as much disk space as the bucket holds; Awan Drive refuses to create one that does not fit.</li><li>No per-file status icons in the file manager, and no share links.</li><li>S3 is not a filesystem: renaming a big folder copies and deletes every object, so it is slow.</li><li>The terminal does not use other ssh config options such as <code>ProxyJump</code> yet.</li><li>Database tables without a primary key, and views, are read-only in the table view; change them with SQL.</li></ul>
-    </div>
-  </section>
+    </section>
+  </div>
 
   <section class="night cta-band">
     <div class="wrap">
       <h2>Ready to try it?</h2>
       <p>Installs in a minute. Connect your first bucket, server, or database.</p>
-      <a class="btn btn-dl light" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
+      <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
     </div>
   </section>
 </main>
@@ -168,15 +185,15 @@ npm run app:build</pre>
   </div>
 </footer>
 <script>
-// Name the visitor's system on the download buttons and put its card first.
-(function () {
-  var ua = navigator.userAgent;
-  var os = /Windows/.test(ua) ? 'win' : /Linux|X11/.test(ua) && !/Android/.test(ua) ? 'linux' : '';
-  if (!os) return;
-  document.querySelectorAll('[data-dl-label]').forEach(function (el) { el.textContent = el.getAttribute('data-' + os); });
-  var card = document.querySelector('.dl-card[data-os="' + os + '"]');
-  if (card) { card.classList.add('mine'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
-})();
+document.querySelectorAll('.copy').forEach(function (b) {
+  var label = b.textContent;
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(b.parentNode.querySelector('pre').textContent).then(function () {
+      b.textContent = b.getAttribute('data-done');
+      setTimeout(function () { b.textContent = label; }, 1600);
+    }, function () {});
+  });
+});
 // The showcase: tabs that turn by themselves until the visitor picks one, or asks for less motion.
 (function () {
   var root = document.querySelector('.show');

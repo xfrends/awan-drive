@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Databases in Awan Drive: MariaDB, MySQL, PostgreSQL, and SQLite with safe mode</title>
 <meta name="description" content="The database client in Awan Drive: edit data, design tables, run SQL, import CSV, and dump databases, directly or through an SSH host. Safe mode holds every change until Commit.">
-<meta name="theme-color" content="#070b14">
+<meta name="theme-color" content="#0f0e0f">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/en/db.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/db.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/db.html">
@@ -33,73 +33,71 @@
   </div>
 </header>
 <main id="main">
-  <div class="night page-hero acc-db">
+  <div class="night page-hero">
     <div class="wrap">
-      <div class="grid">
-        <div><a class="crumb" href="./">← Home</a></div>
-        <p class="eyebrow"><i></i>Database</p>
+      <p class="crumb"><a href="./">Home</a><span aria-hidden="true">/</span>Database</p>
+      <div class="intro">
         <h1>Change data calmly.<br>Commit when you are sure.</h1>
-        <p class="lead">Edit data, design tables, run SQL, then import, export, or dump. For MariaDB, MySQL, PostgreSQL, and SQLite, with a safe mode that waits for your Commit.</p>
-        <ul class="chips"><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li><li>SSH tunnel</li><li>TLS</li></ul>
+        <div><p class="lead">Edit data, design tables, run SQL, then import, export, or dump. For MariaDB, MySQL, PostgreSQL, and SQLite, with a safe mode that waits for your Commit.</p><ul class="chips"><li>MariaDB</li><li>MySQL</li><li>PostgreSQL</li><li>SQLite</li><li>SSH tunnel</li><li>TLS</li></ul></div>
       </div>
       <div class="shot"><img src="../screenshots/db-en.png" alt="Database window: the barang table in MariaDB with one change waiting for Commit" width="2000" height="1240"></div>
     </div>
   </div>
-  <nav class="toc acc-db" aria-label="On this page"><div class="wrap"><a href="#connections">Connections</a><a href="#safe">Safe mode</a><a href="#tables">Data</a><a href="#design">Design</a><a href="#relations">Relations</a><a href="#sql">SQL</a><a href="#move">Import &amp; dump</a><a href="#keys">Shortcuts</a></div></nav>
+  <nav class="toc" aria-label="On this page"><div class="wrap"><a href="#connections">Connections</a><a href="#safe">Safe mode</a><a href="#tables">Data</a><a href="#design">Design</a><a href="#relations">Relations</a><a href="#sql">SQL</a><a href="#move">Import &amp; dump</a><a href="#keys">Shortcuts</a></div></nav>
   <section id="connections"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Connections</span><h3>Direct, or through an SSH host you already have</h3><p>The <b>Database</b> section keeps your connections: server, port, user, starting database, and TLS. <b>Test connection</b> tries to connect before saving.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Through SSH: pick a saved host, and the app forwards the connection over SSH with the same key checks</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Passwords in the system keychain</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>For SQLite, just pick a file on this computer</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A search box and <kbd>Ctrl+F</kbd> for long lists</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame"><img src="../screenshots/db-list-en.png" alt="The Database section with three connections: MariaDB, PostgreSQL through db-staging, and an SQLite file" width="1720" height="1200" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="safe" class="soft"><div class="wrap">
-      <article class="feat acc-db flip">
+      <article class="feat flip">
         <div class="feat-text"><span class="tag">Safe mode</span><h3>Nothing is final until Commit</h3><p>Safe mode is on in every new window. Every change, from a table or from SQL, runs inside a transaction and is not saved until you press <b>Commit</b> in the top bar. <b>Rollback</b> undoes it all.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A change that fails is undone by itself without breaking the transaction</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Closing the window or quitting asks first when changes are pending, or an import or dump is still running</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>MariaDB saves <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code> at once; the app asks before running them</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Creating or dropping a database and rebuilding an SQLite table are saved at once too, and the app says so first</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>PostgreSQL and SQLite can roll back other schema changes</span></li></ul></div>
-        <div class="feat-media"><div class="ill acc-db"><div class="tx"><div class="tx-row begin"><span class="dot"></span>BEGIN<small>automatic</small></div><div class="tx-row pend"><span class="dot"></span>UPDATE barang SET harga = 15750<small>pending</small></div><div class="tx-row pend"><span class="dot"></span>DELETE FROM barang WHERE id = 24<small>pending</small></div><div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div></div></div></div>
+        <div class="feat-media"><div class="ill"><div class="tx"><div class="tx-row begin"><span class="dot"></span>BEGIN<small>automatic</small></div><div class="tx-row pend"><span class="dot"></span>UPDATE barang SET harga = 15750<small>pending</small></div><div class="tx-row pend"><span class="dot"></span>DELETE FROM barang WHERE id = 24<small>pending</small></div><div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div></div></div></div>
       </article>
   </div></section>
   <section id="tables"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Data</span><h3>Edit rows right in the table</h3><p>The <b>Data</b> tab shows 100 rows per page: sort by clicking a column header, filter with a <code>WHERE</code> condition. The <b>Structure</b> and <b>SQL</b> tabs show its columns, indexes, and the statement that creates it.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Double-click a cell to edit it; right-click for NULL or the row form</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Add row</b> and <b>Delete</b> for the selected rows</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Rows are found by their primary key; values are always sent as parameters</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Paste rows from a spreadsheet, or set one column in many rows at once</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Save binary values to a file, or load them from one</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="../screenshots/db-en.png" alt="The Data tab of the barang table with id, nama, harga, and foto columns" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="design" class="soft"><div class="wrap">
-      <article class="feat acc-db flip">
+      <article class="feat flip">
         <div class="feat-text"><span class="tag">Design</span><h3>Create and change tables without memorising SQL</h3><p>The table designer covers columns, indexes, foreign keys, and checks. The SQL it is about to run is always shown first, so you know exactly what changes.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Create, edit, and drop databases; rename, duplicate, empty, and drop tables</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Views, functions, procedures, triggers, events, and sequences, created and edited as SQL</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>An edited object keeps its options and state: a disabled trigger, for example, stays disabled</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Users and privileges for MariaDB, MySQL, and PostgreSQL</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="../screenshots/db-design-en.png" alt="The designer for the barang table: five columns with type, null, default, auto number, and comment" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="relations"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Relations</span><h3>See how the tables connect</h3><p>The diagram draws the tables and their foreign keys. Drag, zoom, and double-click a table to open it.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Right-click a cell to open the row it refers to, or the rows elsewhere that refer to it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Filter…</b> builds a condition per column without writing SQL</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="../screenshots/db-diagram-en.png" alt="A diagram of four tables: pembelian refers to barang and pelanggan, barang refers to pemasok" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="sql" class="soft"><div class="wrap">
-      <article class="feat acc-db flip">
+      <article class="feat flip">
         <div class="feat-text"><span class="tag">SQL</span><h3>Queries in their own tab</h3><p>Open a SQL tab with the + button or <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> runs the statement at the cursor or the selection, <kbd>Ctrl+Shift+Enter</kbd> runs everything.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Each result shows as a table (up to 1000 rows) or the number of affected rows</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>SQL colours, find and replace, and completion of table and column names</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Stop a query that takes too long, see its plan with Explain, format the SQL</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Saved queries and history per connection; the history can be turned off</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>See what the server is doing and stop a query that gets in the way</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Run time and transaction state in the bottom bar</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="../screenshots/db-query-en.png" alt="A SQL tab with a COUNT query and its one-row result" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="move"><div class="wrap">
-      <article class="feat acc-db">
+      <article class="feat">
         <div class="feat-text"><span class="tag">Import &amp; dump</span><h3>Data in and out, no extra tools</h3><p>Export a table or a query result, import CSV, and copy a whole database through one SQL file. No need to install <code>mysqldump</code> or <code>pg_dump</code>.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Export every row to CSV, JSON, or SQL <code>INSERT</code>, with the filter and order applied</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Import CSV with a preview and column mapping: all rows go in, or none</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Dump a database with its views, functions, and triggers; users and privileges are not included</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Run <code>.sql</code> files of any size. Their changes are saved at once, so the app asks for your agreement first</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Progress is shown, and you can stop it</span></li></ul></div>
         <div class="feat-media"><div class="shot-frame dark"><img src="../screenshots/db-export-en.png" alt="The export dialog of the barang table with a choice of CSV, JSON, or SQL" width="2000" height="1240" loading="lazy"></div></div>
       </article>
   </div></section>
-  <section id="keys" class="soft acc-db">
+  <section id="keys" class="soft">
     <div class="wrap" style="max-width: 760px">
       <h2>Database window shortcuts</h2>
       <ul class="kb"><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Enter</kbd></span><span>Run the statement at the cursor</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Enter</kbd></span><span>Run everything</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>T</kbd></span><span>New SQL query</span></li><li><span class="kbd"><kbd>Ctrl</kbd><kbd>W</kbd></span><span>Close tab</span></li><li><span class="kbd"><kbd>F5</kbd></span><span>Reload tab</span></li><li><span class="kbd"><kbd>Enter</kbd><kbd>Esc</kbd></span><span>Save / cancel a cell edit</span></li><li><span class="kbd"><kbd>Delete</kbd></span><span>Delete the selected rows</span></li></ul>
     </div>
   </section>
-  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar acc-drive" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>S3 buckets as drives</h3><p>Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Drive features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar acc-ssh" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>SSH and local terminals</h3><p>Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Terminal features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
+  <section class="soft"><div class="wrap"><div class="nexts"><a class="pillar" href="features.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/></svg></span><h3>S3 buckets as drives</h3><p>Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.</p><ul><li>S3</li><li>R2</li><li>B2</li><li>Wasabi</li><li>Spaces</li><li>MinIO</li></ul><span class="arrow">Drive features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a><a class="pillar" href="ssh.html"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5M13 15h4"/></svg></span><h3>SSH and local terminals</h3><p>Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.</p><ul><li>Password</li><li>Private key</li><li>Split</li></ul><span class="arrow">Terminal features<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a></div></div></section>
   <section class="night cta-band">
     <div class="wrap">
       <h2>Ready to try it?</h2>
       <p>Installs in a minute. Connect your first bucket, server, or database.</p>
-      <a class="btn btn-dl light" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
+      <a class="btn btn-dl" href="https://github.com/xfrends/awan-drive/releases/latest"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Download Awan Drive</b><small>Windows and Ubuntu · free</small></span></a>
     </div>
   </section>
 </main>
