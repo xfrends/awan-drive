@@ -3,21 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSH &amp; FTP in Awan Drive: SSH terminals, SFTP, FTP, and FTPS</title>
-<meta name="description" content="Save SSH servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.">
-<meta name="theme-color" content="#0f0e0f">
+<title>SSH terminal and SFTP, FTP, FTPS files | Awan Drive</title>
+<meta name="description" content="Save servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.">
+<meta name="theme-color" content="#1c1b1c">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/en/ssh.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/ssh.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/ssh.html">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/ssh.html">
-<meta property="og:title" content="SSH &amp; FTP in Awan Drive: SSH terminals, SFTP, FTP, and FTPS">
-<meta property="og:description" content="Save SSH servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Awan Drive">
+<meta property="og:url" content="https://xfrends.github.io/awan-drive/en/ssh.html">
+<meta property="og:title" content="SSH terminal and SFTP, FTP, FTPS files | Awan Drive">
+<meta property="og:description" content="Save servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.">
 <meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/terminal-split-en.png">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/og/ssh-en.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Awan Drive terminal with split panes">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<meta name="twitter:title" content="SSH terminal and SFTP, FTP, FTPS files | Awan Drive">
+<meta name="twitter:description" content="Save servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.">
+<meta name="twitter:image" content="https://xfrends.github.io/awan-drive/og/ssh-en.png">
+<meta name="twitter:image:alt" content="The Awan Drive terminal with split panes">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"SSH terminal and SFTP, FTP, FTPS files | Awan Drive","description":"Save servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.","url":"https://xfrends.github.io/awan-drive/en/ssh.html","inLanguage":"en","image":"https://xfrends.github.io/awan-drive/og/ssh-en.png","about":{"@id":"https://xfrends.github.io/awan-drive/#app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://xfrends.github.io/awan-drive/en/"},{"@type":"ListItem","position":2,"name":"SSH & FTP","item":"https://xfrends.github.io/awan-drive/en/ssh.html"}]}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -40,20 +58,20 @@
         <h1>Terminals and server files,<br>in the same app.</h1>
         <div><p class="lead">Save a server once, then open a terminal or a file window to it. The host list syncs with <code>~/.ssh/config</code>, like Termius without an account or subscription.</p><ul class="chips"><li>SSH</li><li>SFTP</li><li>FTP</li><li>FTPS</li><li>Password</li><li>Private key</li></ul></div>
       </div>
-      <div class="shot"><img src="../screenshots/ssh-host-en.png" alt="The SSH &amp; FTP panel with four hosts: three SSH hosts and one FTPS host, with a search box" width="1720" height="1520"></div>
+      <div class="shot"><img src="../screenshots/ssh-host-en.webp" alt="The SSH &amp; FTP panel with four hosts: three SSH hosts and one FTPS host, with a search box" width="1720" height="1520" fetchpriority="high"></div>
     </div>
   </div>
   <nav class="toc" aria-label="On this page"><div class="wrap"><a href="#hosts">Host</a><a href="#terminal">Terminal</a><a href="#files">Files</a><a href="#keys">Shortcuts</a></div></nav>
   <section id="hosts"><div class="wrap">
       <article class="feat">
         <div class="feat-text"><span class="tag">Hosts</span><h3>One list, synced with <code>~/.ssh/config</code></h3><p>Hosts already in <code>~/.ssh/config</code> show up right away, and the ones you add or change in the app are written back. Only that host block is touched; comments, <code>Include</code>, and other options are left alone.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Log in with a password or a private key (PEM, OpenSSH, PuTTY <code>.ppk</code>)</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>The original is saved as <code>~/.ssh/config.awan-drive.bak</code> before the first change</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Import and export ssh config files</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Lots of servers? Type in the search box, or press <kbd>Ctrl+F</kbd></span></li></ul></div>
-        <div class="feat-media"><div class="shot-frame"><img src="../screenshots/ssh-dialog-en.png" alt="The Add host dialog: SSH protocol, alias, address, username, and login with a private key" width="1720" height="1600" loading="lazy"></div></div>
+        <div class="feat-media"><div class="shot-frame"><img src="../screenshots/ssh-dialog-en.webp" alt="The Add host dialog: SSH protocol, alias, address, username, and login with a private key" width="1720" height="1600" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="terminal" class="soft"><div class="wrap">
       <article class="feat flip">
         <div class="feat-text"><span class="tag">Terminal</span><h3>Tabs and splits like Terminator</h3><p>Every session lives in one window, each in a tab. Split a pane top-bottom or left-right, then choose what goes in it: the same host, another host, or a local terminal.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Local terminal: your shell on Ubuntu, <code>cmd</code> on Windows</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Connection lost? The pane stays, and Enter opens it again</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Text size is remembered for every pane</span></li></ul></div>
-        <div class="feat-media"><div class="shot-frame dark"><img src="../screenshots/terminal-split-en.png" alt="Terminal window with two tabs; the first tab is split into three panes and the menu for the new pane is open" width="2000" height="1120" loading="lazy"></div></div>
+        <div class="feat-media"><div class="shot-frame dark"><img src="../screenshots/terminal-split-en.webp" alt="Terminal window with two tabs; the first tab is split into three panes and the menu for the new pane is open" width="2000" height="1120" loading="lazy"></div></div>
       </article>
       <article class="feat">
         <div class="feat-text"><span class="tag">Security</span><h3>Server keys checked</h3><p>On the first connection, the server key fingerprint is shown for you to compare and accept. If the key changes later, the connection is refused until you decide.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Accepted keys are kept per host and port</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Passwords, passphrases, and key contents are never written to app files</span></li></ul></div>
@@ -71,7 +89,7 @@
     <div class="wrap">
       <div class="sec-head"><p class="eyebrow">Files over SFTP, FTP, FTPS</p><h2>Move files like in a file manager</h2>
       <p class="sub">The <b>Files</b> button on each host opens a two-pane window: this computer on the left, the server on the right, and the transfer queue below. SSH hosts open over SFTP; add FTP and FTPS hosts with the <b>Protocol</b> choice in the host dialog.</p></div>
-      <div class="shot-frame dark" style="margin-top: 34px"><img src="../screenshots/files-en.png" alt="Two-pane file window over SFTP with a three-item transfer running" width="2000" height="1240" loading="lazy"></div>
+      <div class="shot-frame dark" style="margin-top: 34px"><img src="../screenshots/files-en.webp" alt="Two-pane file window over SFTP with a three-item transfer running" width="2000" height="1240" loading="lazy"></div>
       <article class="feat">
         <div class="feat-text"><span class="tag">Transfers</span><h3>Drag, double-click, or Upload/Download</h3><p>Folders are copied with everything in them, and the app asks before replacing a name that exists. Transfers can be stopped; half-copied files are removed.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Rename, delete, new folder, copy path, and <b>Permissions</b> (chmod) from the right-click menu</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTP uses a separate connection for each transfer, so browsing keeps working</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTPS uses explicit TLS; a self-signed certificate is shown with its fingerprint first</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Plain FTP is not encrypted, and is marked in the host list</span></li></ul></div>
         <div class="feat-media"><div class="ill"><div class="card"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h4>Trust this certificate?</h4><p>The certificate of <b>ftp.example.com</b> is not vouched for by a public authority (it may be self-signed). Compare its fingerprint before going on.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Cancel</span><span class="b on">Trust and connect</span></div></div></div></div>

@@ -3,21 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drive S3 di Awan Drive: bucket sebagai drive di Windows dan Ubuntu</title>
-<meta name="description" content="Pasang bucket S3-compatible sebagai drive: stepper lima langkah, tiga cara kerja (stream langsung, stream + cache, mirror offline), dan penyedia seperti Amazon S3, R2, B2, Wasabi, Spaces, MinIO.">
-<meta name="theme-color" content="#0f0e0f">
+<title>Bucket S3 sebagai drive di Windows dan Ubuntu | Awan Drive</title>
+<meta name="description" content="Buka bucket Amazon S3, Cloudflare R2, Backblaze B2, dan MinIO langsung dari file manager. Pilih stream, stream + cache, atau mirror yang bisa dipakai offline.">
+<meta name="theme-color" content="#1c1b1c">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/features.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/features.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/features.html">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/features.html">
-<meta property="og:title" content="Drive S3 di Awan Drive: bucket sebagai drive di Windows dan Ubuntu">
-<meta property="og:description" content="Pasang bucket S3-compatible sebagai drive: stepper lima langkah, tiga cara kerja (stream langsung, stream + cache, mirror offline), dan penyedia seperti Amazon S3, R2, B2, Wasabi, Spaces, MinIO.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Awan Drive">
+<meta property="og:url" content="https://xfrends.github.io/awan-drive/features.html">
+<meta property="og:title" content="Bucket S3 sebagai drive di Windows dan Ubuntu | Awan Drive">
+<meta property="og:description" content="Buka bucket Amazon S3, Cloudflare R2, Backblaze B2, dan MinIO langsung dari file manager. Pilih stream, stream + cache, atau mirror yang bisa dipakai offline.">
 <meta property="og:locale" content="id_ID">
-<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive.png">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/og/drive.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Daftar drive di Awan Drive: terpasang, tersinkron, dan tidak terpasang">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="twitter:title" content="Bucket S3 sebagai drive di Windows dan Ubuntu | Awan Drive">
+<meta name="twitter:description" content="Buka bucket Amazon S3, Cloudflare R2, Backblaze B2, dan MinIO langsung dari file manager. Pilih stream, stream + cache, atau mirror yang bisa dipakai offline.">
+<meta name="twitter:image" content="https://xfrends.github.io/awan-drive/og/drive.png">
+<meta name="twitter:image:alt" content="Daftar drive di Awan Drive: terpasang, tersinkron, dan tidak terpasang">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Bucket S3 sebagai drive di Windows dan Ubuntu | Awan Drive","description":"Buka bucket Amazon S3, Cloudflare R2, Backblaze B2, dan MinIO langsung dari file manager. Pilih stream, stream + cache, atau mirror yang bisa dipakai offline.","url":"https://xfrends.github.io/awan-drive/features.html","inLanguage":"id","image":"https://xfrends.github.io/awan-drive/og/drive.png","about":{"@id":"https://xfrends.github.io/awan-drive/#app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Beranda","item":"https://xfrends.github.io/awan-drive/"},{"@type":"ListItem","position":2,"name":"Drive","item":"https://xfrends.github.io/awan-drive/features.html"}]}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Lewati ke isi</a>
@@ -40,7 +58,7 @@
         <h1>Bucket S3 Anda,<br>muncul sebagai drive.</h1>
         <div><p class="lead">Simpan file di penyimpanan cloud milik Anda sendiri, lalu buka langsung dari file manager seperti folder biasa. Seperti Google Drive for desktop, tetapi datanya ada di bucket Anda.</p><ul class="chips"><li>Amazon S3</li><li>Cloudflare R2</li><li>Backblaze B2</li><li>Wasabi</li><li>DigitalOcean Spaces</li><li>MinIO</li></ul></div>
       </div>
-      <div class="shot"><img src="screenshots/daftar-drive.png" alt="Jendela Awan Drive dengan tiga drive: terpasang, tersinkron, dan tidak terpasang" width="1720" height="1200"></div>
+      <div class="shot"><img src="screenshots/daftar-drive.webp" alt="Jendela Awan Drive dengan tiga drive: terpasang, tersinkron, dan tidak terpasang" width="1720" height="1200" fetchpriority="high"></div>
     </div>
   </div>
   <nav class="toc" aria-label="Isi halaman"><div class="wrap"><a href="#setup">Penyiapan</a><a href="#modes">Cara kerja</a><a href="#mirror">Mirror</a><a href="#providers">Penyedia</a><a href="#daily">Sehari-hari</a></div></nav>
@@ -48,7 +66,7 @@
     <div class="wrap">
       <div class="sec-head"><p class="eyebrow">Penyiapan</p><h2>Lima langkah, kredensial dites di awal</h2>
       <p class="sub">Salah ketik ketahuan sebelum drive dibuat. Geser untuk melihat semua langkah.</p></div>
-      <ol class="strip"><li><img src="screenshots/stepper-penyedia.png" alt="Pilih penyedia" width="1720" height="1640" loading="lazy"><h4>Pilih penyedia</h4><p>Menentukan isian berikutnya, misalnya endpoint untuk R2 atau region untuk Amazon S3.</p></li><li><img src="screenshots/stepper-kredensial.png" alt="Isi kredensial, lalu tes" width="1720" height="1640" loading="lazy"><h4>Isi kredensial, lalu tes</h4><p>Access key dan secret key dicek langsung ke penyedia sebelum lanjut.</p></li><li><img src="screenshots/stepper-bucket.png" alt="Pilih bucket" width="1720" height="1640" loading="lazy"><h4>Pilih bucket</h4><p>Dari daftar, atau ketik namanya bila key tidak boleh melihat daftar. Bisa satu folder saja.</p></li><li><img src="screenshots/stepper-drive.png" alt="Pilih cara kerja, beri nama" width="1720" height="1640" loading="lazy"><h4>Pilih cara kerja, beri nama</h4><p>Stream langsung, stream + cache, atau mirror. Nama ini yang tampil di file manager.</p></li><li><img src="screenshots/stepper-selesai.png" alt="Selesai" width="1720" height="1640" loading="lazy"><h4>Selesai</h4><p>Drive dipasang dan muncul di file manager, berdampingan dengan disk lokal.</p></li></ol>
+      <ol class="strip"><li><img src="screenshots/stepper-penyedia.webp" alt="Pilih penyedia" width="1720" height="1640" loading="lazy"><h4>Pilih penyedia</h4><p>Menentukan isian berikutnya, misalnya endpoint untuk R2 atau region untuk Amazon S3.</p></li><li><img src="screenshots/stepper-kredensial.webp" alt="Isi kredensial, lalu tes" width="1720" height="1640" loading="lazy"><h4>Isi kredensial, lalu tes</h4><p>Access key dan secret key dicek langsung ke penyedia sebelum lanjut.</p></li><li><img src="screenshots/stepper-bucket.webp" alt="Pilih bucket" width="1720" height="1640" loading="lazy"><h4>Pilih bucket</h4><p>Dari daftar, atau ketik namanya bila key tidak boleh melihat daftar. Bisa satu folder saja.</p></li><li><img src="screenshots/stepper-drive.webp" alt="Pilih cara kerja, beri nama" width="1720" height="1640" loading="lazy"><h4>Pilih cara kerja, beri nama</h4><p>Stream langsung, stream + cache, atau mirror. Nama ini yang tampil di file manager.</p></li><li><img src="screenshots/stepper-selesai.webp" alt="Selesai" width="1720" height="1640" loading="lazy"><h4>Selesai</h4><p>Drive dipasang dan muncul di file manager, berdampingan dengan disk lokal.</p></li></ol>
     </div>
   </section>
   <section id="modes" class="soft">
@@ -82,7 +100,7 @@
     <div class="wrap">
       <article class="feat">
         <div class="feat-text"><span class="tag">Sehari-hari</span><h3>Jalan di tray, mulai saat login</h3><p>Menutup jendela tidak melepas drive. Awan Drive bisa dijalankan saat login, langsung ke tray, lalu memasang drive yang ditandai pasang otomatis.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Pilihan bahasa English atau Bahasa Indonesia</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Menu tray untuk membuka jendela atau keluar</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Hapus</b> drive tidak pernah menyentuh isi bucket</span></li></ul></div>
-        <div class="feat-media"><div class="shot-frame"><img src="screenshots/pengaturan.png" alt="Halaman Pengaturan: pilihan bahasa, jalankan saat login, dan tombol Keluar" width="1720" height="1200" loading="lazy"></div></div>
+        <div class="feat-media"><div class="shot-frame"><img src="screenshots/pengaturan.webp" alt="Halaman Pengaturan: pilihan bahasa, jalankan saat login, dan tombol Keluar" width="1720" height="1200" loading="lazy"></div></div>
       </article>
     </div>
   </section>

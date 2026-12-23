@@ -3,21 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drives in Awan Drive: S3 buckets as drives on Windows and Ubuntu</title>
-<meta name="description" content="Mount S3-compatible buckets as drives: a five-step setup, three modes (direct stream, stream + cache, offline mirror), and providers such as Amazon S3, R2, B2, Wasabi, Spaces, MinIO.">
-<meta name="theme-color" content="#0f0e0f">
+<title>S3 buckets as drives on Windows and Ubuntu | Awan Drive</title>
+<meta name="description" content="Open Amazon S3, Cloudflare R2, Backblaze B2, and MinIO buckets straight from your file manager. Pick stream, stream + cache, or a mirror that works offline.">
+<meta name="theme-color" content="#1c1b1c">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/en/features.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/features.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/features.html">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/features.html">
-<meta property="og:title" content="Drives in Awan Drive: S3 buckets as drives on Windows and Ubuntu">
-<meta property="og:description" content="Mount S3-compatible buckets as drives: a five-step setup, three modes (direct stream, stream + cache, offline mirror), and providers such as Amazon S3, R2, B2, Wasabi, Spaces, MinIO.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Awan Drive">
+<meta property="og:url" content="https://xfrends.github.io/awan-drive/en/features.html">
+<meta property="og:title" content="S3 buckets as drives on Windows and Ubuntu | Awan Drive">
+<meta property="og:description" content="Open Amazon S3, Cloudflare R2, Backblaze B2, and MinIO buckets straight from your file manager. Pick stream, stream + cache, or a mirror that works offline.">
 <meta property="og:locale" content="en_US">
-<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive-en.png">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/og/drive-en.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Awan Drive drive list: mounted, synced, and not mounted">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<meta name="twitter:title" content="S3 buckets as drives on Windows and Ubuntu | Awan Drive">
+<meta name="twitter:description" content="Open Amazon S3, Cloudflare R2, Backblaze B2, and MinIO buckets straight from your file manager. Pick stream, stream + cache, or a mirror that works offline.">
+<meta name="twitter:image" content="https://xfrends.github.io/awan-drive/og/drive-en.png">
+<meta name="twitter:image:alt" content="The Awan Drive drive list: mounted, synced, and not mounted">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="../icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"S3 buckets as drives on Windows and Ubuntu | Awan Drive","description":"Open Amazon S3, Cloudflare R2, Backblaze B2, and MinIO buckets straight from your file manager. Pick stream, stream + cache, or a mirror that works offline.","url":"https://xfrends.github.io/awan-drive/en/features.html","inLanguage":"en","image":"https://xfrends.github.io/awan-drive/og/drive-en.png","about":{"@id":"https://xfrends.github.io/awan-drive/#app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://xfrends.github.io/awan-drive/en/"},{"@type":"ListItem","position":2,"name":"Drive","item":"https://xfrends.github.io/awan-drive/en/features.html"}]}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -40,7 +58,7 @@
         <h1>Your S3 bucket,<br>showing up as a drive.</h1>
         <div><p class="lead">Keep files in cloud storage you own, then open them straight from your file manager like any folder. Like Google Drive for desktop, but the data lives in your bucket.</p><ul class="chips"><li>Amazon S3</li><li>Cloudflare R2</li><li>Backblaze B2</li><li>Wasabi</li><li>DigitalOcean Spaces</li><li>MinIO</li></ul></div>
       </div>
-      <div class="shot"><img src="../screenshots/daftar-drive-en.png" alt="The Awan Drive window with three drives: mounted, synced, and not mounted" width="1720" height="1200"></div>
+      <div class="shot"><img src="../screenshots/daftar-drive-en.webp" alt="The Awan Drive window with three drives: mounted, synced, and not mounted" width="1720" height="1200" fetchpriority="high"></div>
     </div>
   </div>
   <nav class="toc" aria-label="On this page"><div class="wrap"><a href="#setup">Setup</a><a href="#modes">Modes</a><a href="#mirror">Mirror</a><a href="#providers">Providers</a><a href="#daily">Day to day</a></div></nav>
@@ -48,7 +66,7 @@
     <div class="wrap">
       <div class="sec-head"><p class="eyebrow">Setup</p><h2>Five steps, keys tested up front</h2>
       <p class="sub">Typos are caught before the drive is created. Scroll to see every step.</p></div>
-      <ol class="strip"><li><img src="../screenshots/stepper-penyedia-en.png" alt="Pick a provider" width="1720" height="1640" loading="lazy"><h4>Pick a provider</h4><p>Decides what comes next, such as an endpoint for R2 or a region for Amazon S3.</p></li><li><img src="../screenshots/stepper-kredensial-en.png" alt="Fill in keys, then test" width="1720" height="1640" loading="lazy"><h4>Fill in keys, then test</h4><p>The access key and secret key are checked with the provider before you go on.</p></li><li><img src="../screenshots/stepper-bucket-en.png" alt="Pick a bucket" width="1720" height="1640" loading="lazy"><h4>Pick a bucket</h4><p>From the list, or type its name if the key cannot list buckets. One folder is fine too.</p></li><li><img src="../screenshots/stepper-drive-en.png" alt="Choose a mode, name it" width="1720" height="1640" loading="lazy"><h4>Choose a mode, name it</h4><p>Direct stream, stream + cache, or mirror. The name is what the file manager shows.</p></li><li><img src="../screenshots/stepper-selesai-en.png" alt="Done" width="1720" height="1640" loading="lazy"><h4>Done</h4><p>The drive is mounted and shows up in the file manager, next to your local disks.</p></li></ol>
+      <ol class="strip"><li><img src="../screenshots/stepper-penyedia-en.webp" alt="Pick a provider" width="1720" height="1640" loading="lazy"><h4>Pick a provider</h4><p>Decides what comes next, such as an endpoint for R2 or a region for Amazon S3.</p></li><li><img src="../screenshots/stepper-kredensial-en.webp" alt="Fill in keys, then test" width="1720" height="1640" loading="lazy"><h4>Fill in keys, then test</h4><p>The access key and secret key are checked with the provider before you go on.</p></li><li><img src="../screenshots/stepper-bucket-en.webp" alt="Pick a bucket" width="1720" height="1640" loading="lazy"><h4>Pick a bucket</h4><p>From the list, or type its name if the key cannot list buckets. One folder is fine too.</p></li><li><img src="../screenshots/stepper-drive-en.webp" alt="Choose a mode, name it" width="1720" height="1640" loading="lazy"><h4>Choose a mode, name it</h4><p>Direct stream, stream + cache, or mirror. The name is what the file manager shows.</p></li><li><img src="../screenshots/stepper-selesai-en.webp" alt="Done" width="1720" height="1640" loading="lazy"><h4>Done</h4><p>The drive is mounted and shows up in the file manager, next to your local disks.</p></li></ol>
     </div>
   </section>
   <section id="modes" class="soft">
@@ -82,7 +100,7 @@
     <div class="wrap">
       <article class="feat">
         <div class="feat-text"><span class="tag">Day to day</span><h3>Lives in the tray, starts at login</h3><p>Closing the window does not unmount anything. Awan Drive can start at login, go straight to the tray, and mount the drives marked to mount automatically.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>English or Bahasa Indonesia</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>A tray menu to open the window or quit</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>Remove</b> on a drive never touches what is in the bucket</span></li></ul></div>
-        <div class="feat-media"><div class="shot-frame"><img src="../screenshots/pengaturan-en.png" alt="The Settings page: language, start at login, and the Quit button" width="1720" height="1200" loading="lazy"></div></div>
+        <div class="feat-media"><div class="shot-frame"><img src="../screenshots/pengaturan-en.webp" alt="The Settings page: language, start at login, and the Quit button" width="1720" height="1200" loading="lazy"></div></div>
       </article>
     </div>
   </section>

@@ -3,21 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SSH &amp; FTP di Awan Drive: terminal SSH, SFTP, FTP, dan FTPS</title>
-<meta name="description" content="Simpan server SSH tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, dan pindahkan file lewat SFTP, FTP, atau FTPS di jendela dua panel.">
-<meta name="theme-color" content="#0f0e0f">
+<title>Terminal SSH dan file SFTP, FTP, FTPS | Awan Drive</title>
+<meta name="description" content="Simpan server yang tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, lalu pindahkan file lewat SFTP, FTP, atau FTPS di dua panel.">
+<meta name="theme-color" content="#1c1b1c">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/ssh.html">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/ssh.html">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/ssh.html">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/ssh.html">
-<meta property="og:title" content="SSH &amp; FTP di Awan Drive: terminal SSH, SFTP, FTP, dan FTPS">
-<meta property="og:description" content="Simpan server SSH tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, dan pindahkan file lewat SFTP, FTP, atau FTPS di jendela dua panel.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Awan Drive">
+<meta property="og:url" content="https://xfrends.github.io/awan-drive/ssh.html">
+<meta property="og:title" content="Terminal SSH dan file SFTP, FTP, FTPS | Awan Drive">
+<meta property="og:description" content="Simpan server yang tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, lalu pindahkan file lewat SFTP, FTP, atau FTPS di dua panel.">
 <meta property="og:locale" content="id_ID">
-<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/terminal-split.png">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/og/ssh.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Terminal Awan Drive dengan panel yang dibagi">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="twitter:title" content="Terminal SSH dan file SFTP, FTP, FTPS | Awan Drive">
+<meta name="twitter:description" content="Simpan server yang tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, lalu pindahkan file lewat SFTP, FTP, atau FTPS di dua panel.">
+<meta name="twitter:image" content="https://xfrends.github.io/awan-drive/og/ssh.png">
+<meta name="twitter:image:alt" content="Terminal Awan Drive dengan panel yang dibagi">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Terminal SSH dan file SFTP, FTP, FTPS | Awan Drive","description":"Simpan server yang tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, lalu pindahkan file lewat SFTP, FTP, atau FTPS di dua panel.","url":"https://xfrends.github.io/awan-drive/ssh.html","inLanguage":"id","image":"https://xfrends.github.io/awan-drive/og/ssh.png","about":{"@id":"https://xfrends.github.io/awan-drive/#app"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Beranda","item":"https://xfrends.github.io/awan-drive/"},{"@type":"ListItem","position":2,"name":"SSH & FTP","item":"https://xfrends.github.io/awan-drive/ssh.html"}]}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Lewati ke isi</a>
@@ -40,20 +58,20 @@
         <h1>Terminal dan file server,<br>di aplikasi yang sama.</h1>
         <div><p class="lead">Simpan server sekali, lalu buka terminal atau jendela file ke sana. Daftar host tersinkron dengan <code>~/.ssh/config</code>, mirip Termius tanpa akun dan langganan.</p><ul class="chips"><li>SSH</li><li>SFTP</li><li>FTP</li><li>FTPS</li><li>Password</li><li>Private key</li></ul></div>
       </div>
-      <div class="shot"><img src="screenshots/ssh-host.png" alt="Panel SSH &amp; FTP dengan empat host: tiga host SSH dan satu host FTPS, dengan kolom cari" width="1720" height="1520"></div>
+      <div class="shot"><img src="screenshots/ssh-host.webp" alt="Panel SSH &amp; FTP dengan empat host: tiga host SSH dan satu host FTPS, dengan kolom cari" width="1720" height="1520" fetchpriority="high"></div>
     </div>
   </div>
   <nav class="toc" aria-label="Isi halaman"><div class="wrap"><a href="#hosts">Host</a><a href="#terminal">Terminal</a><a href="#files">File</a><a href="#keys">Pintasan</a></div></nav>
   <section id="hosts"><div class="wrap">
       <article class="feat">
         <div class="feat-text"><span class="tag">Host</span><h3>Satu daftar, tersinkron dengan <code>~/.ssh/config</code></h3><p>Host yang sudah ada di <code>~/.ssh/config</code> langsung muncul, dan yang Anda tambah atau ubah di aplikasi ditulis balik ke sana. Hanya blok host itu yang disentuh; komentar, <code>Include</code>, dan opsi lain dibiarkan.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Login dengan password atau private key (PEM, OpenSSH, PuTTY <code>.ppk</code>)</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Salinan asli disimpan sebagai <code>~/.ssh/config.awan-drive.bak</code> sebelum perubahan pertama</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Impor dan ekspor file berformat ssh config</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Server banyak? Ketik di kolom cari, atau tekan <kbd>Ctrl+F</kbd></span></li></ul></div>
-        <div class="feat-media"><div class="shot-frame"><img src="screenshots/ssh-dialog.png" alt="Dialog Tambah host: protokol SSH, alias, alamat, username, dan login dengan private key" width="1720" height="1600" loading="lazy"></div></div>
+        <div class="feat-media"><div class="shot-frame"><img src="screenshots/ssh-dialog.webp" alt="Dialog Tambah host: protokol SSH, alias, alamat, username, dan login dengan private key" width="1720" height="1600" loading="lazy"></div></div>
       </article>
   </div></section>
   <section id="terminal" class="soft"><div class="wrap">
       <article class="feat flip">
         <div class="feat-text"><span class="tag">Terminal</span><h3>Tab dan split seperti Terminator</h3><p>Semua sesi ada di satu jendela, masing-masing di tab. Bagi panel atas-bawah atau kiri-kanan, lalu pilih isinya: host yang sama, host lain, atau terminal lokal.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Terminal lokal: shell bawaan di Ubuntu, <code>cmd</code> di Windows</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Koneksi putus? Panel tetap ada dan Enter membukanya lagi</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ukuran teks diingat untuk semua panel</span></li></ul></div>
-        <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/terminal-split.png" alt="Jendela terminal dengan dua tab; tab pertama dibagi tiga panel dan menu pilihan isi panel baru terbuka" width="2000" height="1120" loading="lazy"></div></div>
+        <div class="feat-media"><div class="shot-frame dark"><img src="screenshots/terminal-split.webp" alt="Jendela terminal dengan dua tab; tab pertama dibagi tiga panel dan menu pilihan isi panel baru terbuka" width="2000" height="1120" loading="lazy"></div></div>
       </article>
       <article class="feat">
         <div class="feat-text"><span class="tag">Keamanan</span><h3>Kunci server dicek</h3><p>Saat pertama terhubung, sidik jari kunci server ditampilkan untuk Anda bandingkan dan setujui. Bila kemudian kuncinya berubah, koneksi ditolak sampai Anda memutuskan.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Kunci yang disetujui disimpan per host dan port</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Password, passphrase, dan isi key tidak pernah ditulis ke file aplikasi</span></li></ul></div>
@@ -71,7 +89,7 @@
     <div class="wrap">
       <div class="sec-head"><p class="eyebrow">File lewat SFTP, FTP, FTPS</p><h2>Pindahkan file seperti di file manager</h2>
       <p class="sub">Tombol <b>File</b> di tiap host membuka jendela dua panel: komputer ini di kiri, server di kanan, dan antrean transfer di bawah. Host SSH dibuka lewat SFTP; host FTP dan FTPS ditambahkan lewat pilihan <b>Protokol</b> di dialog host.</p></div>
-      <div class="shot-frame dark" style="margin-top: 34px"><img src="screenshots/files.png" alt="Jendela file dua panel lewat SFTP dengan transfer tiga item sedang berjalan" width="2000" height="1240" loading="lazy"></div>
+      <div class="shot-frame dark" style="margin-top: 34px"><img src="screenshots/files.webp" alt="Jendela file dua panel lewat SFTP dengan transfer tiga item sedang berjalan" width="2000" height="1240" loading="lazy"></div>
       <article class="feat">
         <div class="feat-text"><span class="tag">Transfer</span><h3>Seret, klik dua kali, atau Unggah/Unduh</h3><p>Folder disalin beserta isinya, dan app bertanya dulu sebelum menimpa nama yang sudah ada. Transfer bisa dihentikan; file yang setengah tersalin dihapus.</p><ul class="ticks"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ganti nama, hapus, folder baru, salin lokasi, dan <b>Izin</b> (chmod) dari menu klik kanan</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTP memakai koneksi terpisah untuk tiap transfer, jadi menjelajah tetap jalan</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTPS memakai TLS explicit; sertifikat self-signed ditanyakan dulu dengan sidik jarinya</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>FTP biasa tidak terenkripsi, dan diberi tanda di daftar host</span></li></ul></div>
         <div class="feat-media"><div class="ill"><div class="card"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><h4>Percayai sertifikat ini?</h4><p>Sertifikat <b>ftp.example.com</b> tidak dijamin otoritas publik (misalnya self-signed). Bandingkan sidik jarinya sebelum lanjut.</p><code>SHA256:9f:3c:a1:0e:77:4b:d2:58:c6:1a:ee:05:b9:4f:62:d0</code><div class="acts"><span class="b">Batal</span><span class="b on">Percayai dan hubungkan</span></div></div></div></div>

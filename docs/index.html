@@ -3,21 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Awan Drive: drive S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi</title>
-<meta name="description" content="Awan Drive memasang bucket S3-compatible sebagai drive di file manager Windows dan Ubuntu, lengkap dengan terminal SSH, jendela file SFTP/FTP/FTPS, dan klien database MariaDB, MySQL, PostgreSQL, dan SQLite. Gratis dan open source.">
-<meta name="theme-color" content="#0f0e0f">
+<title>Awan Drive: drive S3, SSH, SFTP, dan database di satu app</title>
+<meta name="description" content="Pasang bucket S3 sebagai drive di Windows dan Ubuntu, lengkap dengan terminal SSH, file SFTP/FTP, dan klien database. Gratis, open source, tanpa akun.">
+<meta name="theme-color" content="#1c1b1c">
 <link rel="canonical" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="id" href="https://xfrends.github.io/awan-drive/">
 <link rel="alternate" hreflang="en" href="https://xfrends.github.io/awan-drive/en/">
 <link rel="alternate" hreflang="x-default" href="https://xfrends.github.io/awan-drive/">
-<meta property="og:title" content="Awan Drive: drive S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi">
-<meta property="og:description" content="Awan Drive memasang bucket S3-compatible sebagai drive di file manager Windows dan Ubuntu, lengkap dengan terminal SSH, jendela file SFTP/FTP/FTPS, dan klien database MariaDB, MySQL, PostgreSQL, dan SQLite. Gratis dan open source.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Awan Drive">
+<meta property="og:url" content="https://xfrends.github.io/awan-drive/">
+<meta property="og:title" content="Awan Drive: drive S3, SSH, SFTP, dan database di satu app">
+<meta property="og:description" content="Pasang bucket S3 sebagai drive di Windows dan Ubuntu, lengkap dengan terminal SSH, file SFTP/FTP, dan klien database. Gratis, open source, tanpa akun.">
 <meta property="og:locale" content="id_ID">
-<meta property="og:image" content="https://xfrends.github.io/awan-drive/screenshots/daftar-drive.png">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://xfrends.github.io/awan-drive/og/home.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Awan Drive: bucket, server, dan database Anda dalam satu aplikasi">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="twitter:title" content="Awan Drive: drive S3, SSH, SFTP, dan database di satu app">
+<meta name="twitter:description" content="Pasang bucket S3 sebagai drive di Windows dan Ubuntu, lengkap dengan terminal SSH, file SFTP/FTP, dan klien database. Gratis, open source, tanpa akun.">
+<meta name="twitter:image" content="https://xfrends.github.io/awan-drive/og/home.png">
+<meta name="twitter:image:alt" content="Awan Drive: bucket, server, dan database Anda dalam satu aplikasi">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://xfrends.github.io/awan-drive/#website","name":"Awan Drive","url":"https://xfrends.github.io/awan-drive/","inLanguage":["id","en"]},{"@type":"SoftwareApplication","@id":"https://xfrends.github.io/awan-drive/#app","name":"Awan Drive","description":"Pasang bucket S3 sebagai drive di Windows dan Ubuntu, lengkap dengan terminal SSH, file SFTP/FTP, dan klien database. Gratis, open source, tanpa akun.","url":"https://xfrends.github.io/awan-drive/","image":"https://xfrends.github.io/awan-drive/og/home.png","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11, Ubuntu","downloadUrl":"https://github.com/xfrends/awan-drive/releases/latest","license":"https://github.com/xfrends/awan-drive/blob/main/LICENSE","sameAs":"https://github.com/xfrends/awan-drive","author":{"@type":"Person","name":"Frendi Triarista","url":"https://frendi.web.id"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Lewati ke isi</a>
@@ -106,9 +124,9 @@ Arsip Kantor/
           <div class="show-panel" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
             <video muted loop playsinline preload="metadata" poster="media/demo-poster.jpg" width="1440" height="1140" aria-label="Rekaman Awan Drive: menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul terpasang di daftar"><source src="media/demo.webm" type="video/webm"><source src="media/demo.mp4" type="video/mp4"></video>
           </div>
-          <div class="show-panel" role="tabpanel" id="panel-ssh" aria-labelledby="tab-ssh"><img src="screenshots/terminal-split.png" alt="Jendela terminal dengan dua tab; tab pertama dibagi tiga panel" width="2000" height="1120" loading="lazy"></div>
-          <div class="show-panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files"><img src="screenshots/files.png" alt="Jendela file dua panel: komputer ini dan server-kantor lewat SFTP, dengan transfer tiga item sedang berjalan" width="2000" height="1240" loading="lazy"></div>
-          <div class="show-panel" role="tabpanel" id="panel-db" aria-labelledby="tab-db"><img src="screenshots/db.png" alt="Jendela database: tabel barang di MariaDB, satu perubahan belum di-commit dengan tombol Rollback dan Commit" width="2000" height="1240" loading="lazy"></div>
+          <div class="show-panel" role="tabpanel" id="panel-ssh" aria-labelledby="tab-ssh"><img src="screenshots/terminal-split.webp" alt="Jendela terminal dengan dua tab; tab pertama dibagi tiga panel" width="2000" height="1120" loading="lazy"></div>
+          <div class="show-panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files"><img src="screenshots/files.webp" alt="Jendela file dua panel: komputer ini dan server-kantor lewat SFTP, dengan transfer tiga item sedang berjalan" width="2000" height="1240" loading="lazy"></div>
+          <div class="show-panel" role="tabpanel" id="panel-db" aria-labelledby="tab-db"><img src="screenshots/db.webp" alt="Jendela database: tabel barang di MariaDB, satu perubahan belum di-commit dengan tombol Rollback dan Commit" width="2000" height="1240" loading="lazy"></div>
         </div>
       </div>
     </section>
@@ -119,7 +137,7 @@ Arsip Kantor/
         <p class="lede">Awan Drive tidak punya server. Aplikasi terhubung langsung dari komputer Anda ke penyimpanan, server, dan database.</p>
         <ul class="safe"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18.6 8.2 4.9 4.9 0 0 1 18 18H7.5z"/><path d="M4 4l16 16"/></svg><div><h3>Tanpa perantara</h3><p>Tidak ada akun, server, atau layanan Awan Drive di tengah. Koneksi berjalan langsung dari komputer Anda.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/></svg><div><h3>Rahasia di keyring</h3><p>Secret key, password, dan passphrase disimpan di GNOME Keyring atau Windows Credential Manager, tidak di file biasa.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><div><h3>Kunci server dicek</h3><p>Sidik jari kunci SSH dan sertifikat FTPS yang tidak dikenal ditanyakan dulu. Bila berubah, koneksi ditolak.</p></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><div><h3>Bisa dibatalkan</h3><p>Mode aman menjalankan perubahan database di dalam transaksi. Nilai selalu dikirim sebagai parameter.</p></div></li></ul>
       </div>
-      <img src="screenshots/stepper-kredensial.png" width="1720" height="1640" loading="lazy" alt="Langkah Kredensial saat menambah drive: endpoint, region, access key, dan secret key yang disimpan di penyimpanan kunci sistem">
+      <img src="screenshots/stepper-kredensial.webp" width="1720" height="1640" loading="lazy" alt="Langkah Kredensial saat menambah drive: endpoint, region, access key, dan secret key yang disimpan di penyimpanan kunci sistem">
     </section>
 
     <section class="panel" id="how">

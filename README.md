@@ -31,7 +31,7 @@ Fitur tambahan, terpisah dari drive:
 Situs: <https://xfrends.github.io/awan-drive/>
 ([English](https://xfrends.github.io/awan-drive/en/))
 
-![Jendela Awan Drive dengan tiga drive](docs/screenshots/daftar-drive.png)
+![Jendela Awan Drive dengan tiga drive](docs/screenshots/daftar-drive.webp)
 
 > Status: versi awal. Sudah diuji di Ubuntu dan belum ditemukan bug; Windows belum diuji. Lihat
 > [Status pengujian](#status-pengujian).
@@ -162,7 +162,7 @@ Klik **Tambah drive**, lalu ikuti lima langkahnya:
 
 | Pilih penyedia | Isi kredensial |
 | --- | --- |
-| ![Langkah 1: pilih penyedia](docs/screenshots/stepper-penyedia.png) | ![Langkah 2: kredensial](docs/screenshots/stepper-kredensial.png) |
+| ![Langkah 1: pilih penyedia](docs/screenshots/stepper-penyedia.webp) | ![Langkah 2: kredensial](docs/screenshots/stepper-kredensial.webp) |
 
 ### Penyedia
 

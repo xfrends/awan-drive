@@ -2,10 +2,10 @@
 """Builds the Awan Drive website (docs/ and docs/en/) from one template, in Indonesian and English.
 
 Run from anywhere: python3 scripts/build-site.py [docs-folder]
-It rewrites the HTML pages only. The stylesheet (docs/style.css), screenshots and media are edited
-in place; the screenshots come from the app's browser preview (npm run dev).
+It rewrites the HTML pages and the sitemap. The stylesheet (docs/style.css), screenshots, link previews (docs/og),
+icons and media are edited in place; the screenshots come from the app's browser preview (npm run dev).
 """
-import sys, os
+import sys, os, html, json
 
 DOCS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs')
 SITE = 'https://xfrends.github.io/awan-drive/'
@@ -70,18 +70,52 @@ L = {
 }
 
 def shot(lang, name):
-    return f'{L[lang]["pre"]}screenshots/{name}{L[lang]["sfx"]}.png'
+    return f'{L[lang]["pre"]}screenshots/{name}{L[lang]["sfx"]}.webp'
 
 def dl_button(lang, small):
     d = L[lang]
     return f'<a class="btn btn-dl" href="{REL}">{ic("dl", "ico")}<span><b>{d["dl_b"]}</b><small>{small}</small></span></a>'
 
+# What each link preview (docs/og, 1200 x 630) shows, for people who cannot see it.
+OG_ALT = {
+    'id': dict(home='Awan Drive: bucket, server, dan database Anda dalam satu aplikasi', drive='Daftar drive di Awan Drive: terpasang, tersinkron, dan tidak terpasang',
+               ssh='Terminal Awan Drive dengan panel yang dibagi', db='Jendela database Awan Drive dengan satu perubahan yang menunggu Commit'),
+    'en': dict(home='Awan Drive: your buckets, servers, and databases in one app', drive='The Awan Drive drive list: mounted, synced, and not mounted',
+               ssh='The Awan Drive terminal with split panes', db='The Awan Drive database window with one change waiting for Commit'),
+}
+
+def jsonld(lang, file, title, desc, canon, image):
+    """Structured data: the app itself on the home page, the path back to it on the others."""
+    d = L[lang]; root = SITE + ('' if lang == 'id' else 'en/')
+    if file == 'index.html':
+        author = {'@type': 'Person', 'name': 'Frendi Triarista', 'url': 'https://frendi.web.id'}
+        graph = [
+            {'@type': 'WebSite', '@id': SITE + '#website', 'name': 'Awan Drive', 'url': SITE, 'inLanguage': ['id', 'en']},
+            {'@type': 'SoftwareApplication', '@id': SITE + '#app', 'name': 'Awan Drive', 'description': desc, 'url': canon, 'image': image,
+             'applicationCategory': 'UtilitiesApplication', 'operatingSystem': 'Windows 10, Windows 11, Ubuntu',
+             'downloadUrl': REL, 'license': GH + '/blob/main/LICENSE', 'sameAs': GH, 'author': author,
+             'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}},
+        ]
+    else:
+        graph = [
+            {'@type': 'WebPage', 'name': title, 'description': desc, 'url': canon, 'inLanguage': lang, 'image': image, 'about': {'@id': SITE + '#app'}},
+            {'@type': 'BreadcrumbList', 'itemListElement': [
+                {'@type': 'ListItem', 'position': 1, 'name': d['back'], 'item': root},
+                {'@type': 'ListItem', 'position': 2, 'name': html.unescape(dict(d['nav'])[file]), 'item': canon}]},
+        ]
+    return json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+
 def head(lang, file, title, desc, image):
-    d = L[lang]
+    d = L[lang]; pre = d['pre']
+    # Longer ones are cut off in search results and link previews.
+    assert len(title) <= 60, (len(title), title)
+    assert 110 <= len(desc) <= 160, (len(desc), desc)
     path = '' if file == 'index.html' else file
     idurl = SITE + path
     enurl = SITE + 'en/' + path
     canon = idurl if lang == 'id' else enurl
+    og = f"{SITE}og/{image}{d['sfx']}.png"
+    alt = OG_ALT[lang][image]
     return f'''<!doctype html>
 <html lang="{d['html']}">
 <head>
@@ -89,23 +123,50 @@ def head(lang, file, title, desc, image):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#0f0e0f">
+<meta name="theme-color" content="#1c1b1c">
 <link rel="canonical" href="{canon}">
 <link rel="alternate" hreflang="id" href="{idurl}">
 <link rel="alternate" hreflang="en" href="{enurl}">
 <link rel="alternate" hreflang="x-default" href="{idurl}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Awan Drive">
+<meta property="og:url" content="{canon}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:type" content="website">
 <meta property="og:locale" content="{d['og']}">
-<meta property="og:image" content="{SITE}screenshots/{image}{d['sfx']}.png">
+<meta property="og:locale:alternate" content="{L[d['otherlang']]['og']}">
+<meta property="og:image" content="{og}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{alt}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="{d['pre']}icon.svg">
-<link rel="stylesheet" href="{d['pre']}style.css">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{desc}">
+<meta name="twitter:image" content="{og}">
+<meta name="twitter:image:alt" content="{alt}">
+<link rel="icon" href="{pre}favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" sizes="any" href="{pre}icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="{pre}icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="{pre}apple-touch-icon.png">
+<link rel="manifest" href="{pre}site.webmanifest">
+<link rel="preload" href="{pre}fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{pre}fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{pre}style.css">
+<script type="application/ld+json">{jsonld(lang, file, title, desc, canon, og)}</script>
 </head>
 <body>
 <a class="skip" href="#main">{d['skip']}</a>
 '''
+
+def sitemap():
+    urls = ''
+    for path in ('', 'features.html', 'ssh.html', 'db.html'):
+        langs = {'id': SITE + path, 'en': SITE + 'en/' + path}
+        links = ''.join(f'\n    <xhtml:link rel="alternate" hreflang="{h}" href="{u}"/>' for h, u in [*langs.items(), ('x-default', langs['id'])])
+        urls += ''.join(f'  <url>\n    <loc>{u}</loc>{links}\n  </url>\n' for u in langs.values())
+    with open(os.path.join(DOCS, 'sitemap.xml'), 'w') as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + '</urlset>\n')
 
 def header(lang, file):
     d = L[lang]
@@ -305,7 +366,7 @@ def sub_hero(lang, eyebrow, h1, lead, chips, image_name, alt, w, h):
         <h1>{h1}</h1>
         <div><p class="lead">{lead}</p><ul class="chips">{ch}</ul></div>
       </div>
-      <div class="shot"><img src="{shot(lang, image_name)}" alt="{alt}" width="{w}" height="{h}"></div>
+      <div class="shot"><img src="{shot(lang, image_name)}" alt="{alt}" width="{w}" height="{h}" fetchpriority="high"></div>
     </div>
   </div>
 '''
@@ -319,8 +380,8 @@ def toc(items, lang='id'):
 # =====================================================================
 T = {}
 T['id'] = dict(
- home_title='Awan Drive: drive S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi',
- home_desc='Awan Drive memasang bucket S3-compatible sebagai drive di file manager Windows dan Ubuntu, lengkap dengan terminal SSH, jendela file SFTP/FTP/FTPS, dan klien database MariaDB, MySQL, PostgreSQL, dan SQLite. Gratis dan open source.',
+ home_title='Awan Drive: drive S3, SSH, SFTP, dan database di satu app',
+ home_desc='Pasang bucket S3 sebagai drive di Windows dan Ubuntu, lengkap dengan terminal SSH, file SFTP/FTP, dan klien database. Gratis, open source, tanpa akun.',
  h1='Bucket, server, dan database Anda.<br>Satu aplikasi.',
  lead='Awan Drive memasang bucket S3 sebagai drive di file manager, lalu melengkapinya dengan terminal SSH, jendela file SFTP/FTP, dan klien database. Tanpa akun dan tanpa langganan. Data tetap di tempat Anda.',
  see='Lihat fiturnya',
@@ -383,8 +444,8 @@ T['id'] = dict(
          'Tabel database tanpa primary key, dan view, hanya bisa dibaca di jendela tabel; ubah lewat SQL.'],
 )
 T['en'] = dict(
- home_title='Awan Drive: S3 drives, SSH terminals, SFTP/FTP files, and databases in one app',
- home_desc='Awan Drive mounts S3-compatible buckets as drives in the Windows and Ubuntu file manager, with an SSH terminal, SFTP/FTP/FTPS file windows, and a MariaDB, MySQL, PostgreSQL, and SQLite client. Free and open source.',
+ home_title='Awan Drive: S3 drives, SSH, SFTP, and databases in one app',
+ home_desc='Mount S3 buckets as drives on Windows and Ubuntu, with an SSH terminal, SFTP/FTP file windows, and a database client. Free, open source, no account.',
  h1='Your buckets, servers, and databases.<br>One app.',
  lead='Awan Drive mounts S3 buckets as drives in your file manager, then rounds them out with an SSH terminal, SFTP/FTP file windows, and a database client. No account, no subscription. Your data stays where it is.',
  see='See the features',
@@ -559,7 +620,7 @@ def home(lang):
   </div>
 
 '''
-    page(lang, 'index.html', t['home_title'], t['home_desc'], 'daftar-drive', body, script=True)
+    page(lang, 'index.html', t['home_title'], t['home_desc'], 'home', body, script=True)
 
 def nexts(lang, cards):
     return '  <section class="soft"><div class="wrap"><div class="nexts">' + ''.join(pillar(*c) for c in cards) + '</div></div></section>\n'
@@ -676,10 +737,10 @@ def drive_page(lang):
     body += '    </div>\n  </section>\n'
     t = T[lang]['pillars']
     body += nexts(lang, [t[1], t[3]])
-    title = 'Drive S3 di Awan Drive: bucket sebagai drive di Windows dan Ubuntu' if id_ else 'Drives in Awan Drive: S3 buckets as drives on Windows and Ubuntu'
-    desc = 'Pasang bucket S3-compatible sebagai drive: stepper lima langkah, tiga cara kerja (stream langsung, stream + cache, mirror offline), dan penyedia seperti Amazon S3, R2, B2, Wasabi, Spaces, MinIO.' if id_ else \
-           'Mount S3-compatible buckets as drives: a five-step setup, three modes (direct stream, stream + cache, offline mirror), and providers such as Amazon S3, R2, B2, Wasabi, Spaces, MinIO.'
-    page(lang, 'features.html', title, desc, 'daftar-drive', body)
+    title = 'Bucket S3 sebagai drive di Windows dan Ubuntu | Awan Drive' if id_ else 'S3 buckets as drives on Windows and Ubuntu | Awan Drive'
+    desc = 'Buka bucket Amazon S3, Cloudflare R2, Backblaze B2, dan MinIO langsung dari file manager. Pilih stream, stream + cache, atau mirror yang bisa dipakai offline.' if id_ else \
+           'Open Amazon S3, Cloudflare R2, Backblaze B2, and MinIO buckets straight from your file manager. Pick stream, stream + cache, or a mirror that works offline.'
+    page(lang, 'features.html', title, desc, 'drive', body)
 
 # =====================================================================
 # SSH & FTP page
@@ -760,10 +821,10 @@ def ssh_page(lang):
 '''
     t = T[lang]['pillars']
     body += nexts(lang, [t[0], t[3]])
-    title = 'SSH &amp; FTP di Awan Drive: terminal SSH, SFTP, FTP, dan FTPS' if id_ else 'SSH &amp; FTP in Awan Drive: SSH terminals, SFTP, FTP, and FTPS'
-    desc = 'Simpan server SSH tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, dan pindahkan file lewat SFTP, FTP, atau FTPS di jendela dua panel.' if id_ else \
-           'Save SSH servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.'
-    page(lang, 'ssh.html', title, desc, 'terminal-split', body)
+    title = 'Terminal SSH dan file SFTP, FTP, FTPS | Awan Drive' if id_ else 'SSH terminal and SFTP, FTP, FTPS files | Awan Drive'
+    desc = 'Simpan server yang tersinkron dengan ~/.ssh/config, buka terminal dalam tab dan panel split, lalu pindahkan file lewat SFTP, FTP, atau FTPS di dua panel.' if id_ else \
+           'Save servers synced with ~/.ssh/config, open terminals in tabs and split panes, and move files over SFTP, FTP, or FTPS in a two-pane window.'
+    page(lang, 'ssh.html', title, desc, 'ssh', body)
 
 # =====================================================================
 # Database page
@@ -861,11 +922,12 @@ def db_page(lang):
 '''
     t = T[lang]['pillars']
     body += nexts(lang, [t[0], t[1]])
-    title = 'Database di Awan Drive: MariaDB, MySQL, PostgreSQL, dan SQLite dengan mode aman' if id_ else 'Databases in Awan Drive: MariaDB, MySQL, PostgreSQL, and SQLite with safe mode'
-    desc = 'Klien database di Awan Drive: ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database, langsung atau lewat host SSH. Mode aman menahan setiap perubahan sampai Commit.' if id_ else \
-           'The database client in Awan Drive: edit data, design tables, run SQL, import CSV, and dump databases, directly or through an SSH host. Safe mode holds every change until Commit.'
+    title = 'Klien MariaDB, MySQL, PostgreSQL, SQLite | Awan Drive' if id_ else 'MariaDB, MySQL, PostgreSQL, SQLite client | Awan Drive'
+    desc = 'Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database, langsung atau lewat SSH. Mode aman menahan setiap perubahan sampai Anda Commit.' if id_ else \
+           'Edit data, design tables, run SQL, import CSV, and dump databases, directly or over SSH. Safe mode holds your changes until you press Commit.'
     page(lang, 'db.html', title, desc, 'db', body)
 
 for lang in ('id', 'en'):
     home(lang); drive_page(lang); ssh_page(lang); db_page(lang)
+sitemap()
 print('built')
