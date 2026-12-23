@@ -2,7 +2,9 @@
 //! the interface stays responsive while rclone is busy.
 
 use crate::{AppState, TerminalState, TrayItems, DB_WINDOW_PREFIX, FILES_WINDOW_PREFIX, TERMINAL_WINDOW};
-use awan_core::db::{CellValue, DbConnection, DbConnectionInput, DbOpened, QueryOutcome, ResultSet, Structure, TableInfo, TableRef, TxState};
+use awan_core::db::{CsvImport, CsvPreview, DumpDone, ExportFormat, ExportSource, JobProgress, Process, Relation, 
+    CellValue, DatabaseOptions, DbConnection, DbConnectionInput, DbOpened, Grant, ObjectInfo, Queries, QueryOutcome, ResultSet, SavedQuery, SchemaChange, SchemaDone, SchemaPlan, Structure, TableColumns, TableDesign, TableInfo, TableRef, TxState, UserInfo, UserRef,
+};
 use awan_core::config::{Connection, Drive};
 use awan_core::files::{Direction, Listing, Opened, TransferEvent, TransferItem, TransferSink};
 use awan_core::error::{AppError, Result};
@@ -442,8 +444,12 @@ pub async fn db_save(state: State<'_, TerminalState>, input: DbConnectionInput) 
 
 #[tauri::command]
 pub async fn db_delete(state: State<'_, TerminalState>, id: String) -> Result<()> {
-    let db = state.db.clone();
-    blocking(move || db.delete(&id)).await
+    let (db, queries) = (state.db.clone(), state.queries.clone());
+    blocking(move || {
+        db.delete(&id)?;
+        queries.forget(&id)
+    })
+    .await
 }
 
 /// Connect once with the dialog's settings; returns the server's version. See `ssh_open` about
@@ -536,7 +542,214 @@ pub async fn db_delete_rows(state: State<'_, TerminalState>, session_id: String,
 
 #[tauri::command]
 pub async fn db_query(state: State<'_, TerminalState>, session_id: String, sql: String) -> Result<QueryOutcome> {
-    state.dbs.query(&session_id, &sql).await
+    let started = std::time::Instant::now();
+    let outcome = state.dbs.query(&session_id, &sql).await;
+    if let Some(id) = state.dbs.connection_id(&session_id) {
+        let (queries, ok, elapsed) = (state.queries.clone(), outcome.is_ok(), started.elapsed().as_millis() as u64);
+        // The result matters more than a history that could not be written.
+        let _ = blocking(move || queries.record(&id, &sql, ok, elapsed)).await;
+    }
+    outcome
+}
+
+/// Stop the query in progress; false when there is none.
+#[tauri::command]
+pub async fn db_stop(state: State<'_, TerminalState>, session_id: String) -> Result<bool> {
+    state.dbs.stop(&session_id).await
+}
+
+#[tauri::command]
+pub async fn db_tx(state: State<'_, TerminalState>, session_id: String) -> Result<TxState> {
+    state.dbs.tx(&session_id).await
+}
+
+/// Every table's columns, for completion.
+#[tauri::command]
+pub async fn db_columns(state: State<'_, TerminalState>, session_id: String, database: String) -> Result<Vec<TableColumns>> {
+    state.dbs.columns(&session_id, &database).await
+}
+
+/// The saved queries and the history of a connection.
+#[tauri::command]
+pub async fn db_queries(state: State<'_, TerminalState>, id: String) -> Result<Queries> {
+    let queries = state.queries.clone();
+    blocking(move || queries.get(&id)).await
+}
+
+#[tauri::command]
+pub async fn db_query_save(state: State<'_, TerminalState>, id: String, query_id: Option<String>, name: String, sql: String) -> Result<SavedQuery> {
+    let queries = state.queries.clone();
+    blocking(move || queries.save(&id, query_id.as_deref(), &name, &sql)).await
+}
+
+#[tauri::command]
+pub async fn db_query_delete(state: State<'_, TerminalState>, id: String, query_id: String) -> Result<()> {
+    let queries = state.queries.clone();
+    blocking(move || queries.delete(&id, &query_id)).await
+}
+
+#[tauri::command]
+pub async fn db_history_clear(state: State<'_, TerminalState>, id: String) -> Result<()> {
+    let queries = state.queries.clone();
+    blocking(move || queries.clear_history(&id)).await
+}
+
+#[tauri::command]
+pub async fn db_history_set(state: State<'_, TerminalState>, id: String, on: bool) -> Result<()> {
+    let queries = state.queries.clone();
+    blocking(move || queries.set_history(&id, on)).await
+}
+
+/// PostgreSQL's schemas (none for the other engines).
+#[tauri::command]
+pub async fn db_schemas(state: State<'_, TerminalState>, session_id: String) -> Result<Vec<String>> {
+    state.dbs.schemas(&session_id).await
+}
+
+/// Charsets or owners a database can have, and those of `name`.
+#[tauri::command]
+pub async fn db_database_options(state: State<'_, TerminalState>, session_id: String, name: Option<String>) -> Result<DatabaseOptions> {
+    state.dbs.database_options(&session_id, name.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn db_design(state: State<'_, TerminalState>, session_id: String, table: TableRef) -> Result<TableDesign> {
+    state.dbs.design(&session_id, &table).await
+}
+
+#[tauri::command]
+pub async fn db_source(state: State<'_, TerminalState>, session_id: String, table: TableInfo) -> Result<String> {
+    state.dbs.source(&session_id, &table).await
+}
+
+/// The SQL a change to databases or tables needs; nothing runs.
+#[tauri::command]
+pub async fn db_plan(state: State<'_, TerminalState>, session_id: String, change: SchemaChange) -> Result<SchemaPlan> {
+    state.dbs.plan(&session_id, change).await
+}
+
+#[tauri::command]
+pub async fn db_run_plan(state: State<'_, TerminalState>, session_id: String, plan: SchemaPlan, password: Option<String>) -> Result<SchemaDone> {
+    state.dbs.run_plan(&session_id, &plan, password.as_deref()).await
+}
+
+/// Routines, triggers, events, sequences and materialized views.
+#[tauri::command]
+pub async fn db_objects(state: State<'_, TerminalState>, session_id: String, database: String) -> Result<Vec<ObjectInfo>> {
+    state.dbs.objects(&session_id, &database).await
+}
+
+#[tauri::command]
+pub async fn db_object_source(state: State<'_, TerminalState>, session_id: String, object: ObjectInfo) -> Result<String> {
+    state.dbs.object_source(&session_id, &object).await
+}
+
+#[tauri::command]
+pub async fn db_users(state: State<'_, TerminalState>, session_id: String) -> Result<Vec<UserInfo>> {
+    state.dbs.users(&session_id).await
+}
+
+#[tauri::command]
+pub async fn db_grants(state: State<'_, TerminalState>, session_id: String, user: UserRef) -> Result<Vec<Grant>> {
+    state.dbs.grants(&session_id, &user).await
+}
+
+#[tauri::command]
+pub async fn db_insert_many(
+    state: State<'_, TerminalState>,
+    session_id: String,
+    table: TableRef,
+    columns: Vec<String>,
+    rows: Vec<Vec<Option<String>>>,
+) -> Result<TxState> {
+    state.dbs.insert_many(&session_id, &table, &columns, &rows).await
+}
+
+#[tauri::command]
+pub async fn db_update_many(
+    state: State<'_, TerminalState>,
+    session_id: String,
+    table: TableRef,
+    keys: Vec<Vec<CellValue>>,
+    values: Vec<CellValue>,
+) -> Result<TxState> {
+    state.dbs.update_many(&session_id, &table, &keys, &values).await
+}
+
+/// Put a file into a cell.
+#[tauri::command]
+pub async fn db_load_cell(state: State<'_, TerminalState>, session_id: String, table: TableRef, key: Vec<CellValue>, column: String, path: String) -> Result<TxState> {
+    state.dbs.load_cell(&session_id, &table, &key, &column, std::path::Path::new(&path)).await
+}
+
+/// Write a cell's whole value to a file.
+#[tauri::command]
+pub async fn db_save_cell(state: State<'_, TerminalState>, session_id: String, table: TableRef, key: Vec<CellValue>, column: String, path: String) -> Result<u64> {
+    state.dbs.save_cell(&session_id, &table, &key, &column, std::path::Path::new(&path)).await
+}
+
+/// Write rows to a file: a table's, or those a query finds.
+#[tauri::command]
+pub async fn db_export(state: State<'_, TerminalState>, session_id: String, source: ExportSource, format: ExportFormat, path: String) -> Result<u64> {
+    state.dbs.export(&session_id, &source, &format, std::path::Path::new(&path)).await
+}
+
+/// The first rows of a CSV file.
+#[tauri::command]
+pub async fn db_csv_preview(path: String, delimiter: Option<char>) -> Result<CsvPreview> {
+    blocking(move || awan_core::db::csv_preview(std::path::Path::new(&path), delimiter)).await
+}
+
+#[tauri::command]
+pub async fn db_import_csv(state: State<'_, TerminalState>, session_id: String, table: TableRef, import: CsvImport, path: String) -> Result<(u64, TxState)> {
+    state.dbs.import_csv(&session_id, &table, &import, std::path::Path::new(&path)).await
+}
+
+/// Run an SQL file; returns how many statements ran.
+#[tauri::command]
+pub async fn db_run_file(state: State<'_, TerminalState>, session_id: String, path: String, whole: bool) -> Result<u64> {
+    state.dbs.run_file(&session_id, std::path::Path::new(&path), whole).await
+}
+
+/// Write the database in use to an SQL file.
+#[tauri::command]
+pub async fn db_dump(state: State<'_, TerminalState>, session_id: String, path: String, data: bool) -> Result<DumpDone> {
+    state.dbs.dump(&session_id, std::path::Path::new(&path), data).await
+}
+
+/// How far the window's export, import, dump or SQL file is.
+#[tauri::command]
+pub async fn db_job(state: State<'_, TerminalState>, session_id: String) -> Result<Option<JobProgress>> {
+    state.dbs.job_progress(&session_id)
+}
+
+#[tauri::command]
+pub async fn db_job_stop(state: State<'_, TerminalState>, session_id: String) -> Result<bool> {
+    state.dbs.stop_job(&session_id).await
+}
+
+/// Every foreign key of a database.
+#[tauri::command]
+pub async fn db_relations(state: State<'_, TerminalState>, session_id: String, database: String) -> Result<Vec<Relation>> {
+    state.dbs.relations(&session_id, &database).await
+}
+
+/// What the server is doing, for whom.
+#[tauri::command]
+pub async fn db_processes(state: State<'_, TerminalState>, session_id: String) -> Result<Vec<Process>> {
+    state.dbs.processes(&session_id).await
+}
+
+/// Stop what a connection runs, or end the connection.
+#[tauri::command]
+pub async fn db_end_process(state: State<'_, TerminalState>, session_id: String, id: String, connection: bool) -> Result<()> {
+    state.dbs.end_process(&session_id, &id, connection).await
+}
+
+/// Create an empty SQLite file for a new connection.
+#[tauri::command]
+pub async fn db_create_file(path: String) -> Result<()> {
+    blocking(move || awan_core::db::create_sqlite_file(std::path::Path::new(&path))).await
 }
 
 #[tauri::command]

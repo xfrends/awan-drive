@@ -1,5 +1,5 @@
 /** The database connection list and the dialog that adds or changes a connection. */
-import { open as pickFile } from '@tauri-apps/plugin-dialog';
+import { open as pickFile, save as pickSaveFile } from '@tauri-apps/plugin-dialog';
 import {
   api,
   asAppError,
@@ -181,6 +181,21 @@ async function pickDatabaseFile(): Promise<void> {
   }
 }
 
+/** Make a new, empty SQLite file and point the connection at it. */
+async function createDatabaseFile(): Promise<void> {
+  try {
+    const path = await pickSaveFile({ title: t('dd.newTitle'), defaultPath: 'data.db' });
+    if (!path) return;
+    await api.dbCreateFile(path);
+    pathInput.value = path;
+    if (!nameInput.value.trim()) nameInput.value = path.split(/[\\/]/).pop()!.slice(0, 40);
+    showStatus(t('dd.created'), 'ok');
+  } catch (err) {
+    const error = asAppError(err);
+    showStatus(`${messageOf(error)} (${error.detail})`);
+  }
+}
+
 function button(label: string, className: string, action: () => void): HTMLButtonElement {
   const el = document.createElement('button');
   el.type = 'button';
@@ -306,6 +321,7 @@ export function initDbs(): void {
   document.querySelector<HTMLButtonElement>('#add-db')!.addEventListener('click', () => void openDialog());
   for (const input of engineInputs) input.addEventListener('change', () => syncEngine(shownEngine));
   document.querySelector<HTMLButtonElement>('#dd-pick')!.addEventListener('click', () => void pickDatabaseFile());
+  document.querySelector<HTMLButtonElement>('#dd-new')!.addEventListener('click', () => void createDatabaseFile());
   document.querySelector<HTMLButtonElement>('#dd-cancel')!.addEventListener('click', () => dialog.close());
   testButton.addEventListener('click', () => void test());
   dialog.querySelector('form')!.addEventListener('submit', (event) => {

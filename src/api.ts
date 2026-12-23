@@ -187,6 +187,220 @@ export interface DbOpened {
   tx: TxState;
 }
 
+/** A table as the designer edits it (see design.rs). `original` is an item's name on the server; null for a new one. */
+export interface ColumnDesign {
+  original: string | null;
+  name: string;
+  dataType: string;
+  nullable: boolean;
+  /** An SQL expression. */
+  default: string | null;
+  autoIncrement: boolean;
+  comment: string;
+  generated: boolean;
+}
+
+export interface IndexDesign {
+  original: string | null;
+  name: string;
+  columns: string[];
+  unique: boolean;
+  /** More than columns: can be dropped here, not changed. `definition` describes it. */
+  custom: boolean;
+  definition: string;
+  constraint: boolean;
+}
+
+export interface ForeignKeyDesign {
+  original: string | null;
+  name: string;
+  columns: string[];
+  refSchema: string;
+  refTable: string;
+  refColumns: string[];
+  onDelete: string;
+  onUpdate: string;
+  custom: boolean;
+}
+
+export interface CheckDesign {
+  original: string | null;
+  name: string;
+  expression: string;
+}
+
+export interface TableDesign {
+  schema: string;
+  name: string;
+  comment: string;
+  columns: ColumnDesign[];
+  primaryKey: string[];
+  indexes: IndexDesign[];
+  foreignKeys: ForeignKeyDesign[];
+  checks: CheckDesign[];
+}
+
+/** A change to databases, schemas or tables (`SchemaChange` in schema.rs). */
+export type SchemaChange =
+  | { kind: 'createDatabase'; name: string; charset?: string; collation?: string; owner?: string; encoding?: string }
+  | { kind: 'alterDatabase'; name: string; newName?: string; charset?: string; collation?: string; owner?: string }
+  | { kind: 'dropDatabase'; name: string }
+  | { kind: 'createSchema'; name: string }
+  | { kind: 'renameSchema'; name: string; newName: string }
+  | { kind: 'dropSchema'; name: string; cascade: boolean }
+  | { kind: 'createTable'; design: TableDesign }
+  | { kind: 'alterTable'; table: TableRef; design: TableDesign }
+  | { kind: 'renameTable'; table: TableRef; newName: string }
+  | { kind: 'copyTable'; table: TableRef; newName: string; withRows: boolean }
+  | { kind: 'emptyTables'; tables: TableRef[] }
+  | { kind: 'dropTables'; tables: TableInfo[] }
+  | { kind: 'saveObject'; object: ObjectInfo | null; sql: string }
+  | { kind: 'renameObject'; object: ObjectInfo; newName: string }
+  | { kind: 'dropObjects'; objects: ObjectInfo[] }
+  | { kind: 'refreshView'; object: ObjectInfo }
+  | { kind: 'createUser'; user: UserRef; password: boolean; flags?: UserFlags }
+  | { kind: 'alterUser'; user: UserRef; password: boolean; flags?: UserFlags | null }
+  | { kind: 'dropUser'; user: UserRef }
+  | { kind: 'grant' | 'revoke'; user: UserRef; scope: GrantScope; privileges: string[]; grantable: boolean };
+
+export type ObjectKind = 'view' | 'materializedView' | 'function' | 'procedure' | 'trigger' | 'event' | 'sequence';
+
+/** Something in a database beside its tables (objects.rs). */
+export interface ObjectInfo {
+  kind: ObjectKind;
+  schema: string;
+  name: string;
+  /** Functions and procedures: the parameters. Triggers: the table. */
+  detail: string;
+}
+
+export interface TableColumns extends TableRef {
+  columns: string[];
+  /** Those of the primary key. */
+  keys: string[];
+}
+
+/** What to export (export.rs): a table's rows as the tab shows them, or those of one query. */
+export type ExportSource =
+  | { kind: 'table'; table: TableRef; filter: string | null; orderBy: string | null; descending: boolean }
+  | { kind: 'query'; sql: string };
+
+export type ExportFormat = { kind: 'csv'; delimiter: string; header: boolean } | { kind: 'json' } | { kind: 'sql'; table: string };
+
+export interface CsvPreview {
+  delimiter: string;
+  rows: string[][];
+}
+
+export interface CsvImport {
+  delimiter: string;
+  /** The first line holds names, not values. */
+  header: boolean;
+  /** For each cell of a line, the column it goes to. */
+  columns: (string | null)[];
+  emptyAsNull: string[];
+}
+
+export interface DumpDone {
+  tables: number;
+  rows: number;
+  /** Kinds of things the file does not hold. */
+  skipped: string[];
+}
+
+export interface JobProgress {
+  rows: number;
+  bytes: number;
+  /** Bytes to read; 0 when not known. */
+  total: number;
+}
+
+/** A foreign key: `columns` of `table` hold the `refColumns` of `refTable`. */
+export interface Relation {
+  table: TableRef;
+  columns: string[];
+  refTable: TableRef;
+  refColumns: string[];
+}
+
+export interface Process {
+  id: string;
+  user: string;
+  from: string;
+  database: string;
+  state: string;
+  seconds: string;
+  sql: string;
+  /** This window's connection. */
+  own: boolean;
+}
+
+export interface SavedQuery {
+  id: string;
+  name: string;
+  sql: string;
+}
+
+/** What is kept of a connection's queries (queries.rs); the history has the newest first. */
+export interface Queries {
+  saved: SavedQuery[];
+  history: { at: number; sql: string; ok: boolean; elapsedMs: number }[];
+  historyOff: boolean;
+}
+
+export interface UserRef {
+  name: string;
+  /** MariaDB and MySQL: where the user connects from. */
+  host: string;
+}
+
+/** PostgreSQL role attributes. */
+export interface UserFlags {
+  login: boolean;
+  superuser: boolean;
+  createDb: boolean;
+  createRole: boolean;
+}
+
+export interface UserInfo extends UserRef {
+  flags: UserFlags;
+}
+
+export type GrantScope =
+  | { on: 'server' }
+  | { on: 'database'; name: string; pattern?: boolean }
+  | { on: 'schema'; name: string }
+  | { on: 'table'; schema: string; name: string }
+  | { on: 'allTables'; schema: string };
+
+export interface Grant {
+  scope: GrantScope;
+  privileges: string[];
+  grantable: boolean;
+}
+
+export interface SchemaPlan {
+  statements: string[];
+  /** transaction: joins safe mode. immediate, rebuild: saved at once. */
+  mode: 'transaction' | 'immediate' | 'rebuild';
+  leave: string | null;
+  enter: string | null;
+  restore: string | null;
+}
+
+export interface SchemaDone {
+  tx: TxState;
+  current: string | null;
+}
+
+export interface DatabaseOptions {
+  charsets: { name: string; collations: string[] }[];
+  owners: string[];
+  charset: string;
+  collation: string;
+  owner: string;
+}
+
 /** One cell of a row change; null is NULL. */
 export interface CellValue {
   column: string;
@@ -396,6 +610,46 @@ export const api = {
   dbDeleteRows: (sessionId: string, table: TableRef, keys: CellValue[][]) =>
     invoke<TxState>('db_delete_rows', { sessionId, table, keys }),
   dbQuery: (sessionId: string, sql: string) => invoke<QueryOutcome>('db_query', { sessionId, sql }),
+  /** Stop the query in progress; false when there is none. */
+  dbStop: (sessionId: string) => invoke<boolean>('db_stop', { sessionId }),
+  dbTx: (sessionId: string) => invoke<TxState>('db_tx', { sessionId }),
+  dbColumns: (sessionId: string, database: string) => invoke<TableColumns[]>('db_columns', { sessionId, database }),
+  /** Saved queries and history; `id` is the connection's. */
+  dbQueries: (id: string) => invoke<Queries>('db_queries', { id }),
+  dbQuerySave: (id: string, queryId: string | null, name: string, sql: string) => invoke<SavedQuery>('db_query_save', { id, queryId, name, sql }),
+  dbQueryDelete: (id: string, queryId: string) => invoke<void>('db_query_delete', { id, queryId }),
+  dbHistoryClear: (id: string) => invoke<void>('db_history_clear', { id }),
+  dbHistorySet: (id: string, on: boolean) => invoke<void>('db_history_set', { id, on }),
+  dbSchemas: (sessionId: string) => invoke<string[]>('db_schemas', { sessionId }),
+  dbDatabaseOptions: (sessionId: string, name: string | null) => invoke<DatabaseOptions>('db_database_options', { sessionId, name }),
+  dbDesign: (sessionId: string, table: TableRef) => invoke<TableDesign>('db_design', { sessionId, table }),
+  dbSource: (sessionId: string, table: TableInfo) => invoke<string>('db_source', { sessionId, table }),
+  dbPlan: (sessionId: string, change: SchemaChange) => invoke<SchemaPlan>('db_plan', { sessionId, change }),
+  /** `password` fills in for the mark that stands for it in the statements. */
+  dbRunPlan: (sessionId: string, plan: SchemaPlan, password: string | null = null) => invoke<SchemaDone>('db_run_plan', { sessionId, plan, password }),
+  dbObjects: (sessionId: string, database: string) => invoke<ObjectInfo[]>('db_objects', { sessionId, database }),
+  dbObjectSource: (sessionId: string, object: ObjectInfo) => invoke<string>('db_object_source', { sessionId, object }),
+  dbUsers: (sessionId: string) => invoke<UserInfo[]>('db_users', { sessionId }),
+  dbGrants: (sessionId: string, user: UserRef) => invoke<Grant[]>('db_grants', { sessionId, user }),
+  dbInsertMany: (sessionId: string, table: TableRef, columns: string[], rows: (string | null)[][]) =>
+    invoke<TxState>('db_insert_many', { sessionId, table, columns, rows }),
+  dbUpdateMany: (sessionId: string, table: TableRef, keys: CellValue[][], values: CellValue[]) =>
+    invoke<TxState>('db_update_many', { sessionId, table, keys, values }),
+  dbLoadCell: (sessionId: string, table: TableRef, key: CellValue[], column: string, path: string) =>
+    invoke<TxState>('db_load_cell', { sessionId, table, key, column, path }),
+  dbSaveCell: (sessionId: string, table: TableRef, key: CellValue[], column: string, path: string) =>
+    invoke<number>('db_save_cell', { sessionId, table, key, column, path }),
+  dbExport: (sessionId: string, source: ExportSource, format: ExportFormat, path: string) => invoke<number>('db_export', { sessionId, source, format, path }),
+  dbCsvPreview: (path: string, delimiter: string | null) => invoke<CsvPreview>('db_csv_preview', { path, delimiter }),
+  dbImportCsv: (sessionId: string, table: TableRef, csv: CsvImport, path: string) => invoke<[number, TxState]>('db_import_csv', { sessionId, table, import: csv, path }),
+  dbRunFile: (sessionId: string, path: string, whole: boolean) => invoke<number>('db_run_file', { sessionId, path, whole }),
+  dbDump: (sessionId: string, path: string, data: boolean) => invoke<DumpDone>('db_dump', { sessionId, path, data }),
+  dbJob: (sessionId: string) => invoke<JobProgress | null>('db_job', { sessionId }),
+  dbJobStop: (sessionId: string) => invoke<boolean>('db_job_stop', { sessionId }),
+  dbRelations: (sessionId: string, database: string) => invoke<Relation[]>('db_relations', { sessionId, database }),
+  dbProcesses: (sessionId: string) => invoke<Process[]>('db_processes', { sessionId }),
+  dbEndProcess: (sessionId: string, id: string, connection: boolean) => invoke<void>('db_end_process', { sessionId, id, connection }),
+  dbCreateFile: (path: string) => invoke<void>('db_create_file', { path }),
   dbCommit: (sessionId: string) => invoke<TxState>('db_commit', { sessionId }),
   dbRollback: (sessionId: string) => invoke<TxState>('db_rollback', { sessionId }),
   dbSafeMode: (sessionId: string, on: boolean) => invoke<TxState>('db_safe_mode', { sessionId, on }),
@@ -652,8 +906,79 @@ async function preview<T>(command: string, args: Record<string, unknown>): Promi
       case 'db_insert':
       case 'db_update':
       case 'db_delete_rows':
+      case 'db_insert_many':
+      case 'db_update_many':
+      case 'db_load_cell':
         previewTx = { ...previewTx, open: true, pending: previewTx.pending + 1 };
         return previewTx;
+      case 'db_schemas':
+        return [];
+      case 'db_database_options':
+        return {
+          charsets: [
+            { name: 'latin1', collations: ['latin1_swedish_ci', 'latin1_bin'] },
+            { name: 'utf8mb4', collations: ['utf8mb4_general_ci', 'utf8mb4_unicode_ci', 'utf8mb4_bin'] },
+          ],
+          owners: [],
+          charset: 'utf8mb4',
+          collation: 'utf8mb4_general_ci',
+          owner: '',
+        };
+      case 'db_design': {
+        const column = (name: string, dataType: string, rest: Partial<ColumnDesign> = {}): ColumnDesign => ({
+          original: name, name, dataType, nullable: true, default: null, autoIncrement: false, comment: '', generated: false, ...rest,
+        });
+        return {
+          schema: 'toko',
+          name: (args.table as TableRef).name,
+          comment: 'Daftar barang',
+          columns: [
+            column('id', 'int(11)', { nullable: false, autoIncrement: true }),
+            column('nama', 'varchar(80)', { nullable: false }),
+            column('harga', 'decimal(12,2)', { default: '0.00', comment: 'Rupiah' }),
+            column('pemasok_id', 'int(11)'),
+            column('foto', 'blob'),
+          ],
+          primaryKey: ['id'],
+          indexes: [
+            { original: 'nama', name: 'nama', columns: ['nama'], unique: true, custom: false, definition: '', constraint: false },
+            { original: 'cari', name: 'cari', columns: ['nama'], unique: false, custom: true, definition: 'FULLTEXT (nama)', constraint: false },
+          ],
+          foreignKeys: [
+            { original: 'fk_pemasok', name: 'fk_pemasok', columns: ['pemasok_id'], refSchema: 'toko', refTable: 'pelanggan', refColumns: ['id'], onDelete: 'CASCADE', onUpdate: 'NO ACTION', custom: false },
+          ],
+          checks: [{ original: 'harga_ok', name: 'harga_ok', expression: '`harga` >= 0' }],
+        };
+      }
+      case 'db_source':
+        return 'CREATE TABLE `barang` (\n  `id` int(11) NOT NULL AUTO_INCREMENT,\n  PRIMARY KEY (`id`)\n);';
+      case 'db_plan':
+        return { statements: [`-- ${JSON.stringify(args.change)}`], mode: 'immediate', leave: null, enter: null, restore: null };
+      case 'db_tx':
+        return previewTx;
+      case 'db_columns':
+        return [{ schema: 'toko', name: 'barang', columns: ['id', 'nama', 'harga', 'foto'] }];
+      case 'db_queries':
+        return {
+          saved: [{ id: 'a1', name: 'Stok menipis', sql: 'SELECT nama FROM barang WHERE stok < 5;' }],
+          history: [{ at: Date.now(), sql: 'SELECT COUNT(*) AS jumlah FROM barang', ok: true, elapsedMs: 3 }],
+          historyOff: false,
+        };
+      case 'db_query_save':
+        return { id: args.queryId ?? 'a2', name: args.name, sql: args.sql };
+      case 'db_objects':
+        return [
+          { kind: 'function', schema: 'toko', name: 'diskon', detail: 'harga decimal(12,2)' },
+          { kind: 'trigger', schema: 'toko', name: 'catat_harga', detail: 'barang' },
+        ];
+      case 'db_object_source':
+        return `CREATE ${(args.object as ObjectInfo).kind.toUpperCase()} \`${(args.object as ObjectInfo).name}\` …;`;
+      case 'db_users':
+        return [{ name: 'kasir', host: '%', flags: { login: true, superuser: false, createDb: false, createRole: false } }];
+      case 'db_grants':
+        return [{ scope: { on: 'database', name: 'toko' }, privileges: ['SELECT', 'INSERT'], grantable: false }];
+      case 'db_run_plan':
+        return { tx: previewTx, current: 'toko' };
       case 'db_commit':
       case 'db_rollback':
         previewTx = { ...previewTx, open: false, pending: 0 };
