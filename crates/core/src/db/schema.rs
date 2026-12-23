@@ -11,9 +11,9 @@ use super::ddl::*;
 use super::design::*;
 use super::objects::*;
 use super::saved::Engine;
-use super::session::{DbSession, DbSessions};
-use super::sql::{qualified, quote};
-use super::sqlite_sql::parse_create_table;
+use super::session::{read, DbSession, DbSessions};
+use super::sql::{closed, qualified, quote};
+use super::sqlite_sql::{parse_create_table, without_comments};
 use super::types::*;
 use super::users::*;
 use crate::error::{AppError, Result};
@@ -112,11 +112,23 @@ pub struct SchemaPlan {
     /// MySQL: the old definition, run when the statement after its drop fails.
     #[serde(default)]
     pub restore: Option<String>,
+    /// MariaDB and MySQL: what the session is set to while the statements run.
+    #[serde(default)]
+    pub settings: Option<Settings>,
+}
+
+/// A routine, trigger or event keeps the settings it was made under.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    pub sql_mode: String,
+    #[serde(default)]
+    pub time_zone: Option<String>,
 }
 
 impl SchemaPlan {
     pub(super) fn new(statements: Vec<String>, mode: PlanMode) -> Self {
-        Self { statements, mode, leave: None, enter: None, restore: None }
+        Self { statements, mode, leave: None, enter: None, restore: None, settings: None }
     }
 }
 
@@ -374,7 +386,8 @@ impl DbSession {
             "SELECT a.attname::text, format_type(a.atttypid, a.atttypmod)::text, (NOT a.attnotnull)::text, \
                     pg_get_expr(d.adbin, d.adrelid)::text, (a.attidentity <> '')::text, (a.attgenerated <> '')::text, \
                     col_description(a.attrelid, a.attnum)::text, \
-                    CASE WHEN a.attcollation <> t.typcollation THEN (SELECT collname::text FROM pg_collation WHERE oid = a.attcollation) END \
+                    CASE WHEN a.attcollation <> t.typcollation THEN (SELECT CASE WHEN w.nspname = 'pg_catalog' THEN '' ELSE quote_ident(w.nspname) || '.' END || quote_ident(k.collname) \
+                        FROM pg_collation k JOIN pg_namespace w ON w.oid = k.collnamespace WHERE k.oid = a.attcollation) END \
              FROM pg_attribute a JOIN pg_type t ON t.oid = a.atttypid \
              LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum \
              WHERE a.attrelid = {TABLE} AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum"
@@ -480,7 +493,7 @@ impl DbSession {
                 original: Some(column.clone()),
                 data_type: at(&row, 1),
                 nullable: !yes(&row, 2),
-                default: row[3].clone(),
+                default: row[3].as_deref().map(without_comments),
                 auto_increment: parsed.autoincrement && !key.is_empty() && at(&row, 4) == "1",
                 generated: at(&row, 5) != "0",
                 collation: parsed.collations.get(&column.to_lowercase()).cloned(),
@@ -549,10 +562,9 @@ impl DbSession {
                 self.show(&format!("SHOW CREATE {kind} {target}")).await?.iter().map(|row| at(row, 1)).collect()
             }
             Engine::Postgres if table.is_view => {
-                let sql = "SELECT pg_get_viewdef((quote_ident($1) || '.' || quote_ident($2))::regclass, true)::text";
-                let rows = self.text(sql, &[&table.table.schema, &table.table.name]).await?;
-                let kind = if self.is_materialized(&table.table).await? { "MATERIALIZED VIEW" } else { "VIEW" };
-                vec![format!("CREATE {kind} {target} AS\n{}", rows.first().map(|row| at(row, 0)).unwrap_or_default().trim_end_matches(';'))]
+                let kind = if self.is_materialized(&table.table).await? { ObjectKind::MaterializedView } else { ObjectKind::View };
+                let TableRef { schema, name } = table.table.clone();
+                return self.object_source(&ObjectInfo { kind, schema, name, detail: String::new() }).await;
             }
             Engine::Postgres => create_table(engine, &self.design(&table.table).await?),
             Engine::Sqlite => {
@@ -560,7 +572,7 @@ impl DbSession {
                 rows.iter().map(|row| at(row, 1)).collect()
             }
         };
-        Ok(statements.iter().map(|sql| format!("{sql};")).collect::<Vec<_>>().join("\n\n"))
+        Ok(statements.iter().map(|sql: &String| closed(sql)).collect::<Vec<_>>().join("\n\n"))
     }
 
     // ---------- Planning ----------
@@ -592,7 +604,7 @@ impl DbSession {
         let engine = self.engine();
         let q = |name: &str| quote(engine, name);
         let mut mode = if engine == Engine::Mysql { PlanMode::Immediate } else { PlanMode::Transaction };
-        let (mut leave, mut enter) = (None, None);
+        let (mut leave, mut enter, mut settings) = (None, None, None);
         let not_here = || AppError::new("db_not_supported", "this kind of database cannot do that");
         let statements = match change {
             SchemaChange::CreateDatabase { name, charset, collation, owner, encoding } => {
@@ -691,7 +703,14 @@ impl DbSession {
                 check_name(&new_name)?;
                 vec![rename_table(engine, &table, &new_name)]
             }
-            SchemaChange::CopyTable { table, new_name, with_rows } => self.copy_plan(&table, &new_name, with_rows).await?,
+            SchemaChange::CopyTable { table, new_name, with_rows } => {
+                if engine == Engine::Mysql && with_rows {
+                    // A row may be numbered 0, which the server would give a new number.
+                    let mode = self.show("SELECT @@SESSION.sql_mode").await?.first().map(|row| at(row, 0)).unwrap_or_default();
+                    settings = Some(Settings { sql_mode: format!("{mode},NO_AUTO_VALUE_ON_ZERO").trim_start_matches(',').into(), time_zone: None });
+                }
+                self.copy_plan(&table, &new_name, with_rows).await?
+            }
             SchemaChange::EmptyTables { tables } => match engine {
                 Engine::Postgres => vec![format!("TRUNCATE TABLE {}", tables.iter().map(|table| qualified(engine, table)).collect::<Vec<_>>().join(", "))],
                 _ => {
@@ -725,12 +744,12 @@ impl DbSession {
                 vec![format!("REFRESH MATERIALIZED VIEW {}", qualified(engine, &target))]
             }
             SchemaChange::CreateUser { user, password, flags } => self.create_user(&user, password, flags)?,
-            SchemaChange::AlterUser { user, password, flags } => self.alter_user(&user, password, flags)?,
+            SchemaChange::AlterUser { user, password, flags } => self.alter_user(&user, password, flags).await?,
             SchemaChange::DropUser { user } => self.drop_user(&user)?,
             SchemaChange::Grant { user, scope, privileges, grantable } => self.privileges(&user, &scope, &privileges, true, grantable)?,
             SchemaChange::Revoke { user, scope, privileges, grantable } => self.privileges(&user, &scope, &privileges, false, grantable)?,
         };
-        Ok(SchemaPlan { leave, enter, ..SchemaPlan::new(statements, mode) })
+        Ok(SchemaPlan { leave, enter, settings, ..SchemaPlan::new(statements, mode) })
     }
 
     async fn copy_plan(&mut self, table: &TableRef, new_name: &str, with_rows: bool) -> Result<Vec<String>> {
@@ -754,13 +773,34 @@ impl DbSession {
                 create_table(engine, &design)
             }
         };
+        let mut counters: Vec<String> = design.columns.iter().filter(|column| column.auto_increment).map(|column| column.name.clone()).collect();
+        if engine == Engine::Postgres {
+            // LIKE takes over the default as it is: the copy would draw its numbers from the
+            // original's sequence. It gets one of its own.
+            let sql = "SELECT a.attname::text, format('AS %s INCREMENT BY %s MINVALUE %s MAXVALUE %s START WITH %s CACHE %s%s', \
+                              s.data_type, s.increment_by, s.min_value, s.max_value, s.start_value, s.cache_size, CASE WHEN s.cycle THEN ' CYCLE' ELSE '' END) \
+                       FROM pg_attribute a JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum \
+                       JOIN pg_depend o ON o.classid = 'pg_class'::regclass AND o.refclassid = 'pg_class'::regclass AND o.refobjid = a.attrelid AND o.refobjsubid = a.attnum AND o.deptype = 'a' \
+                       JOIN pg_class c ON c.oid = o.objid AND c.relkind = 'S' JOIN pg_namespace n ON n.oid = c.relnamespace \
+                       JOIN pg_sequences s ON s.schemaname = n.nspname AND s.sequencename = c.relname \
+                       WHERE a.attrelid = (quote_ident($1) || '.' || quote_ident($2))::regclass AND pg_get_expr(d.adbin, d.adrelid) ~ '^nextval\\(''[^,]*''::regclass\\)$' \
+                         AND EXISTS (SELECT 1 FROM pg_depend u WHERE u.classid = 'pg_attrdef'::regclass AND u.objid = d.oid AND u.refobjid = c.oid) ORDER BY a.attnum";
+            for row in self.text(sql, &[&table.schema, &table.name]).await? {
+                let column = at(&row, 0);
+                let sequence = qualified(engine, &TableRef { schema: table.schema.clone(), name: format!("{new_name}_{column}_seq") });
+                out.push(format!("CREATE SEQUENCE {sequence} {}", at(&row, 1)));
+                out.push(format!("ALTER TABLE {to} ALTER COLUMN {} SET DEFAULT nextval({}::regclass)", quote(engine, &column), literal(engine, &sequence)));
+                out.push(format!("ALTER SEQUENCE {sequence} OWNED BY {to}.{}", quote(engine, &column)));
+                counters.push(column);
+            }
+        }
         if with_rows {
             let columns: Vec<String> = design.columns.iter().filter(|column| !column.generated).map(|column| quote(engine, &column.name)).collect();
             let columns = columns.join(", ");
             let overriding = if engine == Engine::Postgres { " OVERRIDING SYSTEM VALUE" } else { "" };
             out.push(format!("INSERT INTO {to} ({columns}){overriding} SELECT {columns} FROM {from}"));
             if engine == Engine::Postgres {
-                out.extend(design.columns.iter().filter(|column| column.auto_increment).map(|column| continue_identity(&copy, &column.name)));
+                out.extend(counters.iter().map(|column| continue_identity(&copy, column)));
             }
         }
         Ok(out)
@@ -791,7 +831,7 @@ impl DbSession {
         Ok(SchemaDone { tx: self.tx, current: self.current_database().await? })
     }
 
-    async fn run_each(&mut self, statements: &[String]) -> Result<()> {
+    pub(super) async fn run_each(&mut self, statements: &[String]) -> Result<()> {
         for sql in statements {
             self.exec(sql).await?;
         }
@@ -819,8 +859,7 @@ impl DbSession {
                 self.tx.open = false;
             }
             (Err(_), false) => {
-                let _ = self.exec("ROLLBACK TO SAVEPOINT awan_schema").await;
-                let _ = self.exec("RELEASE SAVEPOINT awan_schema").await;
+                self.back_to("awan_schema").await;
             }
         }
         if ran.is_ok() {
@@ -829,7 +868,25 @@ impl DbSession {
         ran
     }
 
+    async fn use_settings(&mut self, settings: &Settings) -> Result<()> {
+        let word = |text: &str| literal(Engine::Mysql, text);
+        let zone = settings.time_zone.as_ref().map(|zone| format!(", time_zone = {}", word(zone))).unwrap_or_default();
+        self.exec(&format!("SET SESSION sql_mode = {}{zone}", word(&settings.sql_mode))).await
+    }
+
     async fn run_at_once(&mut self, plan: &SchemaPlan) -> Result<()> {
+        let Some(settings) = plan.settings.as_ref().filter(|_| self.engine() == Engine::Mysql) else {
+            return self.run_statements(plan).await;
+        };
+        let own = self.show("SELECT @@SESSION.sql_mode, @@SESSION.time_zone").await?.into_iter().next().unwrap_or_default();
+        let own = Settings { sql_mode: at(&own, 0), time_zone: Some(at(&own, 1)) };
+        self.use_settings(settings).await?;
+        let ran = self.run_statements(plan).await;
+        self.use_settings(&own).await?;
+        ran
+    }
+
+    async fn run_statements(&mut self, plan: &SchemaPlan) -> Result<()> {
         let from = self.database.clone();
         let leaving = self.engine() == Engine::Postgres && plan.leave.is_some() && plan.leave == from;
         if leaving {
@@ -906,24 +963,24 @@ fn mysql_default(value: Option<String>, mariadb: bool, data_type: &str, extra: &
 
 impl DbSessions {
     pub async fn schemas(&self, session_id: &str) -> Result<Vec<String>> {
-        self.session(session_id)?.lock().await.schemas().await
+        read!(self, session_id, session => session.schemas())
     }
 
     pub async fn database_options(&self, session_id: &str, name: Option<&str>) -> Result<DatabaseOptions> {
-        self.session(session_id)?.lock().await.database_options(name).await
+        read!(self, session_id, session => session.database_options(name))
     }
 
     pub async fn design(&self, session_id: &str, table: &TableRef) -> Result<TableDesign> {
-        self.session(session_id)?.lock().await.design(table).await
+        read!(self, session_id, session => session.design(table))
     }
 
     pub async fn source(&self, session_id: &str, table: &TableInfo) -> Result<String> {
-        self.session(session_id)?.lock().await.source(table).await
+        read!(self, session_id, session => session.source(table))
     }
 
     /// The statements a change needs. Nothing runs.
     pub async fn plan(&self, session_id: &str, change: SchemaChange) -> Result<SchemaPlan> {
-        self.session(session_id)?.lock().await.plan(change).await
+        read!(self, session_id, session => session.plan(change))
     }
 
     /// `password` takes the place of `PASSWORD_MARK` in the statements.
@@ -932,18 +989,18 @@ impl DbSessions {
     }
 
     pub async fn objects(&self, session_id: &str, database: &str) -> Result<Vec<ObjectInfo>> {
-        self.session(session_id)?.lock().await.objects(database).await
+        read!(self, session_id, session => session.objects(database))
     }
 
     pub async fn object_source(&self, session_id: &str, object: &ObjectInfo) -> Result<String> {
-        self.session(session_id)?.lock().await.object_source(object).await
+        read!(self, session_id, session => session.object_source(object))
     }
 
     pub async fn users(&self, session_id: &str) -> Result<Vec<UserInfo>> {
-        self.session(session_id)?.lock().await.users().await
+        read!(self, session_id, session => session.users())
     }
 
     pub async fn grants(&self, session_id: &str, user: &UserRef) -> Result<Vec<Grant>> {
-        self.session(session_id)?.lock().await.grants(user).await
+        read!(self, session_id, session => session.grants(user))
     }
 }

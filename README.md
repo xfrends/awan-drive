@@ -347,7 +347,9 @@ kiri, tab di kanan.
   prosedur bisa dipanggil lewat klik kanan → **Panggil di query baru**. Kalau server tidak bisa
   mengganti di tempat, objeknya dihapus lalu dibuat lagi (terlihat di pratinjau): di PostgreSQL dan
   SQLite dalam transaksi, di MySQL definisi lama dipasang lagi kalau yang baru gagal. Di PostgreSQL,
-  hak akses dan komentar pada materialized view tidak ikut dipulihkan; indeksnya ikut.
+  hak akses, komentar, pemilik, dan indeks, trigger, atau rule-nya ikut dipasang lagi (hak dan komentar per
+  kolom tidak). Mengganti namanya di SQL berarti mengganti nama: yang lama dihapus. `sql_mode` dan zona
+  waktu objek MariaDB/MySQL tetap seperti saat dibuat.
 - **User dan hak akses** (tombol ⋯, MariaDB/MySQL dan PostgreSQL): buat dan hapus user, ganti
   password, beri dan cabut hak pada server, database, schema, atau tabel. Password tidak pernah
   ditampilkan di pratinjau SQL. Di PostgreSQL, hak schema dan tabel yang tampil adalah milik
@@ -408,7 +410,8 @@ kiri, tab di kanan.
   di dalam transaksi (`BEGIN`) dan belum tersimpan sampai **Commit** di bar atas; **Rollback**
   membatalkannya. Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya. Jendela
   lain belum melihat perubahan sebelum di-commit. Menutup jendela atau keluar dari app dengan
-  perubahan yang belum di-commit akan ditanyakan dulu (lalu di-rollback). MariaDB langsung
+  perubahan yang belum di-commit, atau saat ekspor, impor, dump, atau file SQL masih berjalan, akan
+  ditanyakan dulu (lalu di-rollback). MariaDB langsung
   menyimpan `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, dan `RENAME` walaupun di dalam transaksi, jadi
   app bertanya dulu sebelum menjalankannya. PostgreSQL dan SQLite bisa me-rollback perintah itu.
   Membuat, mengubah, atau menghapus database, dan membuat ulang tabel SQLite, juga langsung
@@ -565,7 +568,7 @@ Versi dan SHA-256 keduanya di-pin di `scripts/fetch-rclone.mjs` dan
 - **Jendela file**: `cargo test -p awan-core` menguji SFTP terhadap server SFTP di dalam proses,
   dan FTP/FTPS (termasuk sertifikat self-signed) terhadap server FTP kecil di dalam tes.
 - **Jendela database**: `cargo test -p awan-core` menguji SQLite (menjelajah, mengubah baris,
-  mode aman, mengubah struktur tabel, view, trigger, ekspor/impor, dump yang dimuat kembali); `tests/db.rs` dan `tests/db_schema.rs` menguji MariaDB/PostgreSQL bila server uji diberikan lewat
+  mode aman, mengubah struktur tabel, view, trigger, ekspor/impor, dump yang dimuat kembali); `tests/db.rs`, `tests/db_schema.rs`, dan `tests/db_review.rs` menguji MariaDB/PostgreSQL bila server uji diberikan lewat
   `AWAN_TEST_MYSQL` / `AWAN_TEST_POSTGRES`.
 - **Paket `.deb`/AppImage**: belum diuji dengan tangan.
 - **Windows**: belum diuji sama sekali (kode, installer, maupun pemasangan WinFsp).

@@ -138,7 +138,7 @@ async fn exercise(engine: Engine, server: Server) {
     let other = sessions.open(&connections, &ssh, &saved.id, "w2", false).await.unwrap();
     let seen = sessions.query(&other.session_id, "SELECT count(*) FROM awan_items WHERE name = 'fig'").await.unwrap();
     assert_eq!(count(&seen), "0");
-    assert_eq!(sessions.pending_count(), 1);
+    assert_eq!(sessions.unfinished().changes, 1);
     sessions.commit(id).await.unwrap();
     let seen = sessions.query(&other.session_id, "SELECT price, made FROM awan_items WHERE id = 1").await.unwrap();
     assert_eq!(text(&seen.results[0].rows[0][0]), "3.00");

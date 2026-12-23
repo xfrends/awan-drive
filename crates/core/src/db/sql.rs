@@ -18,6 +18,13 @@ pub(super) fn qualified(engine: Engine, table: &TableRef) -> String {
     }
 }
 
+/// With its semicolon: on a line of its own when the last line may end in a comment.
+pub(super) fn closed(sql: &str) -> String {
+    let sql = sql.trim_end();
+    let comment = sql.lines().last().is_some_and(|line| line.contains("--") || line.contains('#'));
+    format!("{sql}{};", if comment { "\n" } else { "" })
+}
+
 /// The `n`th parameter (from 1); PostgreSQL casts it to `cast` (a column type).
 pub(super) fn param(engine: Engine, n: usize, cast: Option<&str>) -> String {
     match (engine, cast) {

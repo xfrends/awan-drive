@@ -18,6 +18,8 @@ export interface Tab {
   reload(): Promise<void>;
   /** Something typed here would be lost by closing. */
   dirty?(): boolean;
+  /** What it shows was given another name elsewhere. */
+  renamed?(name: string): void;
   /** Called once the tab is gone. */
   closed?(): void;
   setTitle(title: string): void;

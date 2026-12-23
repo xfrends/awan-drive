@@ -5,11 +5,11 @@ use super::ddl::{create_table, literal};
 use super::design::TableDesign;
 use super::export::Inserts;
 use super::job::{Job, NewFile};
-use super::objects::{ObjectInfo, ObjectKind};
+use super::objects::{pg_view_options, trigger_state, ObjectInfo, ObjectKind};
 use super::saved::Engine;
 use super::schema::{at, yes};
 use super::session::{DbSession, DbSessions};
-use super::sql::{qualified, quote};
+use super::sql::{closed, qualified, quote};
 use super::types::*;
 use crate::error::Result;
 use serde::Serialize;
@@ -81,7 +81,7 @@ struct Dump<'a> {
 
 impl Dump<'_> {
     fn put(&mut self, sql: &str) -> Result<()> {
-        self.file.write(&format!("{};\n", sql.trim_end().trim_end_matches(';')))
+        self.file.write(&(closed(sql.trim_end().trim_end_matches(';')) + "\n"))
     }
 
     fn title(&mut self, text: &str) -> Result<()> {
@@ -158,9 +158,9 @@ impl DbSession {
             return Ok(());
         }
         // Each runs under the mode it was made in.
-        let sql = "SELECT 'r', routine_name, sql_mode FROM information_schema.routines WHERE routine_schema = ? \
-                   UNION ALL SELECT 't', trigger_name, sql_mode FROM information_schema.triggers WHERE trigger_schema = ? \
-                   UNION ALL SELECT 'e', event_name, sql_mode FROM information_schema.events WHERE event_schema = ?";
+        let sql = "SELECT 'r', routine_name, sql_mode, NULL FROM information_schema.routines WHERE routine_schema = ? \
+                   UNION ALL SELECT 't', trigger_name, sql_mode, NULL FROM information_schema.triggers WHERE trigger_schema = ? \
+                   UNION ALL SELECT 'e', event_name, sql_mode, time_zone FROM information_schema.events WHERE event_schema = ?";
         let schema = objects[0].schema.clone();
         let modes = self.text(sql, &[&schema, &schema, &schema]).await?;
         dump.file.write("\nDELIMITER ;;\n")?;
@@ -172,11 +172,16 @@ impl DbSession {
             };
             if let Some(mode) = modes.iter().find(|row| at(row, 0) == kind && at(row, 1) == object.name) {
                 dump.file.write(&format!("SET SQL_MODE = {};;\n", literal(Engine::Mysql, &at(mode, 2))))?;
+                // Its times are written, and meant, in the zone it was made in.
+                if let Some(zone) = &mode[3] {
+                    dump.file.write(&format!("SET TIME_ZONE = {};;\n", literal(Engine::Mysql, zone)))?;
+                }
             }
             let source = self.object_source(object).await?;
-            dump.file.write(&format!("{};;\n", without_definer(source.trim_end_matches(';'))))?;
+            dump.file.write(&format!("{};\n", closed(&without_definer(source.trim_end_matches(';')))))?;
         }
         dump.file.write("DELIMITER ;\n")?;
+        dump.put("SET TIME_ZONE = '+00:00'")?;
         dump.put("SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO'")
     }
 
@@ -236,6 +241,29 @@ impl DbSession {
             dump.put(&format!("CREATE EXTENSION IF NOT EXISTS {} WITH SCHEMA {}", quote(engine, &at(&row, 0)), quote(engine, &at(&row, 1))))?;
         }
 
+        // As JSON: what a collation holds differs between versions of the server.
+        let sql = format!(
+            "SELECT n.nspname::text, x.collname::text, x.collprovider::text, COALESCE(j ->> 'colllocale', j ->> 'colliculocale', x.collcollate)::text, x.collcollate::text, x.collctype::text, \
+                    COALESCE(j ->> 'collisdeterministic', 'true')::text, (j ->> 'collicurules')::text \
+             FROM pg_collation x JOIN pg_namespace n ON n.oid = x.collnamespace, to_jsonb(x) j WHERE {PG_OWN} AND {} ORDER BY x.oid",
+            pg_not_extension("pg_collation", "x.oid")
+        );
+        for row in self.text(&sql, &[]).await? {
+            let word = |index: usize| literal(engine, &at(&row, index));
+            let mut parts = match at(&row, 2).as_str() {
+                "i" => format!("provider = icu, locale = {}", word(3)),
+                "b" => format!("provider = builtin, locale = {}", word(3)),
+                _ => format!("provider = libc, lc_collate = {}, lc_ctype = {}", word(4), word(5)),
+            };
+            if at(&row, 6) == "false" {
+                parts += ", deterministic = false";
+            }
+            if row[7].is_some() {
+                parts += &format!(", rules = {}", word(7));
+            }
+            dump.put(&format!("CREATE COLLATION {} ({parts})", qualified(engine, &TableRef { schema: at(&row, 0), name: at(&row, 1) })))?;
+        }
+
         // Types, in the order they were made: one may use another.
         let sql = format!(
             "SELECT n.nspname::text, t.typname::text, t.typtype::text, \
@@ -293,11 +321,14 @@ impl DbSession {
         let sql = format!(
             "SELECT n.nspname::text, c.relname::text, c.relkind::text, pg_get_partkeydef(c.oid)::text, pg_get_expr(c.relpartbound, c.oid)::text, \
                     (SELECT quote_ident(pn.nspname) || '.' || quote_ident(p.relname) FROM pg_inherits i JOIN pg_class p ON p.oid = i.inhparent \
-                       JOIN pg_namespace pn ON pn.oid = p.relnamespace WHERE i.inhrelid = c.oid LIMIT 1), c.relispartition::text, c.oid::text \
+                       JOIN pg_namespace pn ON pn.oid = p.relnamespace WHERE i.inhrelid = c.oid LIMIT 1), c.relispartition::text, c.oid::text, \
+                    (SELECT i.inhparent::text FROM pg_inherits i WHERE i.inhrelid = c.oid LIMIT 1) \
              FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE {PG_OWN} AND c.relkind IN ('r', 'p', 'f') AND {table_not_extension} \
              ORDER BY c.relispartition, c.oid"
         );
-        let tables = self.text(&sql, &[]).await?;
+        // A table made a part of another may be older than it.
+        let tables = self.text(&sql, &[]).await?.into_iter().map(|row| (at(&row, 7), row[8].iter().cloned().collect(), row)).collect();
+        let tables = uses_last(tables);
         let mut identities = Vec::new();
         let mut split_rows = Vec::new();
         for row in &tables {
@@ -351,9 +382,18 @@ impl DbSession {
         }
         for (table, column) in &identities {
             let target = qualified(engine, table);
-            let sql = "SELECT pg_sequence_last_value(pg_get_serial_sequence($1, $2)::regclass)::text, \
-                              (SELECT attidentity::text FROM pg_attribute WHERE attrelid = $1::regclass AND attname = $2)";
+            // How it counts, unless in the usual way.
+            let sql = "SELECT pg_sequence_last_value(s.seqrelid)::text, \
+                              (SELECT attidentity::text FROM pg_attribute WHERE attrelid = $1::regclass AND attname = $2), \
+                              CASE WHEN (s.seqstart, s.seqincrement, s.seqmin, s.seqcache, s.seqcycle) <> (1, 1, 1, 1, false) \
+                                     OR s.seqmax <> CASE s.seqtypid WHEN 'smallint'::regtype THEN 32767 WHEN 'integer'::regtype THEN 2147483647 ELSE 9223372036854775807 END \
+                                   THEN format('SET INCREMENT BY %s SET MINVALUE %s SET MAXVALUE %s SET START WITH %s SET CACHE %s SET %s RESTART', \
+                                               s.seqincrement, s.seqmin, s.seqmax, s.seqstart, s.seqcache, CASE WHEN s.seqcycle THEN 'CYCLE' ELSE 'NO CYCLE' END) END \
+                       FROM pg_sequence s WHERE s.seqrelid = pg_get_serial_sequence($1, $2)::regclass";
             let row = self.text(sql, &[&target, column]).await?.into_iter().next().unwrap_or_default();
+            if let Some(counting) = row.get(2).cloned().flatten() {
+                dump.put(&format!("ALTER TABLE {target} ALTER COLUMN {} {counting}", quote(engine, column)))?;
+            }
             if let Some(last) = row.first().cloned().flatten().filter(|_| dump.data) {
                 dump.put(&format!("SELECT pg_catalog.setval(pg_get_serial_sequence({}, {}), {last}, true)", literal(engine, &target), literal(engine, column)))?;
             }
@@ -396,14 +436,15 @@ impl DbSession {
             "SELECT c.oid::text, n.nspname::text, c.relname::text, c.relkind::text, pg_get_viewdef(c.oid)::text, \
                     (SELECT json_agg(DISTINCT d.refobjid::text) FROM pg_rewrite r JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = r.oid \
                        WHERE r.ev_class = c.oid AND d.refclassid = 'pg_class'::regclass)::text, \
-                    (SELECT string_agg(pg_get_indexdef(indexrelid), E';\\n' ORDER BY indexrelid) FROM pg_index WHERE indrelid = c.oid)::text \
-             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE {PG_OWN} AND c.relkind IN ('v', 'm') AND {table_not_extension} ORDER BY c.oid"
+                    (SELECT string_agg(pg_get_indexdef(indexrelid), E';\\n' ORDER BY indexrelid) FROM pg_index WHERE indrelid = c.oid)::text, {} \
+             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE {PG_OWN} AND c.relkind IN ('v', 'm') AND {table_not_extension} ORDER BY c.oid",
+            pg_view_options("c")
         );
         let views = self.text(&sql, &[]).await?;
         let views = views.into_iter().map(|row| (at(&row, 0), serde_json::from_str(&at(&row, 5)).unwrap_or_default(), row)).collect();
         for row in uses_last(views) {
             let kind = if at(&row, 3) == "m" { "MATERIALIZED VIEW" } else { "VIEW" };
-            dump.put(&format!("CREATE {kind} {} AS\n{}", qualified(engine, &TableRef { schema: at(&row, 1), name: at(&row, 2) }), at(&row, 4)))?;
+            dump.put(&format!("CREATE {kind} {}{} AS\n{}", qualified(engine, &TableRef { schema: at(&row, 1), name: at(&row, 2) }), at(&row, 7), at(&row, 4)))?;
             if row[6].is_some() {
                 dump.put(&at(&row, 6))?;
             }
@@ -412,12 +453,16 @@ impl DbSession {
             dump.put(&at(row, 0))?;
         }
         let sql = format!(
-            "SELECT pg_get_triggerdef(t.oid)::text FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace \
+            "SELECT pg_get_triggerdef(t.oid)::text, t.tgenabled::text, n.nspname::text, c.relname::text, t.tgname::text FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace \
              WHERE {PG_OWN} AND NOT t.tgisinternal AND {table_not_extension} \
                AND NOT (c.relispartition AND EXISTS (SELECT 1 FROM pg_inherits i JOIN pg_trigger p ON p.tgrelid = i.inhparent WHERE i.inhrelid = c.oid AND p.tgname = t.tgname)) ORDER BY t.oid"
         );
         for row in self.text(&sql, &[]).await? {
             dump.put(&at(&row, 0))?;
+            let target = qualified(engine, &TableRef { schema: at(&row, 2), name: at(&row, 3) });
+            if let Some(state) = trigger_state(&at(&row, 1), &target, &quote(engine, &at(&row, 4))) {
+                dump.put(&state)?;
+            }
         }
         let checks = [
             ("policies", "SELECT 1::text FROM pg_policy LIMIT 1".to_string()),

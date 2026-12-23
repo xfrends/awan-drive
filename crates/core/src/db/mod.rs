@@ -60,7 +60,7 @@ pub use objects::*;
 pub use queries::*;
 pub use saved::*;
 pub use schema::*;
-pub use session::{test_connection, DbSessions, QUERY_ROW_LIMIT};
+pub use session::{test_connection, DbSessions, Unfinished, QUERY_ROW_LIMIT};
 pub use split::split_statements;
 pub use sql::{statement_kind, StatementKind};
 pub use types::*;

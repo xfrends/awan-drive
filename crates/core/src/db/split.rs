@@ -32,6 +32,22 @@ enum Body {
     Routine,
 }
 
+/// What an END closes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Block {
+    Begin,
+    Case,
+}
+
+/// After these comes a name or a value, so BEGIN or END there is a column.
+fn wants_name(previous: &str) -> bool {
+    matches!(previous.as_bytes(), [c] if c.is_ascii_punctuation() && !b"_);:'".contains(c))
+        || matches!(
+            previous,
+            "SET" | "SELECT" | "DISTINCT" | "FROM" | "INTO" | "UPDATE" | "WHERE" | "HAVING" | "ON" | "BY" | "OF" | "AND" | "OR" | "XOR" | "NOT" | "IN" | "LIKE" | "BETWEEN"
+        )
+}
+
 pub(super) struct Splitter {
     engine: Engine,
     delimiter: String,
@@ -44,8 +60,11 @@ pub(super) struct Splitter {
     conditional: bool,
     body: Body,
     words: u32,
+    /// The word, or the sign, before this one (`'` after a string).
     previous: String,
-    depth: i32,
+    blocks: Vec<Block>,
+    /// What the last END closed.
+    closed: Option<Block>,
     parens: i32,
 }
 
@@ -67,7 +86,8 @@ impl Splitter {
             body: Body::Unknown,
             words: 0,
             previous: String::new(),
-            depth: 0,
+            blocks: Vec::new(),
+            closed: None,
             parens: 0,
         }
     }
@@ -90,7 +110,8 @@ impl Splitter {
         if !bare.trim().is_empty() {
             out.push(Statement { text: text.trim().to_string(), bare: bare.trim().to_string(), line: self.start });
         }
-        (self.body, self.words, self.depth, self.parens) = (Body::Unknown, 0, 0, 0);
+        (self.body, self.words, self.parens) = (Body::Unknown, 0, 0);
+        self.blocks.clear();
         self.previous.clear();
     }
 
@@ -113,17 +134,29 @@ impl Splitter {
                 _ => {}
             }
         } else {
+            let last = self.previous.as_str();
             match word.as_str() {
-                "CASE" if self.previous == "END" => {}
-                "BEGIN" => self.depth += 1,
-                "CASE" if self.depth > 0 => self.depth += 1,
-                "END" => self.depth -= 1,
+                "BEGIN" if self.parens <= 0 && !wants_name(last) => self.blocks.push(Block::Begin),
+                "CASE" if !self.blocks.is_empty() && last != "." && last != "END" => self.blocks.push(Block::Case),
+                "END" => {
+                    let ends = match self.blocks.last() {
+                        Some(Block::Begin) => matches!(last, ";" | "BEGIN" | "ATOMIC"),
+                        Some(Block::Case) => !wants_name(last) && !matches!(last, "CASE" | "WHEN" | "THEN" | "ELSE"),
+                        None => false,
+                    };
+                    self.closed = if ends { self.blocks.pop() } else { None };
+                }
                 // `END IF` closes something that was not counted.
-                "IF" | "LOOP" | "WHILE" | "REPEAT" | "FOR" if self.previous == "END" => self.depth += 1,
+                "IF" | "LOOP" | "WHILE" | "REPEAT" | "FOR" if last == "END" => self.blocks.extend(self.closed.take()),
                 _ => {}
             }
         }
         self.previous = word;
+    }
+
+    fn sign(&mut self, sign: char) {
+        self.previous.clear();
+        self.previous.push(sign);
     }
 
     fn splits_here(&self) -> bool {
@@ -131,7 +164,7 @@ impl Splitter {
             return false;
         }
         // Somebody who set a delimiter took care of the bodies.
-        self.delimiter != ";" || (self.depth <= 0 && (self.parens <= 0 || self.engine != Engine::Postgres))
+        self.delimiter != ";" || (self.blocks.is_empty() && (self.parens <= 0 || self.engine != Engine::Postgres))
     }
 
     /// Take one line, with its line break; statements that end in it go to `out`.
@@ -157,6 +190,11 @@ impl Splitter {
                         }
                         j += 1;
                         if bytes[j - 1] == end {
+                            // Doubled, it stands for itself and the string goes on.
+                            if at(j) == end {
+                                j += 1;
+                                continue;
+                            }
                             self.state = State::Normal;
                             break;
                         }
@@ -217,6 +255,7 @@ impl Splitter {
                 let escape_string = i > 0 && at(i - 1).eq_ignore_ascii_case(&b'e') && (i == 1 || !is_word(at(i - 2)));
                 let escapes = (mysql && quote != b'`') || (self.engine == Engine::Postgres && quote == b'\'' && escape_string);
                 self.push(&line[i..=i]);
+                self.sign('\'');
                 self.state = State::Quote { end: quote, escapes };
                 i + 1
             }
@@ -254,6 +293,7 @@ impl Splitter {
                     return i + 1;
                 }
                 self.push(&line[i..=j]);
+                self.sign('\'');
                 self.state = State::Dollar(line[i..=j].to_string());
                 j + 1
             }
@@ -272,6 +312,9 @@ impl Splitter {
                     b'(' => self.parens += 1,
                     b')' => self.parens -= 1,
                     _ => {}
+                }
+                if !other.is_ascii_whitespace() {
+                    self.sign(char::from(other));
                 }
                 self.push(&line[i..=i]);
                 i + 1
@@ -324,6 +367,8 @@ mod tests {
         assert_eq!(count(Postgres, r"SELECT 'C:\'; SELECT 2"), 2);
         assert_eq!(count(Postgres, r"SELECT E'a\'; b'; SELECT 2"), 2);
         assert_eq!(count(Sqlite, r"SELECT 'C:\'; SELECT 2"), 2);
+        assert_eq!(count(Postgres, r"INSERT INTO notes VALUES (E'it''s \'; x'); UPDATE t SET a = 1"), 2);
+        assert_eq!(count(Postgres, r"SELECT E'''\'; x', '', ''''; SELECT 1"), 2);
         assert_eq!(count(Mysql, "SELECT 5--3; SELECT 2"), 2);
         assert_eq!(count(Postgres, "/* a /* b; */ c; */ SELECT 1; SELECT 'é;';"), 2);
         assert_eq!(split_statements(Mysql, "/*!40101 DELETE FROM t */;"), ["DELETE FROM t"]);
@@ -340,6 +385,21 @@ mod tests {
         assert_eq!(count(Postgres, "CREATE OR REPLACE FUNCTION f() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT 1; SELECT 2; END; SELECT 1"), 2);
         assert_eq!(count(Postgres, "CREATE TRIGGER t BEFORE INSERT ON a FOR EACH ROW EXECUTE FUNCTION f(); SELECT 1"), 2);
         assert_eq!(count(Mysql, "CREATE TABLE t (begin int); SELECT 1"), 2);
+        // A block that ends right before the next statement.
+        for body in [
+            "SET x = CASE a WHEN 1 THEN 2 END; IF x THEN SET y = 1; END IF;",
+            "SET x = CASE a WHEN 1 THEN 2 END; CASE x WHEN 1 THEN SET y = 1; END CASE;",
+            "BEGIN SET x = 1; END; IF x THEN SET y = 1; END IF; WHILE x DO SET x = 0; END WHILE;",
+            "DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN END; l: LOOP LEAVE l; END LOOP l; REPEAT SET x = 1; UNTIL x END REPEAT;",
+            "CASE WHEN a THEN IF b THEN SET x = 1; END IF; ELSE BEGIN END; END CASE;",
+            "UPDATE log SET end = new.end, begin = new.begin WHERE end = 1 AND begin < end; SELECT end, begin FROM log ORDER BY end;",
+            "SELECT CASE WHEN end > 1 THEN end ELSE end END, (CASE a WHEN 1 THEN 2 END) FROM log; IF a THEN SET x = 1; END IF;",
+        ] {
+            assert_eq!(count(Mysql, &format!("CREATE PROCEDURE p() BEGIN {body} END; DROP TABLE t;")), 2, "{body}");
+        }
+        assert_eq!(count(Mysql, "CREATE TRIGGER t BEFORE UPDATE ON a FOR EACH ROW SET NEW.x = CASE WHEN 1 THEN 2 END; SELECT 1"), 2);
+        let end = "CREATE TRIGGER t AFTER UPDATE OF end, begin ON slots WHEN new.begin > 1 AND new.end BEGIN UPDATE log SET end = new.end; DELETE FROM queue; END; SELECT 1";
+        assert_eq!(count(Sqlite, end), 2);
         let delimited = "DELIMITER ;;\nCREATE TRIGGER t BEFORE INSERT ON a FOR EACH ROW SET x = 1; SET y = 2;;\nDELIMITER ;\nSELECT 1;";
         assert_eq!(count(Mysql, delimited), 2);
         let mut splitter = Splitter::new(Mysql);

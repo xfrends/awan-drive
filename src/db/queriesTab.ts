@@ -83,7 +83,7 @@ export function openQueries(): void {
     if (!name || name === query.name) return;
     try {
       await api.dbQuerySave(id, query.id, name, query.sql);
-      openTabs.find((tab) => tab.key === `saved:${query.id}`)?.setTitle(name);
+      openTabs.find((tab) => tab.key === `saved:${query.id}`)?.renamed?.(name);
     } catch (err) {
       fail(err);
     }

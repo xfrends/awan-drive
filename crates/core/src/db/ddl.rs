@@ -156,9 +156,27 @@ fn plain_default(text: &str) -> bool {
         || (matches!(upper.chars().next(), Some('X' | 'B')) && quoted(&text[1..]))
 }
 
+/// Whether one pair of parentheses holds all of it: `(a + b)`, not `(a) + (b)`.
+fn wrapped(text: &str) -> bool {
+    let (mut depth, mut quote) = (0, None);
+    for (i, c) in text.char_indices() {
+        match (quote, c) {
+            (Some(open), _) if c == open => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"' | '`') => quote = Some(c),
+            (None, '(') => depth += 1,
+            (None, ')') => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return i > 0 && i + 1 == text.len();
+        }
+    }
+    false
+}
+
 fn default_sql(engine: Engine, text: &str) -> String {
-    let wrapped = text.starts_with('(') && text.ends_with(')');
-    if engine == Engine::Postgres || wrapped || plain_default(text) {
+    if engine == Engine::Postgres || wrapped(text) || plain_default(text) {
         text.to_string()
     } else {
         format!("({text})")
@@ -172,7 +190,7 @@ fn column_sql(engine: Engine, column: &ColumnDesign, primary_key: &[String]) -> 
         // A collation outlives a change of type only between text types.
         let kind = column.data_type.to_ascii_lowercase();
         if engine != Engine::Mysql || ["char", "text", "enum", "set"].iter().any(|word| kind.contains(word)) {
-            sql += &format!(" COLLATE {}", if engine == Engine::Postgres { quote(engine, collation) } else { collation.clone() });
+            sql += &format!(" COLLATE {collation}");
         }
     }
     if column.generated {
@@ -587,7 +605,7 @@ fn alter_postgres(current: &TableDesign, want: &TableDesign) -> Result<Vec<Strin
             out.push(change("DROP DEFAULT".into()));
         }
         if retyped {
-            let collate = column.collation.as_ref().map(|name| format!(" COLLATE {}", quote(pg, name))).unwrap_or_default();
+            let collate = column.collation.as_ref().map(|name| format!(" COLLATE {name}")).unwrap_or_default();
             out.push(change(format!("TYPE {0}{collate} USING {1}::{0}", column.data_type, quote(pg, &column.name))));
         }
         if let Some(default) = column.default.as_ref().filter(|_| redefault) {

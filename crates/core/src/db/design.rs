@@ -17,7 +17,7 @@ pub struct ColumnDesign {
     pub comment: String,
     /// Computed by the server. It can be renamed or dropped here, not redefined.
     pub generated: bool,
-    /// Kept so that redefining a column does not lose them.
+    /// Kept so that redefining a column does not lose them. The collation is as SQL writes it.
     pub collation: Option<String>,
     pub on_update: Option<String>,
     pub check: Option<String>,

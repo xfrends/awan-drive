@@ -64,6 +64,11 @@ export function openQuery(sql = '', saved: SavedQuery | null = null): void {
   const dirty = () => link !== null && editor.value !== link.sql;
   const markDirty = () => tab.tabEl.classList.toggle('dirty', dirty());
 
+  const renamed = (name: string) => {
+    if (link) link = { ...link, name };
+    tab.setTitle(name);
+  };
+
   /** The selection, or the statement the cursor is in (or right after), or everything. */
   function pick(all: boolean): string {
     const text = editor.value;
@@ -184,10 +189,10 @@ export function openQuery(sql = '', saved: SavedQuery | null = null): void {
     } catch (err) {
       output.replaceChildren(el('pre', 'query-error', errorText(asAppError(err))));
       status.textContent = '';
-      // Stopping a change in SQLite takes the whole transaction with it.
+      // Stopping a change in SQLite takes the whole transaction with it; so do some errors in MariaDB.
       const now = await api.dbTx(sessionId).catch(() => null);
       if (now) setTx(now);
-      if (now && pending > 0 && !now.open) toast(t('dbw.txLost', { count: pending }), 'warn');
+      if (now && pending > 0 && !now.open) toast(t(engine === 'mysql' ? 'dbw.txEnded' : 'dbw.txLost', { count: pending }), 'warn');
     } finally {
       running = false;
       runButton.disabled = runAllButton.disabled = explainButton.disabled = false;
@@ -208,7 +213,7 @@ export function openQuery(sql = '', saved: SavedQuery | null = null): void {
   });
 
   const tab = addTab(
-    { kind: 'query', key: link ? `saved:${link.id}` : `q${queryCount}`, page, title: link?.name ?? `SQL ${queryCount}`, reload: async () => {}, dirty, closed: editor.destroy },
+    { kind: 'query', key: link ? `saved:${link.id}` : `q${queryCount}`, page, title: link?.name ?? `SQL ${queryCount}`, reload: async () => {}, dirty, renamed, closed: editor.destroy },
     '⌘',
   );
   // It may have been opened with text that differs from what is saved.

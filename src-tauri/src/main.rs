@@ -81,6 +81,8 @@ struct QuitBlocked {
     transfers: usize,
     /// Database windows with changes not yet committed.
     db_changes: usize,
+    /// Database windows still running something.
+    db_busy: usize,
 }
 
 fn init_core(app: &AppHandle) -> Result<Arc<Core>> {
@@ -112,10 +114,10 @@ pub fn quit(app: &AppHandle, force: bool) {
     std::thread::spawn(move || {
         let terminals = app.state::<TerminalState>();
         let (sessions, transfers) = (terminals.session_count(), terminals.files.transfer_count());
-        let db_changes = terminals.dbs.pending_count();
-        if !force && sessions + transfers + db_changes > 0 {
+        let databases = terminals.dbs.unfinished();
+        if !force && sessions + transfers + databases.changes + databases.busy > 0 {
             show_main(&app);
-            let blocked = QuitBlocked { pending_uploads: 0, in_use: false, ssh_sessions: sessions, transfers, db_changes };
+            let blocked = QuitBlocked { pending_uploads: 0, in_use: false, ssh_sessions: sessions, transfers, db_changes: databases.changes, db_busy: databases.busy };
             let _ = app.emit("quit-blocked", blocked);
             return;
         }
@@ -124,7 +126,7 @@ pub fn quit(app: &AppHandle, force: bool) {
             let failures = if pending_uploads > 0 { Vec::new() } else { core.shutdown(force) };
             if !force && (pending_uploads > 0 || !failures.is_empty()) {
                 show_main(&app);
-                let _ = app.emit("quit-blocked", QuitBlocked { pending_uploads, in_use: !failures.is_empty(), ssh_sessions: 0, transfers: 0, db_changes: 0 });
+                let _ = app.emit("quit-blocked", QuitBlocked { pending_uploads, in_use: !failures.is_empty(), ssh_sessions: 0, transfers: 0, db_changes: 0, db_busy: 0 });
                 let _ = app.emit("drives-changed", ());
                 return;
             }

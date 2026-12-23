@@ -17,7 +17,7 @@ pub(super) struct ParsedTable {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum Kind {
+pub(super) enum Kind {
     Word,
     Quoted,
     Text,
@@ -25,15 +25,15 @@ enum Kind {
 }
 
 #[derive(Debug, Clone, Copy)]
-struct Token {
-    kind: Kind,
-    start: usize,
-    end: usize,
+pub(super) struct Token {
+    pub kind: Kind,
+    pub start: usize,
+    pub end: usize,
     /// Open parentheses before this token (a parenthesis counts as outside its own group).
-    depth: usize,
+    pub depth: usize,
 }
 
-fn tokens(sql: &str) -> Vec<Token> {
+pub(super) fn tokens(sql: &str) -> Vec<Token> {
     let bytes = sql.as_bytes();
     let mut out = Vec::new();
     let (mut i, mut depth) = (0, 0usize);
@@ -85,13 +85,27 @@ fn tokens(sql: &str) -> Vec<Token> {
     out
 }
 
-fn unquote(text: &str) -> String {
+pub(super) fn unquote(text: &str) -> String {
     let mut chars = text.chars();
     match chars.next() {
         Some(quote @ ('"' | '`' | '\'')) => text[1..text.len() - 1].replace(&format!("{quote}{quote}"), &quote.to_string()),
         Some('[') => text[1..text.len() - 1].to_string(),
         _ => text.to_string(),
     }
+}
+
+/// An expression without the comments in it.
+pub(super) fn without_comments(sql: &str) -> String {
+    let mut out = String::new();
+    let mut last = 0;
+    let end = Token { kind: Kind::Text, start: sql.len(), end: sql.len(), depth: 0 };
+    for token in tokens(sql).iter().chain([&end]) {
+        let between = &sql[last..token.start];
+        out += if between.trim().is_empty() { between } else { " " };
+        out += &sql[token.start..token.end];
+        last = token.end;
+    }
+    out.trim().to_string()
 }
 
 pub(super) fn parse_create_table(sql: &str) -> ParsedTable {
@@ -134,7 +148,7 @@ pub(super) fn parse_create_table(sql: &str) -> ParsedTable {
             } else if is(token, "CHECK") {
                 let end = item[i + 1..].iter().find(|token| token.kind == Kind::Mark(')') && token.depth == 1);
                 if let (Some(next), Some(end)) = (next, end) {
-                    parsed.checks.push((name.take(), sql[next.end..end.start].trim().to_string()));
+                    parsed.checks.push((name.take(), without_comments(&sql[next.end..end.start])));
                 }
             } else if is(token, "AUTOINCREMENT") {
                 parsed.autoincrement = true;

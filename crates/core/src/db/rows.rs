@@ -2,7 +2,7 @@
 
 use super::conn::{db_error, each, Conn};
 use super::saved::Engine;
-use super::session::{Bind, DbSession, DbSessions};
+use super::session::{read, Bind, DbSession, DbSessions};
 use super::sql::{param, qualified, quote};
 use super::types::*;
 use crate::error::{AppError, Result};
@@ -151,6 +151,6 @@ impl DbSessions {
     }
 
     pub async fn save_cell(&self, session_id: &str, table: &TableRef, key: &[CellValue], column: &str, path: &Path) -> Result<u64> {
-        self.session(session_id)?.lock().await.save_cell(table, key, column, path).await
+        read!(self, session_id, session => session.save_cell(table, key, column, path))
     }
 }

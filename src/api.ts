@@ -102,6 +102,8 @@ export interface QuitBlocked {
   transfers: number;
   /** Database windows with changes not yet committed. */
   dbChanges: number;
+  /** Database windows still running something. */
+  dbBusy: number;
 }
 
 /** MariaDB or MySQL (`mysql`), PostgreSQL, SQLite. */
@@ -386,6 +388,8 @@ export interface SchemaPlan {
   leave: string | null;
   enter: string | null;
   restore: string | null;
+  /** MariaDB and MySQL: session settings while the statements run. */
+  settings?: { sqlMode: string; timeZone: string | null } | null;
 }
 
 export interface SchemaDone {
