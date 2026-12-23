@@ -71,7 +71,7 @@ pub struct Grant {
 }
 
 fn word(privilege: &str) -> Result<&str> {
-    if privilege.is_empty() || !privilege.chars().all(|c| c.is_ascii_alphabetic() || c == ' ') {
+    if privilege.is_empty() || !privilege.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_')) {
         return Err(AppError::invalid(format!("not a privilege: {privilege}")));
     }
     Ok(privilege)
@@ -183,7 +183,7 @@ impl DbSession {
         }])
     }
 
-    pub(super) fn alter_user(&self, user: &UserRef, password: bool, flags: Option<UserFlags>) -> Result<Vec<String>> {
+    pub(super) async fn alter_user(&mut self, user: &UserRef, password: bool, flags: Option<UserFlags>) -> Result<Vec<String>> {
         self.needs_users()?;
         let who = self.user_sql(user);
         let mut out = Vec::new();
@@ -194,7 +194,14 @@ impl DbSession {
             return Ok(out);
         }
         if let Some(flags) = flags {
-            out.push(format!("ALTER ROLE {who} WITH {}", Self::flags_sql(flags)));
+            // Only what changes: the server refuses the mere word SUPERUSER from anybody else.
+            let known = self.users().await?.into_iter().find(|info| info.user.name == user.name);
+            let wanted = Self::flags_sql(flags);
+            let before = known.map(|info| Self::flags_sql(info.flags)).unwrap_or_default();
+            let changed: Vec<&str> = wanted.split(' ').filter(|word| !before.split(' ').any(|old| old == *word)).collect();
+            if !changed.is_empty() {
+                out.push(format!("ALTER ROLE {who} WITH {}", changed.join(" ")));
+            }
         }
         if password {
             out.push(format!("ALTER ROLE {who} WITH PASSWORD {PASSWORD_MARK}"));

@@ -57,7 +57,10 @@ export function toast(text: string, kind: 'error' | 'ok' | 'warn' = 'ok'): void 
 }
 
 export function fail(err: unknown): void {
-  toast(errorText(asAppError(err)), 'error');
+  const error = asAppError(err);
+  toast(errorText(error), 'error');
+  // The bar with Commit and Rollback has to go (session.ts).
+  if (error.code === 'db_tx_ended') window.dispatchEvent(new Event('db-tx-ended'));
 }
 
 // ---------- Questions and forms ----------

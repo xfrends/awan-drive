@@ -49,6 +49,11 @@ export function setTx(next: TxState): void {
   document.body.classList.toggle('unsafe', !tx.safeMode);
 }
 
+// The server ended the transaction by itself.
+window.addEventListener('db-tx-ended', () => {
+  if (sessionId) void api.dbTx(sessionId).then(setTx, () => {});
+});
+
 export async function finishTx(commit: boolean): Promise<void> {
   if (!sessionId) return;
   if (!commit && tx.pending > 0) {

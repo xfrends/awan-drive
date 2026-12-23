@@ -102,6 +102,8 @@ export interface QuitBlocked {
   transfers: number;
   /** Database windows with changes not yet committed. */
   dbChanges: number;
+  /** Database windows still running something. */
+  dbBusy: number;
 }
 
 /** MariaDB or MySQL (`mysql`), PostgreSQL, SQLite. */
@@ -386,6 +388,8 @@ export interface SchemaPlan {
   leave: string | null;
   enter: string | null;
   restore: string | null;
+  /** MariaDB and MySQL: session settings while the statements run. */
+  settings?: { sqlMode: string; timeZone: string | null } | null;
 }
 
 export interface SchemaDone {
@@ -871,6 +875,8 @@ async function preview<T>(command: string, args: Record<string, unknown>): Promi
         return [
           { schema: 'toko', name: 'barang', isView: false },
           { schema: 'toko', name: 'pelanggan', isView: false },
+          { schema: 'toko', name: 'pemasok', isView: false },
+          { schema: 'toko', name: 'pembelian', isView: false },
           { schema: 'toko', name: 'barang_murah', isView: true },
         ];
       case 'db_structure':
@@ -945,7 +951,7 @@ async function preview<T>(command: string, args: Record<string, unknown>): Promi
             { original: 'cari', name: 'cari', columns: ['nama'], unique: false, custom: true, definition: 'FULLTEXT (nama)', constraint: false },
           ],
           foreignKeys: [
-            { original: 'fk_pemasok', name: 'fk_pemasok', columns: ['pemasok_id'], refSchema: 'toko', refTable: 'pelanggan', refColumns: ['id'], onDelete: 'CASCADE', onUpdate: 'NO ACTION', custom: false },
+            { original: 'fk_pemasok', name: 'fk_pemasok', columns: ['pemasok_id'], refSchema: 'toko', refTable: 'pemasok', refColumns: ['id'], onDelete: 'CASCADE', onUpdate: 'NO ACTION', custom: false },
           ],
           checks: [{ original: 'harga_ok', name: 'harga_ok', expression: '`harga` >= 0' }],
         };
@@ -957,7 +963,18 @@ async function preview<T>(command: string, args: Record<string, unknown>): Promi
       case 'db_tx':
         return previewTx;
       case 'db_columns':
-        return [{ schema: 'toko', name: 'barang', columns: ['id', 'nama', 'harga', 'foto'] }];
+        return [
+          { schema: 'toko', name: 'barang', columns: ['id', 'nama', 'harga', 'pemasok_id', 'foto'], keys: ['id'] },
+          { schema: 'toko', name: 'pelanggan', columns: ['id', 'nama', 'telepon', 'alamat'], keys: ['id'] },
+          { schema: 'toko', name: 'pemasok', columns: ['id', 'nama', 'kota'], keys: ['id'] },
+          { schema: 'toko', name: 'pembelian', columns: ['id', 'barang_id', 'pelanggan_id', 'jumlah', 'tanggal'], keys: ['id'] },
+        ];
+      case 'db_relations': {
+        const relation = (from: string, column: string, to: string): Relation => ({
+          table: { schema: 'toko', name: from }, columns: [column], refTable: { schema: 'toko', name: to }, refColumns: ['id'],
+        });
+        return [relation('barang', 'pemasok_id', 'pemasok'), relation('pembelian', 'barang_id', 'barang'), relation('pembelian', 'pelanggan_id', 'pelanggan')];
+      }
       case 'db_queries':
         return {
           saved: [{ id: 'a1', name: 'Stok menipis', sql: 'SELECT nama FROM barang WHERE stok < 5;' }],

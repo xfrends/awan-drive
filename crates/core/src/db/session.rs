@@ -115,6 +115,19 @@ macro_rules! raw_results {
     }};
 }
 
+/// Read from a session without risking its open transaction (see `begin_read`).
+macro_rules! read {
+    ($sessions:expr, $id:expr, $session:ident => $work:expr) => {{
+        let shared = $sessions.session($id)?;
+        let mut $session = shared.lock().await;
+        let guarded = $session.begin_read().await?;
+        let outcome = $work.await;
+        $session.end_read(guarded, outcome.is_ok()).await;
+        outcome
+    }};
+}
+pub(super) use read;
+
 impl DbSession {
     pub(super) fn tunnel_port(&self) -> Option<u16> {
         self.tunnel.as_ref().map(|tunnel| tunnel.port).or(self.borrowed_port)
@@ -431,12 +444,22 @@ impl DbSession {
         Ok(result)
     }
 
-    /// The type to cast each parameter to (PostgreSQL), by column name.
+    /// The type to cast each parameter to (PostgreSQL), by column name. Without its length, and
+    /// for a domain with a length the type below it: a cast to `varchar(5)` cuts longer text off, while storing
+    /// it in such a column is refused.
     pub(super) async fn casts(&mut self, table: &TableRef) -> Result<HashMap<String, String>> {
         if self.engine() != Engine::Postgres {
             return Ok(HashMap::new());
         }
-        Ok(self.structure(table).await?.columns.into_iter().map(|column| (column.name, column.data_type)).collect())
+        let sql = "SELECT a.attname::text, format_type((WITH RECURSIVE base AS ( \
+                              SELECT t.oid, t.typtype, t.typbasetype, t.typtypmod FROM pg_type t WHERE t.oid = a.atttypid \
+                              UNION ALL SELECT t.oid, t.typtype, t.typbasetype, t.typtypmod FROM base JOIN pg_type t ON base.typtype = 'd' AND t.oid = base.typbasetype) \
+                            SELECT CASE WHEN bool_or(typtypmod <> -1) THEN max(oid::text) FILTER (WHERE typtype <> 'd') ELSE a.atttypid::text END::oid FROM base), -1)::text \
+                   FROM pg_attribute a WHERE a.attrelid = (quote_ident($1) || '.' || quote_ident($2))::regclass AND a.attnum > 0 AND NOT a.attisdropped";
+        let guarded = self.begin_read().await?;
+        let rows = self.text(sql, &[&table.schema, &table.name]).await;
+        self.end_read(guarded, rows.is_ok()).await;
+        Ok(rows?.iter().map(|row| (at(row, 0), at(row, 1))).collect())
     }
 
     /// Start a change: in safe mode inside the open transaction (opened first if needed),
@@ -460,28 +483,42 @@ impl DbSession {
                 self.exec("COMMIT").await?;
                 self.tx = TxState { safe_mode: false, ..TxState::default() };
             }
-            (Ok(_), false) => {
-                self.exec("RELEASE SAVEPOINT awan_change").await?;
-                self.tx.pending += 1;
-            }
+            (Ok(_), false) => match self.exec("RELEASE SAVEPOINT awan_change").await {
+                Ok(()) => self.tx.pending += 1,
+                // A trigger or the like committed: nothing waits any more.
+                Err(_) if self.engine() == Engine::Mysql => self.tx_ended(),
+                Err(err) => return Err(err),
+            },
             (Err(_), true) => {
                 let _ = self.exec("ROLLBACK").await;
                 self.tx.open = false;
             }
-            (Err(_), false) => self.back_to("awan_change").await,
+            (Err(_), false) => {
+                let waiting = self.tx.pending > 0;
+                if !self.back_to("awan_change").await && waiting {
+                    return outcome.map_err(|err| AppError::new("db_tx_ended", err.detail));
+                }
+            }
         }
         outcome
     }
 
-    /// Undo what came after a savepoint.
-    async fn back_to(&mut self, savepoint: &str) {
+    /// Undo what came after a savepoint. False when the server had ended the whole transaction:
+    /// SQLite does so when a change in it is interrupted, MariaDB at a deadlock (it is rolled
+    /// back) or a statement like CREATE (it is committed). The savepoint went with it.
+    pub(super) async fn back_to(&mut self, savepoint: &str) -> bool {
         let kept = self.exec(&format!("ROLLBACK TO SAVEPOINT {savepoint}")).await.is_ok();
         let _ = self.exec(&format!("RELEASE SAVEPOINT {savepoint}")).await;
-        // SQLite gives up the whole transaction when a change in it is interrupted.
-        if !kept && self.engine() == Engine::Sqlite {
-            self.tx.open = false;
-            self.tx.pending = 0;
+        if !kept && self.engine() != Engine::Postgres {
+            self.tx_ended();
+            return false;
         }
+        true
+    }
+
+    fn tx_ended(&mut self) {
+        self.tx.open = false;
+        self.tx.pending = 0;
     }
 
     pub(super) async fn run_bound(&mut self, sql: &str, binds: &[Bind]) -> Result<u64> {
@@ -607,7 +644,7 @@ impl DbSession {
             opened_here = true;
         }
         let guarded = self.tx.open && !controls;
-        if guarded && !opened_here {
+        if guarded {
             self.exec("SAVEPOINT awan_query").await?;
         }
         self.begin_running().await?;
@@ -618,16 +655,18 @@ impl DbSession {
         let mut implicit_commit = false;
         match &ran {
             Ok(_) => {
-                if guarded && !opened_here {
-                    // MariaDB ended the transaction at a DDL statement: the savepoint is gone.
-                    if !(ddl && self.engine() == Engine::Mysql) {
-                        self.exec("RELEASE SAVEPOINT awan_query").await?;
+                // MariaDB ends the transaction at a DDL statement, or in a procedure that commits:
+                // the savepoint is gone.
+                let mut ended = ddl && self.engine() == Engine::Mysql && self.tx.open;
+                if guarded && !ended {
+                    match self.exec("RELEASE SAVEPOINT awan_query").await {
+                        Err(_) if self.engine() == Engine::Mysql => ended = true,
+                        released => released?,
                     }
                 }
-                if ddl && self.engine() == Engine::Mysql && self.tx.open {
+                if ended {
                     implicit_commit = had_pending;
-                    self.tx.open = false;
-                    self.tx.pending = 0;
+                    self.tx_ended();
                 } else if guarded {
                     self.tx.pending += writes;
                 }
@@ -664,6 +703,10 @@ impl DbSession {
 
     pub(super) async fn finish(&mut self, commit: bool) -> Result<TxState> {
         if self.tx.open {
+            if commit && self.engine() == Engine::Postgres {
+                // After an error PostgreSQL answers COMMIT by rolling back, without saying so.
+                self.exec("SELECT 1").await?;
+            }
             self.exec(if commit { "COMMIT" } else { "ROLLBACK" }).await?;
         }
         self.tx.open = false;
@@ -705,6 +748,15 @@ pub async fn test_connection(ssh: &SshManager, connection: &DbConnection, passwo
     version
 }
 
+/// Database windows with something to lose.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Unfinished {
+    /// Changes not yet committed.
+    pub changes: usize,
+    /// A query, import, export, dump or SQL file still running (changes may wait behind it).
+    pub busy: usize,
+}
+
 impl DbSessions {
     pub(super) fn session(&self, session_id: &str) -> Result<Shared> {
         self.sessions
@@ -736,7 +788,7 @@ impl DbSessions {
     }
 
     pub async fn columns(&self, session_id: &str, database: &str) -> Result<Vec<TableColumns>> {
-        self.session(session_id)?.lock().await.columns(database).await
+        read!(self, session_id, session => session.columns(database))
     }
 
     /// Connect a database window. See `SshManager::open` about `trust_new` (for the SSH host).
@@ -772,7 +824,7 @@ impl DbSessions {
     }
 
     pub async fn databases(&self, session_id: &str) -> Result<Vec<String>> {
-        self.session(session_id)?.lock().await.databases().await
+        read!(self, session_id, session => session.databases())
     }
 
     /// Switch to another database (PostgreSQL reconnects, so no transaction may be open).
@@ -781,11 +833,11 @@ impl DbSessions {
     }
 
     pub async fn tables(&self, session_id: &str, database: &str) -> Result<Vec<TableInfo>> {
-        self.session(session_id)?.lock().await.tables(database).await
+        read!(self, session_id, session => session.tables(database))
     }
 
     pub async fn structure(&self, session_id: &str, table: &TableRef) -> Result<Structure> {
-        self.session(session_id)?.lock().await.structure(table).await
+        read!(self, session_id, session => session.structure(table))
     }
 
     pub async fn rows(&self, session_id: &str, table: &TableRef, offset: u64, limit: u32, order: Option<(String, bool)>, filter: Option<String>) -> Result<ResultSet> {
@@ -859,14 +911,21 @@ impl DbSessions {
         ended.into_iter().for_each(end);
     }
 
-    /// Sessions with changes not yet committed.
-    pub fn pending_count(&self) -> usize {
-        self.sessions
-            .lock()
-            .unwrap()
-            .values()
-            .filter(|entry| entry.session.try_lock().map(|session| session.tx.pending > 0).unwrap_or(false))
-            .count()
+    /// What ending every session now would cut short.
+    pub fn unfinished(&self) -> Unfinished {
+        let mut out = Unfinished::default();
+        for entry in self.sessions.lock().unwrap().values() {
+            // Exports, dumps and SQL files work beside the session, which stays free.
+            let working = entry.job.lock().unwrap().is_some();
+            match entry.session.try_lock() {
+                Ok(session) => {
+                    out.changes += usize::from(session.tx.pending > 0);
+                    out.busy += usize::from(working);
+                }
+                Err(_) => out.busy += 1,
+            }
+        }
+        out
     }
 }
 

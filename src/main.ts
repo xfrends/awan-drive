@@ -89,12 +89,13 @@ async function init(): Promise<void> {
 
   document.querySelector<HTMLButtonElement>('#quit')!.addEventListener('click', () => void api.quitApp(false));
   onQuitBlocked(async (info) => {
-    const terminals = info.sshSessions > 0 || info.transfers > 0 || info.dbChanges > 0;
+    const terminals = info.sshSessions > 0 || info.transfers > 0 || info.dbChanges > 0 || info.dbBusy > 0;
     const text = terminals
         ? [
             info.sshSessions > 0 ? t('quit.sessions', { count: info.sshSessions }) : '',
             info.transfers > 0 ? t('quit.transfers', { count: info.transfers }) : '',
             info.dbChanges > 0 ? t('quit.dbChanges', { count: info.dbChanges }) : '',
+            info.dbBusy > 0 ? t('quit.dbBusy', { count: info.dbBusy }) : '',
           ]
             .filter(Boolean)
             .join(' ')

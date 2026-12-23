@@ -3,9 +3,11 @@
 //! run again, and `save_plan` works out how it replaces the old one.
 
 use super::saved::Engine;
-use super::schema::{at, yes, PlanMode, SchemaPlan};
+use super::schema::{at, yes, PlanMode, SchemaPlan, Settings};
 use super::session::DbSession;
-use super::sql::{qualified, quote};
+use super::split::split_statements;
+use super::sql::{closed, qualified, quote};
+use super::sqlite_sql::{tokens, unquote, Kind};
 use super::types::TableRef;
 use crate::error::{AppError, Result};
 use serde::{Deserialize, Serialize};
@@ -72,6 +74,66 @@ fn or_replace(sql: &str) -> String {
     }
     let rest = sql[6..].trim_start();
     if starts_with_word(rest, "OR") { sql.to_string() } else { format!("CREATE OR REPLACE {rest}") }
+}
+
+/// `CREATE OR REPLACE x` as `CREATE x`.
+fn plain_create(sql: &str) -> String {
+    let words = tokens(sql);
+    let is = |index: usize, word: &str| words.get(index).is_some_and(|token| token.kind == Kind::Word && sql[token.start..token.end].eq_ignore_ascii_case(word));
+    match words.get(3) {
+        Some(rest) if is(0, "CREATE") && is(1, "OR") && is(2, "REPLACE") => format!("CREATE {}", &sql[rest.start..]),
+        _ => sql.to_string(),
+    }
+}
+
+/// The name that follows `word` in a definition, part by part (schema first).
+fn name_after(engine: Engine, sql: &str, word: &str) -> Option<Vec<String>> {
+    let all = tokens(sql);
+    let is = |index: usize, word: &str| all.get(index).is_some_and(|token| token.kind == Kind::Word && sql[token.start..token.end].eq_ignore_ascii_case(word));
+    let mut i = (0..all.len()).find(|i| all[*i].depth == 0 && is(*i, word))? + 1;
+    if is(i, "IF") && is(i + 1, "NOT") && is(i + 2, "EXISTS") {
+        i += 3;
+    }
+    let mut parts = Vec::new();
+    loop {
+        let token = all.get(i)?;
+        let text = &sql[token.start..token.end];
+        parts.push(match token.kind {
+            Kind::Word if engine == Engine::Postgres => text.to_lowercase(),
+            Kind::Word => text.to_string(),
+            Kind::Quoted => unquote(text),
+            _ => return None,
+        });
+        if all.get(i + 1).is_none_or(|token| token.kind != Kind::Mark('.')) {
+            return Some(parts);
+        }
+        i += 2;
+    }
+}
+
+fn makes_view(sql: &str) -> bool {
+    let words = tokens(sql);
+    let mut words = words.iter().filter(|token| token.kind == Kind::Word).map(|token| sql[token.start..token.end].to_ascii_uppercase());
+    words.find(|word| ["VIEW", "FUNCTION", "PROCEDURE", "TRIGGER", "EVENT"].contains(&word.as_str())).is_some_and(|word| word == "VIEW")
+}
+
+/// SQL for the options of a PostgreSQL view (`security_invoker` and the like) as ` WITH (...)`.
+pub(super) fn pg_view_options(class: &str) -> String {
+    format!(
+        "(SELECT ' WITH (' || string_agg(quote_ident(split_part(o, '=', 1)) || '=' || quote_literal(substr(o, strpos(o, '=') + 1)), ', ') || ')' \
+          FROM unnest({class}.reloptions) o)::text"
+    )
+}
+
+/// What brings a new PostgreSQL trigger to the state `tgenabled` tells; nothing for the usual one.
+pub(super) fn trigger_state(enabled: &str, table: &str, trigger: &str) -> Option<String> {
+    let verb = match enabled {
+        "D" => "DISABLE",
+        "R" => "ENABLE REPLICA",
+        "A" => "ENABLE ALWAYS",
+        _ => return None,
+    };
+    Some(format!("ALTER TABLE {table} {verb} TRIGGER {trigger}"))
 }
 
 impl DbSession {
@@ -169,8 +231,9 @@ impl DbSession {
                 first(rows, column)
             }
             (Engine::Postgres, ObjectKind::View | ObjectKind::MaterializedView) => {
-                let body = first(self.text(&format!("SELECT pg_get_viewdef({regclass}, true)::text"), &binds).await?, 0);
-                body.map(|body| format!("CREATE {} {} AS\n{}", object.kind.sql(), self.object_target(object), statement(&body)))
+                let sql = format!("SELECT pg_get_viewdef(c.oid, true)::text, {} FROM pg_class c WHERE c.oid = {regclass}", pg_view_options("c"));
+                let rows = self.text(&sql, &binds).await?;
+                rows.first().map(|row| format!("CREATE {} {}{} AS\n{}", object.kind.sql(), self.object_target(object), at(row, 1), statement(&at(row, 0))))
             }
             (Engine::Postgres, ObjectKind::Function | ObjectKind::Procedure) => {
                 let sql = "SELECT pg_get_functiondef(p.oid)::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace \
@@ -194,7 +257,7 @@ impl DbSession {
                 first(self.text(&sql, &[&kind.sql().to_lowercase(), &object.name]).await?, 0)
             }
         };
-        sql.map(|sql| format!("{};", statement(&sql))).ok_or_else(missing)
+        sql.map(|sql| closed(statement(&sql))).ok_or_else(missing)
     }
 
     pub(super) fn drop_object(&self, object: &ObjectInfo) -> String {
@@ -210,27 +273,159 @@ impl DbSession {
         }
         let mode = if engine == Engine::Mysql { PlanMode::Immediate } else { PlanMode::Transaction };
         let mut plan = SchemaPlan::new(vec![sql.to_string()], mode);
+        if engine == Engine::Mysql && !makes_view(sql) {
+            plan.settings = self.made_under(object).await?;
+        }
         let Some(object) = object.filter(|_| starts_with_word(sql, "CREATE")) else { return Ok(plan) };
-        let in_place = match engine {
-            Engine::Mysql => object.kind == ObjectKind::View || self.is_mariadb().await?,
-            Engine::Postgres => matches!(object.kind, ObjectKind::View | ObjectKind::Function | ObjectKind::Procedure),
-            Engine::Sqlite => false,
-        };
-        if in_place {
-            plan.statements = vec![or_replace(sql)];
+        if engine == Engine::Mysql {
+            let named = name_after(engine, sql, object.kind.sql()).unwrap_or_default();
+            let other = named.last().is_some_and(|name| *name != object.name) || (named.len() > 1 && named[0] != object.schema);
+            if other {
+                // The new one first: when its name is taken, the old one is still there.
+                plan.statements = vec![plain_create(sql), self.drop_object(object)];
+            } else if object.kind == ObjectKind::View || self.is_mariadb().await? {
+                plan.statements = vec![or_replace(sql)];
+            } else {
+                plan.statements.insert(0, self.drop_object(object));
+                // MySQL has saved the drop by the time the new definition fails: put the old one back.
+                plan.restore = Some(statement(&self.object_source(object).await?).to_string());
+            }
+            return Ok(plan);
+        }
+        if engine == Engine::Postgres && matches!(object.kind, ObjectKind::View | ObjectKind::Function | ObjectKind::Procedure) {
+            plan.statements = self.replace_plan(object, sql).await?;
             return Ok(plan);
         }
         plan.statements.insert(0, self.drop_object(object));
-        if engine == Engine::Mysql {
-            // MySQL has saved the drop by the time the new definition fails: put the old one back.
-            plan.restore = Some(statement(&self.object_source(object).await?).to_string());
+        if engine == Engine::Postgres && object.kind == ObjectKind::Trigger {
+            let found = "SELECT t.tgenabled::text FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace \
+                         WHERE n.nspname = $1 AND t.tgname = $2 AND c.relname = $3 AND NOT t.tgisinternal";
+            let state = self.text(found, &[&object.schema, &object.name, &object.detail]).await?.first().map(|row| at(row, 0)).unwrap_or_default();
+            // As the new definition names them.
+            let full = |word: &str| name_after(engine, sql, word).unwrap_or_default().iter().map(|part| quote(engine, part)).collect::<Vec<_>>().join(".");
+            plan.statements.extend(trigger_state(&state, &full("ON"), &full("TRIGGER")));
         }
         if object.kind == ObjectKind::MaterializedView {
             // Its indexes go with it.
             let sql = "SELECT indexdef::text FROM pg_indexes WHERE schemaname = $1 AND tablename = $2 ORDER BY indexname";
             plan.statements.extend(self.text(sql, &[&object.schema, &object.name]).await?.iter().map(|row| at(row, 0)));
+            plan.statements.extend(self.belongings(object).await?);
         }
         Ok(plan)
+    }
+
+    /// MariaDB and MySQL: the settings an object was made under; for a new one, the server's own
+    /// rather than those of this connection.
+    async fn made_under(&mut self, object: Option<&ObjectInfo>) -> Result<Option<Settings>> {
+        let (sql, binds) = match object {
+            None => ("SELECT @@GLOBAL.sql_mode, @@GLOBAL.time_zone", vec![]),
+            Some(object) => {
+                let sql = match object.kind {
+                    ObjectKind::Trigger => "SELECT sql_mode, NULL FROM information_schema.triggers WHERE trigger_schema = ? AND trigger_name = ?",
+                    ObjectKind::Event => "SELECT sql_mode, time_zone FROM information_schema.events WHERE event_schema = ? AND event_name = ?",
+                    ObjectKind::Procedure => "SELECT sql_mode, NULL FROM information_schema.routines WHERE routine_schema = ? AND routine_name = ? AND routine_type = 'PROCEDURE'",
+                    _ => "SELECT sql_mode, NULL FROM information_schema.routines WHERE routine_schema = ? AND routine_name = ? AND routine_type = 'FUNCTION'",
+                };
+                (sql, vec![object.schema.as_str(), object.name.as_str()])
+            }
+        };
+        Ok(self.text(sql, &binds).await?.first().map(|row| Settings { sql_mode: at(row, 0), time_zone: row[1].clone() }))
+    }
+
+    /// PostgreSQL replaces a view or function only as long as its columns, parameters and result
+    /// stay, and under another name makes a second one. Which it is, the server knows best: try,
+    /// and take it back.
+    async fn replace_plan(&mut self, object: &ObjectInfo, sql: &str) -> Result<Vec<String>> {
+        let replace = vec![or_replace(sql)];
+        if split_statements(Engine::Postgres, sql).len() != 1 {
+            return Ok(replace);
+        }
+        match self.rehearse(object, &replace).await? {
+            Some(true) => Ok(replace),
+            Some(false) => Ok(vec![plain_create(sql), self.drop_object(object)]),
+            None => {
+                let mut again = vec![self.drop_object(object), plain_create(sql)];
+                again.extend(self.belongings(object).await?);
+                // Refused either way: the first answer says more.
+                Ok(if self.rehearse(object, &again).await?.is_some() { again } else { replace })
+            }
+        }
+    }
+
+    /// Run statements and undo them. None when they fail, else whether they changed the object.
+    async fn rehearse(&mut self, object: &ObjectInfo, statements: &[String]) -> Result<Option<bool>> {
+        let before = self.row_version(object).await?;
+        let opened = !self.tx.open;
+        self.exec(if opened { "BEGIN" } else { "SAVEPOINT awan_try" }).await?;
+        let outcome = match self.run_each(statements).await {
+            Ok(()) => self.row_version(object).await.map(|now| Some(now != before)),
+            Err(_) => Ok(None),
+        };
+        if opened {
+            self.exec("ROLLBACK").await?;
+        } else {
+            self.back_to("awan_try").await;
+        }
+        outcome
+    }
+
+    async fn row_version(&mut self, object: &ObjectInfo) -> Result<Option<String>> {
+        let rows = if object.kind == ObjectKind::View {
+            let sql = "SELECT concat(r.oid, '/', r.xmin, r.ctid)::text FROM pg_rewrite r JOIN pg_class c ON c.oid = r.ev_class JOIN pg_namespace n ON n.oid = c.relnamespace \
+                       WHERE n.nspname = $1 AND c.relname = $2 AND r.rulename = '_RETURN'";
+            self.text(sql, &[&object.schema, &object.name]).await?
+        } else {
+            let sql = "SELECT concat(p.oid, '/', p.xmin, p.ctid)::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace \
+                       WHERE n.nspname = $1 AND p.proname = $2 AND pg_get_function_identity_arguments(p.oid) = $3";
+            self.text(sql, &[&object.schema, &object.name, &object.detail]).await?
+        };
+        Ok(rows.first().map(|row| at(row, 0)))
+    }
+
+    /// PostgreSQL: what goes with an object when it is dropped, as statements that bring it back:
+    /// who may use it, its comment, a view's triggers and rules, and its owner.
+    async fn belongings(&mut self, object: &ObjectInfo) -> Result<Vec<String>> {
+        let (kind, target) = (object.kind.sql(), self.object_target(object));
+        let grants = "SELECT format('GRANT %s ON %s TO %s%s', a.privilege_type, $4::text, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE quote_ident(pg_get_userbyid(a.grantee)) END, \
+                                    CASE WHEN a.is_grantable THEN ' WITH GRANT OPTION' ELSE '' END) FROM it, aclexplode(it.acl) a WHERE a.grantee <> it.owner";
+        let comment = format!("SELECT 'COMMENT ON {kind} ' || $4 || ' IS ' || quote_literal(d.description) FROM it JOIN pg_description d ON d.objoid = it.oid AND d.classoid = it.class AND d.objsubid = 0");
+        let owner = format!("SELECT 'ALTER {kind} ' || $4 || ' OWNER TO ' || quote_ident(pg_get_userbyid(it.owner)) FROM it WHERE pg_get_userbyid(it.owner) <> current_user");
+        let routine = matches!(object.kind, ObjectKind::Function | ObjectKind::Procedure);
+        let (it, on, own) = if routine {
+            let public = "SELECT 'REVOKE ALL ON ' || $4 || ' FROM PUBLIC' FROM it WHERE it.acl IS NOT NULL";
+            (
+                "SELECT p.oid, 'pg_proc'::regclass::oid AS class, p.proowner AS owner, p.proacl AS acl FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace \
+                 WHERE n.nspname = $1 AND p.proname = $2 AND pg_get_function_identity_arguments(p.oid) = $3",
+                format!("{kind} {target}"),
+                vec![public],
+            )
+        } else {
+            let triggers = "SELECT pg_get_triggerdef(t.oid) FROM it JOIN pg_trigger t ON t.tgrelid = it.oid AND NOT t.tgisinternal WHERE $4 <> '' ORDER BY t.oid";
+            let rules = "SELECT pg_get_ruledef(r.oid) FROM it JOIN pg_rewrite r ON r.ev_class = it.oid AND r.rulename <> '_RETURN' WHERE $4 <> '' ORDER BY r.oid";
+            (
+                "SELECT c.oid, 'pg_class'::regclass::oid AS class, c.relowner AS owner, c.relacl AS acl FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace \
+                 WHERE n.nspname = $1 AND c.relname = $2 AND $3 = ''",
+                target.clone(),
+                vec![triggers, rules],
+            )
+        };
+        let detail = if routine { object.detail.as_str() } else { "" };
+        let mut out = Vec::new();
+        // The owner last: afterwards the rest may not be ours to change.
+        let queries = own.into_iter().chain([grants]).map(|sql| (sql, &on)).chain([(comment.as_str(), &target), (owner.as_str(), &target)]);
+        for (sql, name) in queries {
+            let rows = self.text(&format!("WITH it AS ({it}) {sql}"), &[&object.schema, &object.name, detail, name]).await?;
+            out.extend(rows.iter().map(|row| statement(&at(row, 0)).to_string()));
+        }
+        if !routine {
+            let states = "SELECT t.tgenabled::text, t.tgname::text FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace \
+                          WHERE n.nspname = $1 AND c.relname = $2 AND NOT t.tgisinternal";
+            let rows = self.text(states, &[&object.schema, &object.name]).await?;
+            let states = rows.iter().filter_map(|row| trigger_state(&at(row, 0), &target, &quote(Engine::Postgres, &at(row, 1))));
+            let place = out.iter().position(|sql| sql.contains(" OWNER TO ") && sql.starts_with("ALTER ")).unwrap_or(out.len());
+            out.splice(place..place, states);
+        }
+        Ok(out)
     }
 
     pub(super) fn rename_object(&self, object: &ObjectInfo, new_name: &str) -> Result<String> {
@@ -264,5 +459,17 @@ mod tests {
         assert_eq!(or_replace("CREATE or replace VIEW v AS SELECT 1"), "CREATE or replace VIEW v AS SELECT 1");
         assert_eq!(or_replace("CREATE\nORDERLY"), "CREATE OR REPLACE ORDERLY");
         assert_eq!(statement(" CREATE VIEW v AS SELECT 1 ;\n; "), "CREATE VIEW v AS SELECT 1");
+        assert_eq!(plain_create("create or  replace VIEW v AS SELECT 1"), "CREATE VIEW v AS SELECT 1");
+        assert_eq!(plain_create("CREATE VIEW v AS SELECT 1"), "CREATE VIEW v AS SELECT 1");
+    }
+
+    #[test]
+    fn names_are_found_in_definitions() {
+        let name = |engine, sql, word| name_after(engine, sql, word).unwrap_or_default().join("/");
+        assert_eq!(name(Engine::Mysql, "CREATE DEFINER=`trigger`@`%` TRIGGER IF NOT EXISTS `a``b` BEFORE INSERT ON t", "TRIGGER"), "a`b");
+        assert_eq!(name(Engine::Mysql, "CREATE /* FUNCTION x */ FUNCTION db.F() RETURNS INT", "FUNCTION"), "db/F");
+        assert_eq!(name(Engine::Postgres, "CREATE TRIGGER \"A b\" BEFORE UPDATE OF n ON Public.\"T\" FOR EACH ROW", "ON"), "public/T");
+        assert!(makes_view("CREATE ALGORITHM=UNDEFINED DEFINER=`a`@`%` SQL SECURITY DEFINER VIEW v AS SELECT 1"));
+        assert!(!makes_view("CREATE PROCEDURE p() SELECT * FROM view"));
     }
 }

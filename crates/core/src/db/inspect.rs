@@ -2,7 +2,7 @@
 
 use super::saved::Engine;
 use super::schema::at;
-use super::session::{DbSession, DbSessions};
+use super::session::{read, DbSession, DbSessions};
 use super::sql::quote;
 use super::types::*;
 use crate::error::{AppError, Result};
@@ -93,9 +93,11 @@ impl DbSession {
                 .await?
             }
             Engine::Postgres => {
+                // Inside a transaction the server keeps showing the first list it gave.
+                self.exec("SELECT pg_stat_clear_snapshot()").await?;
                 self.text(
                     "SELECT pid::text, usename::text, COALESCE(host(client_addr), 'local')::text, datname::text, \
-                            concat_ws(' · ', state, wait_event_type)::text, floor(extract(epoch FROM now() - COALESCE(state_change, backend_start)))::bigint::text, \
+                            concat_ws(' · ', state, wait_event_type)::text, floor(extract(epoch FROM clock_timestamp() - COALESCE(state_change, backend_start)))::bigint::text, \
                             query::text, CASE WHEN pid = pg_backend_pid() THEN '1' ELSE '' END \
                      FROM pg_stat_activity WHERE backend_type = 'client backend' ORDER BY state = 'idle', state_change",
                     &[],
@@ -140,20 +142,15 @@ impl DbSession {
 
 impl DbSessions {
     pub async fn relations(&self, session_id: &str, database: &str) -> Result<Vec<Relation>> {
-        self.session(session_id)?.lock().await.relations(database).await
+        read!(self, session_id, session => session.relations(database))
     }
 
     pub async fn processes(&self, session_id: &str) -> Result<Vec<Process>> {
-        self.session(session_id)?.lock().await.processes().await
+        read!(self, session_id, session => session.processes())
     }
 
     /// Stop what a connection is running, or end the connection.
     pub async fn end_process(&self, session_id: &str, id: &str, connection: bool) -> Result<()> {
-        let shared = self.session(session_id)?;
-        let mut session = shared.lock().await;
-        let guarded = session.begin_read().await?;
-        let outcome = session.end_process(id, connection).await;
-        session.end_read(guarded, outcome.is_ok()).await;
-        outcome
+        read!(self, session_id, session => session.end_process(id, connection))
     }
 }
