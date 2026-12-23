@@ -270,8 +270,8 @@ def toc(acc, items, lang='id'):
 T = {}
 T['id'] = dict(
  home_title='Awan Drive: drive S3, terminal SSH, file SFTP/FTP, dan database dalam satu aplikasi',
- home_desc='Awan Drive memasang bucket S3-compatible sebagai drive di file manager Windows dan Ubuntu, lengkap dengan terminal SSH, jendela file SFTP/FTP/FTPS, dan klien database MariaDB, PostgreSQL, dan SQLite. Gratis dan open source.',
- pill='<b>Baru</b>Jendela file SFTP/FTP dan database',
+ home_desc='Awan Drive memasang bucket S3-compatible sebagai drive di file manager Windows dan Ubuntu, lengkap dengan terminal SSH, jendela file SFTP/FTP/FTPS, dan klien database MariaDB, MySQL, PostgreSQL, dan SQLite. Gratis dan open source.',
+ pill='<b>Baru</b>Desain tabel, impor, ekspor, dan dump database',
  h1='Bucket, server, dan database Anda.<br><span class="gradtext">Satu aplikasi.</span>',
  lead='Awan Drive memasang bucket S3 sebagai drive di file manager, lalu melengkapinya dengan terminal SSH, jendela file SFTP/FTP, dan klien database. Tanpa akun dan tanpa langganan. Data tetap di tempat Anda.',
  see='Lihat fiturnya',
@@ -292,7 +292,7 @@ T['id'] = dict(
    ('drive', 'cloud', 'Bucket S3 sebagai drive', 'Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Fitur drive'),
    ('ssh', 'term', 'Terminal SSH dan lokal', 'Tab dan panel split seperti Terminator. Daftar server tersinkron dua arah dengan <code>~/.ssh/config</code>.', ['Password', 'Private key', 'Split'], 'ssh.html', 'Fitur terminal'),
    ('files', 'files', 'File lewat SFTP, FTP, FTPS', 'Dua panel, seret untuk memindahkan, antrean transfer yang bisa dihentikan. Ganti nama, hapus, dan chmod di server.', ['SFTP', 'FTP', 'FTPS'], 'ssh.html#files', 'Fitur file'),
-   ('db', 'db', 'Database dengan mode aman', 'Jelajahi dan ubah tabel, jalankan SQL. Perubahan baru tersimpan setelah Commit, langsung atau lewat host SSH.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Fitur database'),
+   ('db', 'db', 'Database dengan mode aman', 'Ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database. Langsung atau lewat host SSH, dengan Commit dan Rollback.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Fitur database'),
  ],
  q_h='Mulai dalam tiga langkah',
  q_sub='Yang Anda perlukan: bucket di penyedia S3-compatible beserta access key-nya. Server dan database bisa ditambahkan kapan saja.',
@@ -327,7 +327,8 @@ T['id'] = dict(
       ('Apakah file atau password saya dikirim ke server Awan Drive?', 'Tidak. Awan Drive tidak punya server. Aplikasi terhubung langsung ke penyedia penyimpanan, server, dan database Anda, dan rahasianya tersimpan di penyimpanan kunci sistem.'),
       ('Bisa dipakai hanya untuk SSH atau database, tanpa drive?', 'Bisa. Drive, SSH &amp; FTP, dan Database adalah bagian terpisah di menu kiri. Pakai yang Anda perlukan saja.'),
       ('Apakah <code>~/.ssh/config</code> saya diubah?', 'Hanya blok host yang Anda tambah, ubah, atau hapus dari aplikasi; komentar dan blok lain dibiarkan. Sebelum perubahan pertama, salinan aslinya disimpan sebagai <code>~/.ssh/config.awan-drive.bak</code>. Host bisa juga disimpan di aplikasi saja.'),
-      ('Bagaimana kalau saya salah mengubah data di database?', 'Dengan mode aman (menyala di tiap jendela baru), perubahan berjalan di dalam transaksi dan baru tersimpan setelah Anda menekan <b>Commit</b>. <b>Rollback</b> membatalkannya.'),
+      ('Bagaimana kalau saya salah mengubah data di database?', 'Dengan mode aman (menyala di tiap jendela baru), perubahan berjalan di dalam transaksi dan baru tersimpan setelah Anda menekan <b>Commit</b>. <b>Rollback</b> membatalkannya. Sebagian perintah langsung tersimpan, seperti <code>ALTER</code> di MariaDB atau menjalankan file <code>.sql</code>; app mengatakannya sebelum dijalankan.'),
+      ('Apakah perlu <code>mysqldump</code> atau <code>pg_dump</code> untuk menyalin database?', 'Tidak. App menulis satu file SQL berisi tabel, data, view, fungsi, dan trigger, lalu memuatnya kembali di database lain. User dan hak akses tidak ikut. Untuk cadangan penting, coba muat dulu hasilnya ke database kosong.'),
       ('Apakah bisa dipakai tanpa internet?', 'Drive mode <b>mirror</b> menyalin seluruh isi bucket ke komputer dan tetap bisa dibuka offline; perubahan dikirim saat koneksi kembali. Mode stream butuh internet untuk file yang belum ada di cache.'),
       ('Apakah ada versi macOS?', 'Belum. Saat ini Awan Drive tersedia untuk Windows dan Ubuntu.')],
  l_h='Batasan yang perlu diketahui',
@@ -340,8 +341,8 @@ T['id'] = dict(
 )
 T['en'] = dict(
  home_title='Awan Drive: S3 drives, SSH terminals, SFTP/FTP files, and databases in one app',
- home_desc='Awan Drive mounts S3-compatible buckets as drives in the Windows and Ubuntu file manager, with an SSH terminal, SFTP/FTP/FTPS file windows, and a MariaDB, PostgreSQL, and SQLite client. Free and open source.',
- pill='<b>New</b>SFTP/FTP file windows and databases',
+ home_desc='Awan Drive mounts S3-compatible buckets as drives in the Windows and Ubuntu file manager, with an SSH terminal, SFTP/FTP/FTPS file windows, and a MariaDB, MySQL, PostgreSQL, and SQLite client. Free and open source.',
+ pill='<b>New</b>Design tables, import, export, and dump databases',
  h1='Your buckets, servers, and databases.<br><span class="gradtext">One app.</span>',
  lead='Awan Drive mounts S3 buckets as drives in your file manager, then rounds them out with an SSH terminal, SFTP/FTP file windows, and a database client. No account, no subscription. Your data stays where it is.',
  see='See the features',
@@ -362,7 +363,7 @@ T['en'] = dict(
    ('drive', 'cloud', 'S3 buckets as drives', 'Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Drive features'),
    ('ssh', 'term', 'SSH and local terminals', 'Tabs and split panes like Terminator. The server list syncs both ways with <code>~/.ssh/config</code>.', ['Password', 'Private key', 'Split'], 'ssh.html', 'Terminal features'),
    ('files', 'files', 'Files over SFTP, FTP, FTPS', 'Two panes, drag to move, a transfer queue you can stop. Rename, delete, and chmod on the server.', ['SFTP', 'FTP', 'FTPS'], 'ssh.html#files', 'File features'),
-   ('db', 'db', 'Databases with safe mode', 'Browse and edit tables, run SQL. Changes are saved only when you Commit, directly or through an SSH host.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Database features'),
+   ('db', 'db', 'Databases with safe mode', 'Edit data, design tables, run SQL, import CSV, and dump databases. Direct or through an SSH host, with Commit and Rollback.', ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite'], 'db.html', 'Database features'),
  ],
  q_h='Get started in three steps',
  q_sub='All you need is a bucket at an S3-compatible provider and its access key. Servers and databases can be added any time.',
@@ -397,7 +398,8 @@ T['en'] = dict(
       ('Are my files or passwords sent to an Awan Drive server?', 'No. Awan Drive has no server. The app connects straight to your storage provider, servers, and databases, and the secrets stay in your system keychain.'),
       ('Can I use only SSH or databases, without drives?', 'Yes. Drive, SSH &amp; FTP, and Database are separate sections in the left menu. Use only what you need.'),
       ('Does it change my <code>~/.ssh/config</code>?', 'Only the host blocks you add, edit, or remove in the app; comments and other blocks are left alone. Before the first change, the original is saved as <code>~/.ssh/config.awan-drive.bak</code>. Hosts can also be kept in the app only.'),
-      ('What if I change the wrong data in a database?', 'With safe mode (on in every new window), changes run inside a transaction and are saved only when you press <b>Commit</b>. <b>Rollback</b> undoes them.'),
+      ('What if I change the wrong data in a database?', 'With safe mode (on in every new window), changes run inside a transaction and are saved only when you press <b>Commit</b>. <b>Rollback</b> undoes them. Some things are saved at once, such as <code>ALTER</code> on MariaDB or running a <code>.sql</code> file; the app says so before it runs them.'),
+      ('Do I need <code>mysqldump</code> or <code>pg_dump</code> to copy a database?', 'No. The app writes one SQL file with the tables, rows, views, functions, and triggers, and loads it into another database. Users and privileges are not included. For a backup that matters, load the file into an empty database first to check it.'),
       ('Does it work without internet?', 'A <b>mirror</b> drive copies the whole bucket to your computer and stays usable offline; changes are sent when the connection is back. Stream modes need internet for files that are not in the cache yet.'),
       ('Is there a macOS version?', 'Not yet. Awan Drive is available for Windows and Ubuntu for now.')],
  l_h='Limits worth knowing',
@@ -759,11 +761,11 @@ def db_page(lang):
     acc = 'db'
     hero = sub_hero(lang, acc, 'Database',
         'Ubah data dengan tenang.<br>Commit saat sudah yakin.' if id_ else 'Change data calmly.<br>Commit when you are sure.',
-        'Jelajahi tabel, ubah baris, dan jalankan SQL di MariaDB, MySQL, PostgreSQL, dan SQLite. Mode aman menahan setiap perubahan sampai Anda menekan Commit.' if id_ else
-        'Browse tables, edit rows, and run SQL on MariaDB, MySQL, PostgreSQL, and SQLite. Safe mode holds every change until you press Commit.',
+        'Ubah data, rancang tabel, jalankan SQL, lalu impor, ekspor, atau dump. Untuk MariaDB, MySQL, PostgreSQL, dan SQLite, dengan mode aman yang menunggu Commit Anda.' if id_ else
+        'Edit data, design tables, run SQL, then import, export, or dump. For MariaDB, MySQL, PostgreSQL, and SQLite, with a safe mode that waits for your Commit.',
         ['MariaDB', 'MySQL', 'PostgreSQL', 'SQLite', 'Tunnel SSH' if id_ else 'SSH tunnel', 'TLS'],
         'db', 'Jendela database: tabel barang di MariaDB dengan satu perubahan menunggu Commit' if id_ else 'Database window: the barang table in MariaDB with one change waiting for Commit', 2000, 1240)
-    tc = toc(acc, [('connections', 'Koneksi' if id_ else 'Connections'), ('safe', 'Mode aman' if id_ else 'Safe mode'), ('tables', 'Tabel' if id_ else 'Tables'), ('sql', 'SQL'), ('keys', 'Pintasan' if id_ else 'Shortcuts')], lang)
+    tc = toc(acc, [('connections', 'Koneksi' if id_ else 'Connections'), ('safe', 'Mode aman' if id_ else 'Safe mode'), ('tables', 'Data'), ('design', 'Desain' if id_ else 'Design'), ('relations', 'Relasi' if id_ else 'Relations'), ('sql', 'SQL'), ('move', 'Impor &amp; dump' if id_ else 'Import &amp; dump'), ('keys', 'Pintasan' if id_ else 'Shortcuts')], lang)
     if id_:
         txs = [('begin', 'BEGIN', 'otomatis'), ('pend', "UPDATE barang SET harga = 15750", 'menunggu'), ('pend', "DELETE FROM barang WHERE id = 24", 'menunggu')]
         txe = '<div class="tx-end"><span class="no">Rollback</span><span class="ok">Commit</span></div>'
@@ -783,28 +785,55 @@ def db_page(lang):
     body += '  </div></section>\n  <section id="safe" class="soft"><div class="wrap">\n'
     if id_:
         body += feat(acc, 'Mode aman', 'Tidak ada yang final sampai Commit', 'Mode aman menyala di setiap jendela baru. Setiap perubahan, dari tabel maupun SQL, berjalan di dalam transaksi dan belum tersimpan sampai Anda menekan <b>Commit</b> di bar atas. <b>Rollback</b> membatalkan semuanya.', tx,
-            ['Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya', 'Menutup jendela atau keluar dengan perubahan tertunda akan ditanyakan dulu', 'MariaDB langsung menyimpan <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>; app bertanya dulu sebelum menjalankannya', 'Membuat atau menghapus database dan membuat ulang tabel SQLite juga langsung tersimpan, dan app mengatakannya dulu', 'PostgreSQL dan SQLite bisa me-rollback perubahan struktur lainnya'], flip=True)
+            ['Perubahan yang gagal dibatalkan sendiri tanpa merusak transaksinya', 'Menutup jendela atau keluar dengan perubahan tertunda, atau saat impor dan dump masih berjalan, akan ditanyakan dulu', 'MariaDB langsung menyimpan <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>; app bertanya dulu sebelum menjalankannya', 'Membuat atau menghapus database dan membuat ulang tabel SQLite juga langsung tersimpan, dan app mengatakannya dulu', 'PostgreSQL dan SQLite bisa me-rollback perubahan struktur lainnya'], flip=True)
     else:
         body += feat(acc, 'Safe mode', 'Nothing is final until Commit', 'Safe mode is on in every new window. Every change, from a table or from SQL, runs inside a transaction and is not saved until you press <b>Commit</b> in the top bar. <b>Rollback</b> undoes it all.', tx,
-            ['A change that fails is undone by itself without breaking the transaction', 'Closing the window or quitting with pending changes asks first', 'MariaDB saves <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code> at once; the app asks before running them', 'Creating or dropping a database and rebuilding an SQLite table are saved at once too, and the app says so first', 'PostgreSQL and SQLite can roll back other schema changes'], flip=True)
+            ['A change that fails is undone by itself without breaking the transaction', 'Closing the window or quitting asks first when changes are pending, or an import or dump is still running', 'MariaDB saves <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code> at once; the app asks before running them', 'Creating or dropping a database and rebuilding an SQLite table are saved at once too, and the app says so first', 'PostgreSQL and SQLite can roll back other schema changes'], flip=True)
     body += '  </div></section>\n  <section id="tables"><div class="wrap">\n'
     if id_:
-        body += feat(acc, 'Tabel', 'Data dan struktur, di tab', 'Tab <b>Data</b> menampilkan 100 baris per halaman: urutkan dengan klik judul kolom, saring dengan kondisi <code>WHERE</code>. Tab <b>Struktur</b> menampilkan kolom, tipe, null, bawaan, primary key, dan indeks.',
+        body += feat(acc, 'Data', 'Ubah baris langsung di tabel', 'Tab <b>Data</b> menampilkan 100 baris per halaman: urutkan dengan klik judul kolom, saring dengan kondisi <code>WHERE</code>. Tab <b>Struktur</b> dan <b>SQL</b> menampilkan kolom, indeks, dan perintah pembuatnya.',
             img(lang, 'db', 'Tab Data tabel barang dengan kolom id, nama, harga, dan foto', 2000, 1240, dark=True),
-            ['Klik dua kali sel untuk mengubahnya; klik kanan untuk NULL atau formulir baris', '<b>Tambah baris</b> dan <b>Hapus</b> untuk baris yang dipilih', 'Baris ditemukan lewat primary key; nilai selalu dikirim sebagai parameter', 'Desainer tabel untuk kolom, indeks, foreign key, dan check, dengan pratinjau SQL sebelum dijalankan', 'Buat, ubah, dan hapus database; ganti nama, duplikat, kosongkan, dan hapus tabel', 'View, fungsi, prosedur, trigger, event, dan sequence dibuat dan diubah sebagai SQL', 'Tempel baris dari spreadsheet, isi satu kolom di banyak baris, simpan atau isi nilai biner lewat file', 'User dan hak akses untuk MariaDB/MySQL dan PostgreSQL', 'Saring per kolom tanpa menulis SQL, ikuti foreign key ke baris yang dirujuk, dan lihat diagram relasinya', 'Impor CSV dengan pratinjau dan pemetaan kolom: semua baris masuk atau tidak sama sekali'])
+            ['Klik dua kali sel untuk mengubahnya; klik kanan untuk NULL atau formulir baris', '<b>Tambah baris</b> dan <b>Hapus</b> untuk baris yang dipilih', 'Baris ditemukan lewat primary key; nilai selalu dikirim sebagai parameter', 'Tempel baris dari spreadsheet, atau isi satu kolom di banyak baris sekaligus', 'Simpan nilai biner ke file, atau isi dari file'])
     else:
-        body += feat(acc, 'Tables', 'Data and structure, in tabs', 'The <b>Data</b> tab shows 100 rows per page: sort by clicking a column header, filter with a <code>WHERE</code> condition. The <b>Structure</b> tab shows columns, types, nulls, defaults, primary key, and indexes.',
+        body += feat(acc, 'Data', 'Edit rows right in the table', 'The <b>Data</b> tab shows 100 rows per page: sort by clicking a column header, filter with a <code>WHERE</code> condition. The <b>Structure</b> and <b>SQL</b> tabs show its columns, indexes, and the statement that creates it.',
             img(lang, 'db', 'The Data tab of the barang table with id, nama, harga, and foto columns', 2000, 1240, dark=True),
-            ['Double-click a cell to edit it; right-click for NULL or the row form', '<b>Add row</b> and <b>Delete</b> for the selected rows', 'Rows are found by their primary key; values are always sent as parameters', 'A table designer for columns, indexes, foreign keys, and checks, with the SQL shown before it runs', 'Create, edit, and drop databases; rename, duplicate, empty, and drop tables', 'Views, functions, procedures, triggers, events, and sequences, created and edited as SQL', 'Paste rows from a spreadsheet, set one column in many rows, load or save binary values as files', 'Users and privileges for MariaDB/MySQL and PostgreSQL', 'Filter by column without writing SQL, follow a foreign key to the row it refers to, and see the relations as a diagram', 'Import CSV with a preview and column mapping: all rows go in, or none'])
+            ['Double-click a cell to edit it; right-click for NULL or the row form', '<b>Add row</b> and <b>Delete</b> for the selected rows', 'Rows are found by their primary key; values are always sent as parameters', 'Paste rows from a spreadsheet, or set one column in many rows at once', 'Save binary values to a file, or load them from one'])
+    body += '  </div></section>\n  <section id="design" class="soft"><div class="wrap">\n'
+    if id_:
+        body += feat(acc, 'Desain', 'Buat dan ubah tabel tanpa menghafal SQL', 'Desainer tabel mengatur kolom, indeks, foreign key, dan check. SQL yang akan dijalankan selalu ditampilkan dulu, jadi Anda tahu persis apa yang berubah.',
+            img(lang, 'db-design', 'Desainer tabel barang: lima kolom dengan tipe, null, bawaan, nomor otomatis, dan komentar', 2000, 1240, dark=True),
+            ['Buat, ubah, dan hapus database; ganti nama, duplikat, kosongkan, dan hapus tabel', 'View, fungsi, prosedur, trigger, event, dan sequence dibuat dan diubah sebagai SQL', 'Opsi dan status objek tetap setelah diubah: trigger yang nonaktif, misalnya, tetap nonaktif', 'User dan hak akses untuk MariaDB, MySQL, dan PostgreSQL'], flip=True)
+    else:
+        body += feat(acc, 'Design', 'Create and change tables without memorising SQL', 'The table designer covers columns, indexes, foreign keys, and checks. The SQL it is about to run is always shown first, so you know exactly what changes.',
+            img(lang, 'db-design', 'The designer for the barang table: five columns with type, null, default, auto number, and comment', 2000, 1240, dark=True),
+            ['Create, edit, and drop databases; rename, duplicate, empty, and drop tables', 'Views, functions, procedures, triggers, events, and sequences, created and edited as SQL', 'An edited object keeps its options and state: a disabled trigger, for example, stays disabled', 'Users and privileges for MariaDB, MySQL, and PostgreSQL'], flip=True)
+    body += '  </div></section>\n  <section id="relations"><div class="wrap">\n'
+    if id_:
+        body += feat(acc, 'Relasi', 'Lihat bagaimana tabel saling terhubung', 'Diagram menggambar tabel dan foreign key-nya. Geser, perbesar, dan klik dua kali sebuah tabel untuk membukanya.',
+            img(lang, 'db-diagram', 'Diagram empat tabel: pembelian merujuk barang dan pelanggan, barang merujuk pemasok', 2000, 1240, dark=True),
+            ['Klik kanan sel untuk membuka baris yang dirujuk, atau baris tabel lain yang merujuk ke sini', '<b>Saring…</b> menyusun syarat per kolom tanpa menulis SQL'])
+    else:
+        body += feat(acc, 'Relations', 'See how the tables connect', 'The diagram draws the tables and their foreign keys. Drag, zoom, and double-click a table to open it.',
+            img(lang, 'db-diagram', 'A diagram of four tables: pembelian refers to barang and pelanggan, barang refers to pemasok', 2000, 1240, dark=True),
+            ['Right-click a cell to open the row it refers to, or the rows elsewhere that refer to it', '<b>Filter…</b> builds a condition per column without writing SQL'])
     body += '  </div></section>\n  <section id="sql" class="soft"><div class="wrap">\n'
     if id_:
         body += feat(acc, 'SQL', 'Query di tab sendiri', 'Buka tab SQL dengan tombol + atau <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> menjalankan perintah di kursor atau yang dipilih, <kbd>Ctrl+Shift+Enter</kbd> semuanya.',
             img(lang, 'db-query', 'Tab SQL dengan query COUNT dan hasilnya satu baris', 2000, 1240, dark=True),
-            ['Tiap hasil tampil sebagai tabel (maksimal 1000 baris) atau jumlah baris yang terpengaruh', 'Pewarnaan SQL, cari dan ganti, serta pelengkap nama tabel dan kolom', 'Hentikan query yang terlalu lama, lihat rencananya dengan Explain, rapikan SQL-nya', 'Query tersimpan dan riwayat per koneksi; riwayat bisa dimatikan', 'Ekspor semua baris ke CSV, JSON, atau SQL <code>INSERT</code>', 'Dump database ke file SQL dan jalankan file <code>.sql</code>, tanpa <code>mysqldump</code> atau <code>pg_dump</code>', 'Lihat proses di server dan hentikan query yang mengganggu', 'Waktu eksekusi dan status transaksi di bar bawah'], flip=True)
+            ['Tiap hasil tampil sebagai tabel (maksimal 1000 baris) atau jumlah baris yang terpengaruh', 'Pewarnaan SQL, cari dan ganti, serta pelengkap nama tabel dan kolom', 'Hentikan query yang terlalu lama, lihat rencananya dengan Explain, rapikan SQL-nya', 'Query tersimpan dan riwayat per koneksi; riwayat bisa dimatikan', 'Lihat proses di server dan hentikan query yang mengganggu', 'Waktu eksekusi dan status transaksi di bar bawah'], flip=True)
     else:
         body += feat(acc, 'SQL', 'Queries in their own tab', 'Open a SQL tab with the + button or <kbd>Ctrl+T</kbd>. <kbd>Ctrl+Enter</kbd> runs the statement at the cursor or the selection, <kbd>Ctrl+Shift+Enter</kbd> runs everything.',
             img(lang, 'db-query', 'A SQL tab with a COUNT query and its one-row result', 2000, 1240, dark=True),
-            ['Each result shows as a table (up to 1000 rows) or the number of affected rows', 'SQL colours, find and replace, and completion of table and column names', 'Stop a query that takes too long, see its plan with Explain, format the SQL', 'Saved queries and history per connection; the history can be turned off', 'Export every row to CSV, JSON, or SQL <code>INSERT</code>', 'Dump a database to an SQL file and run <code>.sql</code> files, without <code>mysqldump</code> or <code>pg_dump</code>', 'See what the server is doing and stop a query that gets in the way', 'Run time and transaction state in the bottom bar'], flip=True)
+            ['Each result shows as a table (up to 1000 rows) or the number of affected rows', 'SQL colours, find and replace, and completion of table and column names', 'Stop a query that takes too long, see its plan with Explain, format the SQL', 'Saved queries and history per connection; the history can be turned off', 'See what the server is doing and stop a query that gets in the way', 'Run time and transaction state in the bottom bar'], flip=True)
+    body += '  </div></section>\n  <section id="move"><div class="wrap">\n'
+    if id_:
+        body += feat(acc, 'Impor &amp; dump', 'Data masuk dan keluar tanpa alat tambahan', 'Ekspor tabel atau hasil query, impor CSV, dan salin seluruh database lewat satu file SQL. Tidak perlu memasang <code>mysqldump</code> atau <code>pg_dump</code>.',
+            img(lang, 'db-export', 'Dialog ekspor tabel barang dengan pilihan format CSV, JSON, atau SQL', 2000, 1240, dark=True),
+            ['Ekspor semua baris ke CSV, JSON, atau SQL <code>INSERT</code>, mengikuti saringan dan urutannya', 'Impor CSV dengan pratinjau dan pemetaan kolom: semua baris masuk atau tidak sama sekali', 'Dump database beserta view, fungsi, dan trigger; user dan hak akses tidak ikut', 'Jalankan file <code>.sql</code> sebesar apa pun. Perubahannya langsung tersimpan, jadi app meminta persetujuan dulu', 'Kemajuannya terlihat dan bisa dihentikan'])
+    else:
+        body += feat(acc, 'Import &amp; dump', 'Data in and out, no extra tools', 'Export a table or a query result, import CSV, and copy a whole database through one SQL file. No need to install <code>mysqldump</code> or <code>pg_dump</code>.',
+            img(lang, 'db-export', 'The export dialog of the barang table with a choice of CSV, JSON, or SQL', 2000, 1240, dark=True),
+            ['Export every row to CSV, JSON, or SQL <code>INSERT</code>, with the filter and order applied', 'Import CSV with a preview and column mapping: all rows go in, or none', 'Dump a database with its views, functions, and triggers; users and privileges are not included', 'Run <code>.sql</code> files of any size. Their changes are saved at once, so the app asks for your agreement first', 'Progress is shown, and you can stop it'])
     body += '  </div></section>\n'
     if id_:
         rows = [(['Ctrl', 'Enter'], 'Jalankan perintah di kursor'), (['Ctrl', 'Shift', 'Enter'], 'Jalankan semua'), (['Ctrl', 'T'], 'Query SQL baru'), (['Ctrl', 'W'], 'Tutup tab'), (['F5'], 'Muat ulang tab'), (['Enter', 'Esc'], 'Simpan / batal mengubah sel'), (['Delete'], 'Hapus baris yang dipilih')]
@@ -812,7 +841,7 @@ def db_page(lang):
     else:
         rows = [(['Ctrl', 'Enter'], 'Run the statement at the cursor'), (['Ctrl', 'Shift', 'Enter'], 'Run everything'), (['Ctrl', 'T'], 'New SQL query'), (['Ctrl', 'W'], 'Close tab'), (['F5'], 'Reload tab'), (['Enter', 'Esc'], 'Save / cancel a cell edit'), (['Delete'], 'Delete the selected rows')]
         kh = 'Database window shortcuts'
-    body += f'''  <section id="keys" class="acc-db">
+    body += f'''  <section id="keys" class="soft acc-db">
     <div class="wrap" style="max-width: 760px">
       <h2>{kh}</h2>
       {kb(rows)}
@@ -822,8 +851,8 @@ def db_page(lang):
     t = T[lang]['pillars']
     body += nexts(lang, [t[0], t[1]])
     title = 'Database di Awan Drive: MariaDB, MySQL, PostgreSQL, dan SQLite dengan mode aman' if id_ else 'Databases in Awan Drive: MariaDB, MySQL, PostgreSQL, and SQLite with safe mode'
-    desc = 'Klien database di Awan Drive: jelajahi dan ubah tabel, jalankan SQL, langsung atau lewat host SSH. Mode aman menahan setiap perubahan sampai Commit.' if id_ else \
-           'The database client in Awan Drive: browse and edit tables and run SQL, directly or through an SSH host. Safe mode holds every change until Commit.'
+    desc = 'Klien database di Awan Drive: ubah data, rancang tabel, jalankan SQL, impor CSV, dan dump database, langsung atau lewat host SSH. Mode aman menahan setiap perubahan sampai Commit.' if id_ else \
+           'The database client in Awan Drive: edit data, design tables, run SQL, import CSV, and dump databases, directly or through an SSH host. Safe mode holds every change until Commit.'
     page(lang, 'db.html', title, desc, 'db', body)
 
 for lang in ('id', 'en'):
