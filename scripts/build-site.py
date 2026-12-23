@@ -230,47 +230,20 @@ document.querySelectorAll('.copy').forEach(function (b) {
     }, function () {});
   });
 });
-// The showcase: tabs that turn by themselves until the visitor picks one, or asks for less motion.
+// The demo plays only while it is on screen, and not at all by itself for visitors who asked for less motion.
 (function () {
-  var root = document.querySelector('.show');
-  if (!root) return;
-  var tabs = [].slice.call(root.querySelectorAll('[role="tab"]'));
-  var panels = [].slice.call(root.querySelectorAll('[role="tabpanel"]'));
-  var cap = root.querySelector('.show-cap');
-  var toggle = root.querySelector('.motion');
-  var video = root.querySelector('video');
-  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var auto = !still, timer = null, current = 0;
-  function show(i, fromUser) {
-    current = i;
-    tabs.forEach(function (t, j) {
-      var on = j === i;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      var bar = t.querySelector('.bar');
-      bar.classList.remove('run'); void bar.offsetWidth;
-      if (on && auto) bar.classList.add('run');
-    });
-    panels.forEach(function (p, j) { if (j === i) p.setAttribute('data-on', ''); else p.removeAttribute('data-on'); p.setAttribute('aria-hidden', String(j !== i)); });
-    cap.innerHTML = tabs[i].getAttribute('data-cap');
-    if (video) { if (i === 0 && !still && auto) { video.currentTime = 0; video.play().catch(function () {}); } else video.pause(); }
-    if (fromUser) stop();
-    schedule();
+  var clip = document.querySelector('.clip');
+  if (!clip) return;
+  var video = clip.querySelector('video'), button = clip.querySelector('button');
+  var wanted = !window.matchMedia('(prefers-reduced-motion: reduce)').matches, seen = false;
+  function update() {
+    if (wanted && seen) video.play().catch(function () {}); else video.pause();
+    clip.toggleAttribute('data-playing', wanted);
+    button.setAttribute('aria-label', button.getAttribute(wanted ? 'data-pause' : 'data-play'));
   }
-  function schedule() { clearTimeout(timer); if (auto) timer = setTimeout(function () { show((current + 1) % tabs.length); }, Number(tabs[current].getAttribute('data-dur'))); }
-  function stop() { auto = false; clearTimeout(timer); toggle.setAttribute('aria-pressed', 'true'); toggle.setAttribute('aria-label', toggle.getAttribute('data-play')); tabs.forEach(function (t) { t.querySelector('.bar').classList.remove('run'); }); if (video) video.pause(); }
-  function start() { auto = true; toggle.setAttribute('aria-pressed', 'false'); toggle.setAttribute('aria-label', toggle.getAttribute('data-pause')); show(current); }
-  tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { show(i, true); });
-    t.addEventListener('keydown', function (e) {
-      var n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!n) return;
-      e.preventDefault(); var k = (i + n + tabs.length) % tabs.length; show(k, true); tabs[k].focus();
-    });
-  });
-  toggle.addEventListener('click', function () { if (auto) stop(); else start(); });
-  if (still) stop();
-  show(0);
+  button.addEventListener('click', function () { wanted = !wanted; seen = true; update(); });
+  new IntersectionObserver(function (entries) { seen = entries[entries.length - 1].isIntersecting; update(); }, { threshold: .3 }).observe(clip);
+  update();
 })();
 </script>
 '''
@@ -298,46 +271,47 @@ ART = {
 def card(icon, title, text, chips, href, link):
     return f'<a class="card-link" href="{href}"><svg viewBox="0 0 320 190" aria-hidden="true">{ART[icon]}</svg><h3>{title}</h3><p>{text}</p><span class="arrow">{link}{ic("arrow")}</span></a>'
 
-# What the hero's paper lists: files in the sample buckets, as they appear in the file manager.
-LISTING = '''~/AwanDrive
+# The hero's drawing plays one short act per tool, 4.5 s each (see .act in style.css). The mark on the
+# disk changes with the act. Without motion only the first act shows.
+MARKS = [
+    '<path d="M85 208a33 33 0 0 1 4-66 48 48 0 0 1 91-8 38 38 0 0 1 11 74z"/>',
+    '<path class="stroke" d="m90 134 40 36-40 36M146 208h54"/>',
+    '<path d="M82 140a12 12 0 0 1 12-12h30l14 16h58a12 12 0 0 1 12 12v46a12 12 0 0 1-12 12H94a12 12 0 0 1-12-12z"/>',
+    '<path d="M90 134c0-24 110-24 110 0v10c0 24-110 24-110 0zM90 162c12 18 98 18 110 0v14c0 24-110 24-110 0zM90 194c12 18 98 18 110 0v14c0 24-110 24-110 0z"/>',
+]
+PAGE = '<path d="M0 6a6 6 0 0 1 6-6h20l12 12v30a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6z"/><path class="fold" d="M26 0v12h12"/>'
 
-Foto Keluarga/
-  2024/bali/IMG_0412.jpg
-  2024/bali/IMG_0413.jpg
-  2024/lebaran/VID_0021.mp4
-  2025/ulang-tahun/IMG_1180.jpg
-  2025/ulang-tahun/IMG_1181.jpg
-  album.xlsx
-
-Proyek Tim/
-  brief/ringkasan.docx
-  desain/beranda.fig
-  desain/ikon.svg
-  laporan/q3-2026.pdf
-  laporan/q4-2026.pdf
-  README.md
-
-Arsip Kantor/
-  2023/faktur-0912.pdf
-  2023/faktur-0913.pdf
-  2024/kontrak-sewa.pdf
-  2025/notulen-rapat.md
-  backup/toko-2026-11.sql
-  backup/toko-2026-12.sql
-  pajak/spt-2025.pdf'''
-
-SCENE = f'''<div class="scene" aria-hidden="true">
-        <div class="paper"><pre>{LISTING}</pre></div>
+def scene(lang):
+    id_ = lang == 'id'
+    ok = '<b>✓</b>'
+    bar = lambda n: f'<i class="bar b{n}"></i>'
+    prompt = '<em>deploy@web-01:~$</em>'
+    acts = [
+        ('Drive', ['<em>s3://</em>foto-keluarga', '', f'{ok} bali/IMG_0412.jpg', f'{ok} bali/IMG_0413.jpg', f'{ok} lebaran/VID_0021.mp4', f'{ok} album.xlsx', '', '<em>~/AwanDrive/</em>Foto Keluarga']),
+        ('Terminal', ['<em>$</em> ssh web-01', '', f'{prompt} uptime', 'up 23 days, load 0.08', '', f'{prompt} df -h /', '79G  31G  45G  41%', '', f'{prompt} <i class="caret"></i>']),
+        ('File' if id_ else 'Files', ['<em>sftp</em> server-kantor', '', 'catatan.txt', bar(1), 'laporan-2026.pdf', bar(2), 'Foto/', bar(3)]),
+        ('Database', ['<em>UPDATE</em> barang', '<em>SET</em> harga = 15750', '<em>WHERE</em> id = 24;', '', '1 perubahan menunggu' if id_ else '1 change waiting', '<i class="key">Rollback</i> <i class="key go">Commit</i>', '', f'{ok} ' + ('Tersimpan' if id_ else 'Saved')]),
+    ]
+    html_acts = ''
+    for n, (name, lines) in enumerate(acts):
+        rows = ''.join(f'<span style="--i:{14 if n == 3 and i == len(lines) else i}">{x or "&nbsp;"}</span>' for i, x in enumerate([f'<strong>{name}</strong>', *lines]))
+        html_acts += f'<div class="act" style="--n:{n}">{rows}</div>'
+    marks = ''.join(f'<g class="sign" style="--n:{n}">{m}</g>' for n, m in enumerate(MARKS))
+    files = lambda n, cls, ys: ''.join(f'<g transform="translate(222 {y})"><g class="{cls}" style="--n:{n};--i:{i}">{PAGE}</g></g>' for i, y in enumerate(ys))
+    return f'''<div class="scene" aria-hidden="true">
+        <div class="paper"></div>
+        {html_acts}
         <svg class="disk" viewBox="0 0 300 400">
           <defs>
             <linearGradient id="disk-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf9f7"/><stop offset="1" stop-color="#cbc5c0"/></linearGradient>
             <clipPath id="disk-c"><rect x="14" y="10" width="262" height="366" rx="46"/></clipPath>
           </defs>
           <rect x="30" y="34" width="262" height="362" rx="46" fill="#000" opacity=".38"/>
+          {files(0, 'fly-in', (96, 150, 204, 258))}{files(2, 'fly-out', (110, 174, 238))}
           <rect x="14" y="10" width="262" height="366" rx="46" fill="url(#disk-g)"/>
           <path d="M0 0h300v400H0zM-60-30H200a44 44 0 0 1 44 44V300a44 44 0 0 1-44 44H-60z" fill="#a9a29d" fill-rule="evenodd" opacity=".45" clip-path="url(#disk-c)"/>
           <path d="M18 96V56a42 42 0 0 1 42-42h30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-          <path class="mark" d="M85 208a33 33 0 0 1 4-66 48 48 0 0 1 91-8 38 38 0 0 1 11 74z"/>
+          {marks}
           <path d="M50 306h70" stroke="#a9a29d" stroke-width="6" stroke-linecap="round"/>
           <circle class="led" cx="206" cy="306" r="7"/>
         </svg>
@@ -387,16 +361,15 @@ T['id'] = dict(
  lead='Awan Drive memasang bucket S3 sebagai drive di file manager, lalu melengkapinya dengan terminal SSH, jendela file SFTP/FTP, dan klien database. Tanpa akun dan tanpa langganan. Data tetap di tempat Anda.',
  see='Lihat fiturnya',
  trust=['Tanpa akun', 'Password dan key di keyring sistem', 'Open source, Apache 2.0'],
- tabs=[('Drive', 'drive', '<b>Drive:</b> menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul di file manager.'),
-       ('Terminal', 'ssh', '<b>Terminal:</b> sesi lokal dan SSH dalam tab, dibagi menjadi beberapa panel seperti Terminator.'),
-       ('File', 'files', '<b>File:</b> komputer ini di kiri, server di kanan, dan antrean transfer di bawah.'),
-       ('Database', 'db', '<b>Database:</b> tabel MariaDB dengan satu perubahan yang menunggu Commit di mode aman.')],
- pause='Jeda putaran otomatis', play='Putar otomatis',
+ tools=[('Bucket jadi drive dalam lima langkah', 'Pilih penyedia, isi kredensial, pilih bucket, lalu tentukan cara kerjanya. Kredensial dites di awal, dan drive langsung muncul di file manager.'),
+        ('Banyak server, satu jendela terminal', 'Buka sesi lokal dan SSH dalam tab, lalu bagi menjadi beberapa panel. Kalau koneksi putus, panelnya tetap ada; tekan Enter untuk membukanya lagi.'),
+        ('Pindahkan file tanpa aplikasi lain', 'Komputer ini di kiri, server di kanan. Seret file untuk memindahkannya, lalu pantau atau hentikan transfernya dari antrean di bawah.'),
+        ('Ubah data tanpa waswas', 'Di mode aman, perubahan data menunggu sampai Anda menekan Commit. Salah ubah? Rollback membatalkannya.')],
+ pause='Jeda video', play='Putar video',
  video_alt='Rekaman Awan Drive: menambah drive Cloudflare R2 dalam lima langkah, lalu drive muncul terpasang di daftar',
  term_alt='Jendela terminal dengan dua tab; tab pertama dibagi tiga panel',
  files_alt='Jendela file dua panel: komputer ini dan server-kantor lewat SFTP, dengan transfer tiga item sedang berjalan',
  db_alt='Jendela database: tabel barang di MariaDB, satu perubahan belum di-commit dengan tombol Rollback dan Commit',
- p_eyebrow='Empat alat, satu aplikasi',
  p_h='Semua yang Anda buka setiap hari untuk bekerja dengan cloud dan server',
  pillars=[
    ('cloud', 'Bucket S3 sebagai drive', 'Bucket muncul di file manager seperti disk biasa. Stream langsung, stream + cache, atau mirror yang bisa dipakai offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Fitur drive'),
@@ -451,16 +424,15 @@ T['en'] = dict(
  lead='Awan Drive mounts S3 buckets as drives in your file manager, then rounds them out with an SSH terminal, SFTP/FTP file windows, and a database client. No account, no subscription. Your data stays where it is.',
  see='See the features',
  trust=['No account', 'Passwords and keys in the system keychain', 'Open source, Apache 2.0'],
- tabs=[('Drive', 'drive', '<b>Drive:</b> adding a Cloudflare R2 drive in five steps, then it shows up in the file manager.'),
-       ('Terminal', 'ssh', '<b>Terminal:</b> local and SSH sessions in tabs, split into panes like Terminator.'),
-       ('Files', 'files', '<b>Files:</b> this computer on the left, the server on the right, and the transfer queue below.'),
-       ('Database', 'db', '<b>Database:</b> a MariaDB table with one change waiting for Commit in safe mode.')],
- pause='Pause the tour', play='Play the tour',
+ tools=[('A bucket becomes a drive in five steps', 'Pick a provider, enter the credentials, choose a bucket, then decide how it works. Credentials are tested up front, and the drive shows up in your file manager right away.'),
+        ('Many servers, one terminal window', 'Open local and SSH sessions in tabs, then split them into panes. If a connection drops, its pane stays; press Enter to open it again.'),
+        ('Move files without another app', 'This computer on the left, the server on the right. Drag files to move them, then watch or stop the transfer in the queue below.'),
+        ('Change data without worry', 'In safe mode, data changes wait until you press Commit. Changed the wrong thing? Rollback undoes it.')],
+ pause='Pause the video', play='Play the video',
  video_alt='Screen recording of Awan Drive: adding a Cloudflare R2 drive in five steps, then the drive shows up mounted in the list',
  term_alt='Terminal window with two tabs; the first tab is split into three panes',
  files_alt='Two-pane file window: this computer and server-kantor over SFTP, with a three-item transfer running',
  db_alt='Database window: the barang table in MariaDB, one change not yet committed, with Rollback and Commit buttons',
- p_eyebrow='Four tools, one app',
  p_h='Everything you open every day to work with clouds and servers',
  pillars=[
    ('cloud', 'S3 buckets as drives', 'Buckets show up in your file manager like any disk. Direct stream, stream + cache, or a mirror that works offline.', ['S3', 'R2', 'B2', 'Wasabi', 'Spaces', 'MinIO'], 'features.html', 'Drive features'),
@@ -519,18 +491,25 @@ npm run app:build'''
 
 def home(lang):
     t = T[lang]; d = L[lang]
-    tabs = ''; panels = ''
-    for i, (label, acc, cap) in enumerate(t['tabs']):
-        sel = 'true' if i == 0 else 'false'
-        dur = 20600 if i == 0 else 6500
-        tabs += f'<button type="button" role="tab" id="tab-{acc}" aria-controls="panel-{acc}" aria-selected="{sel}" data-dur="{dur}" data-cap="{cap.replace(chr(34), "&quot;")}" style="--dur: {dur}ms">{label}<span class="bar"></span></button>'
     sfx = d['sfx']; pre = d['pre']
-    panels = f'''<div class="show-panel" role="tabpanel" id="panel-drive" aria-labelledby="tab-drive" data-on>
-            <video muted loop playsinline preload="metadata" poster="{pre}media/demo-poster{sfx}.jpg" width="1440" height="1140" aria-label="{t['video_alt']}"><source src="{pre}media/demo{sfx}.webm" type="video/webm"><source src="{pre}media/demo{sfx}.mp4" type="video/mp4"></video>
-          </div>
-          <div class="show-panel" role="tabpanel" id="panel-ssh" aria-labelledby="tab-ssh"><img src="{shot(lang, 'terminal-split')}" alt="{t['term_alt']}" width="2000" height="1120" loading="lazy"></div>
-          <div class="show-panel" role="tabpanel" id="panel-files" aria-labelledby="tab-files"><img src="{shot(lang, 'files')}" alt="{t['files_alt']}" width="2000" height="1240" loading="lazy"></div>
-          <div class="show-panel" role="tabpanel" id="panel-db" aria-labelledby="tab-db"><img src="{shot(lang, 'db')}" alt="{t['db_alt']}" width="2000" height="1240" loading="lazy"></div>'''
+    shots = [
+        f'''<div class="clip">
+        <video muted loop playsinline preload="none" poster="{pre}media/demo-poster{sfx}.jpg" width="1440" height="1140" aria-label="{t['video_alt']}"><source src="{pre}media/demo{sfx}.webm" type="video/webm"><source src="{pre}media/demo{sfx}.mp4" type="video/mp4"></video>
+        <button type="button" data-pause="{t['pause']}" data-play="{t['play']}" aria-label="{t['play']}"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
+      </div>''',
+        *(f'<img src="{shot(lang, name)}" alt="{alt}" width="2000" height="{h}" loading="lazy">' for name, alt, h in
+          (('terminal-split', t['term_alt'], 1120), ('files', t['files_alt'], 1240), ('db', t['db_alt'], 1240)))]
+    # One panel per tool, the picture on alternating sides.
+    tools = ''.join(f'''    <section class="panel split{' flip' if i % 2 == 0 else ''}" id="{pl[0]}">
+      <div class="text">
+        <h2>{h}</h2>
+        <p class="lede">{text}</p>
+        <a class="arrow" href="{pl[4]}">{pl[5]}{ic("arrow")}</a>
+      </div>
+      {media}
+    </section>
+
+''' for i, ((h, text), pl, media) in enumerate(zip(t['tools'], t['pillars'], shots)))
     cards = ''.join(card(*p) for p in t['pillars'])
     safe = ''.join(f'<li>{ic(icon)}<div><h3>{h}</h3><p>{p}</p></div></li>' for icon, h, p in t['safe'])
     outs = ''.join(f'<div class="out"><code>{lib}</code><span>{txt}</span></div>' for lib, txt in t['outs'])
@@ -549,7 +528,7 @@ def home(lang):
         </div>
         <p class="meta">{' · '.join(t['trust'])}</p>
       </div>
-      {SCENE}
+      {scene(lang)}
     </section>
 
     <section class="panel" id="features">
@@ -557,23 +536,7 @@ def home(lang):
       <div class="cards">{cards}</div>
     </section>
 
-    <section class="panel split show" id="app">
-      <div class="text">
-        <h2>{t['p_eyebrow']}</h2>
-        <p class="lede show-cap" aria-live="polite">{t['tabs'][0][2]}</p>
-        <div class="show-tabs" role="tablist" aria-label="{t['p_eyebrow']}">{tabs}</div>
-      </div>
-      <div class="window">
-        <div class="window-bar"><i></i><i></i><i></i><span>Awan Drive</span>
-          <button class="motion" type="button" aria-pressed="false" data-pause="{t['pause']}" data-play="{t['play']}" aria-label="{t['pause']}"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg></button>
-        </div>
-        <div class="show-panels">
-          {panels}
-        </div>
-      </div>
-    </section>
-
-    <section class="panel split flip" id="security">
+{tools}    <section class="panel split flip tint" id="security">
       <div class="text">
         <h2>{t['s_h']}</h2>
         <p class="lede">{t['s_sub']}</p>
