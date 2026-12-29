@@ -452,7 +452,12 @@ kiri, tab di kanan.
 ## Android
 
 Aplikasi Android dibangun dari kode yang sama (Tauri, awan-core, antarmuka yang sama) untuk
-Android 11 ke atas. Yang tidak mungkin di HP ditiadakan, dan gantinya disesuaikan:
+Android 11 ke atas. Unduh
+[awan-drive-android.apk](https://github.com/xfrends/awan-drive/releases/download/android-latest/awan-drive-android.apk)
+dari HP atau tablet (arm64), lalu buka berkasnya; Android akan meminta izin memasang aplikasi dari
+browser itu. Versi baru dipasang menimpa yang lama tanpa menghapus pengaturan.
+
+Yang tidak mungkin di HP ditiadakan, dan gantinya disesuaikan:
 
 | | Desktop | Android |
 | --- | --- | --- |
@@ -523,7 +528,9 @@ npm run android:dev     # jalankan di HP atau emulator yang tersambung
 npm run android:build   # APK untuk HP (arm64), di src-tauri/gen/android/app/build/outputs/apk/
 ```
 
-APK rilis harus ditandatangani dengan kunci Anda sendiri (`apksigner`) sebelum bisa dipasang.
+APK rilis harus ditandatangani (`apksigner`) sebelum bisa dipasang. Setiap push ke branch
+`android` melakukannya di GitHub Actions (`.github/workflows/android.yml`), dengan kunci dari secret
+`ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD`, dan menaruh APK di pra-rilis `android-latest`.
 
 | Perintah | Fungsi |
 | --- | --- |
