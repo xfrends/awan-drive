@@ -26,6 +26,7 @@ import {
 import { formatBytes } from './format.ts';
 import { applyI18n, locale, onLangChange, t } from './i18n.ts';
 import { messageOf } from './messages.ts';
+import { dropPicked, leavePage, mobile, onBack, pickUploads, previewPath, readPreview } from './mobile.ts';
 
 const inApp = '__TAURI_INTERNALS__' in window;
 
@@ -61,6 +62,8 @@ const ICONS = {
   download: icon('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
   folder: icon('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
   file: icon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+  more: icon('<path d="M12 5.5v.01M12 12v.01M12 18.5v.01" stroke-width="3"/>'),
+  phone: icon('<path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 19h14"/>'),
   link: icon('<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>'),
   close: icon('<path d="M7 7l10 10M17 7 7 17"/>'),
 };
@@ -270,6 +273,7 @@ class Pane {
       tool(ICONS.refresh, () => t('files.refresh'), () => void this.refresh()),
       tool(ICONS.newFolder, () => t('files.newFolder'), () => void this.newFolder()),
     );
+    if (mobile && this.side === 'remote') tools.append(tool(ICONS.phone, () => t('files.fromPhone'), () => void uploadFromPhone()));
     this.transferButton.type = 'button';
     this.transferButton.addEventListener('click', () => void transferSelection(this));
     const bar = el('div', 'pane-bar');
@@ -427,7 +431,7 @@ class Pane {
         const row = el('div', 'row');
         row.setAttribute('role', 'option');
         row.dataset.path = entry.path;
-        row.draggable = true;
+        row.draggable = !mobile; // a long press opens the menu there
         row.setAttribute('aria-selected', String(this.selected.has(entry.path)));
         const glyph = el('span', `glyph ${entry.isDir ? 'dir' : 'file'}`);
         glyph.innerHTML = entry.isDir ? ICONS.folder : ICONS.file;
@@ -447,8 +451,23 @@ class Pane {
           el('span', 'cell perms', formatMode(entry.permissions, entry.isDir)),
         );
         row.title = entry.name;
-        row.addEventListener('mousedown', (event) => this.onRowMouse(event, entry));
-        row.addEventListener('dblclick', () => void this.open(entry));
+        if (mobile) {
+          const more = el('button', 'icon-btn');
+          more.type = 'button';
+          more.innerHTML = ICONS.more;
+          more.setAttribute('aria-label', t('files.more'));
+          more.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (!this.selected.has(entry.path)) this.select(entry.path);
+            const box = more.getBoundingClientRect();
+            this.showContextMenu(box.left, box.top);
+          });
+          row.append(more);
+          row.addEventListener('click', () => this.onTap(entry));
+        } else {
+          row.addEventListener('mousedown', (event) => this.onRowMouse(event, entry));
+          row.addEventListener('dblclick', () => void this.open(entry));
+        }
         row.addEventListener('contextmenu', (event) => {
           event.preventDefault();
           if (!this.selected.has(entry.path)) this.select(entry.path);
@@ -527,6 +546,14 @@ class Pane {
     }
   }
 
+  /** On a phone a tap opens a folder and picks files; once something is picked it picks folders too. */
+  private onTap(entry: FileEntry): void {
+    if (entry.isDir && !this.selected.size) return void this.load(entry.path);
+    if (!this.selected.delete(entry.path)) this.selected.add(entry.path);
+    this.anchor = entry.path;
+    this.syncSelection();
+  }
+
   /** Folders open here; files are copied to the other side. */
   async open(entry: FileEntry): Promise<void> {
     if (entry.isDir) await this.load(entry.path);
@@ -597,6 +624,7 @@ class Pane {
     const one = chosen.length === 1 ? chosen[0]! : null;
     const items: MenuItem[] = [];
     if (one?.isDir) items.push({ label: t('files.open'), run: () => void this.load(one.path) });
+    if (one && canPreview(one)) items.push({ label: t('files.preview'), run: () => void preview(one, this.side) });
     if (chosen.length) {
       items.push({
         label: this.side === 'local' ? t('files.uploadTo', { name: host?.name ?? '' }) : t('files.downloadHere'),
@@ -605,7 +633,7 @@ class Pane {
       });
       items.push('separator');
       items.push({ label: t('files.rename'), run: () => void this.renameSelected(), disabled: !one });
-      if (this.side === 'remote' && one) items.push({ label: t('files.chmod'), run: () => void this.chmod(one) });
+      if (this.side === 'remote' && one && host?.protocol !== 's3') items.push({ label: t('files.chmod'), run: () => void this.chmod(one) });
       items.push({ label: t('files.copyPath'), run: () => void copyText(chosen.map((entry) => entry.path).join('\n')) });
       items.push({ label: t('files.delete'), run: () => void this.removeSelected(), danger: true });
       items.push('separator');
@@ -757,12 +785,16 @@ class Pane {
 let dragFrom: Pane | null = null;
 const localPane = new Pane('local', document.querySelector<HTMLElement>('#local')!);
 const remotePane = new Pane('remote', document.querySelector<HTMLElement>('#remote')!);
-let activePane: Pane = localPane;
+let activePane: Pane = mobile ? remotePane : localPane;
+
+/** On a phone, which pane is shown. */
+const sideButtons = [...document.querySelectorAll<HTMLButtonElement>('.sides button')];
 
 function setActive(pane: Pane): void {
   activePane = pane;
   localPane.el.classList.toggle('active', pane === localPane);
   remotePane.el.classList.toggle('active', pane === remotePane);
+  for (const button of sideButtons) button.setAttribute('aria-pressed', String(button.dataset.side === pane.side));
 }
 
 async function copyText(text: string): Promise<void> {
@@ -779,6 +811,7 @@ function showError(error: AppError): void {
 // ---------- Logging in ----------
 
 function addressOf(target: SshHost): string {
+  if (target.protocol === 's3') return target.host;
   return `${target.username}@${target.host}${target.port === DEFAULT_PORTS[target.protocol] ? '' : `:${target.port}`}`;
 }
 
@@ -792,7 +825,7 @@ async function connect(trustNew: boolean, path?: string): Promise<void> {
     sessionId = null;
   }
   try {
-    const opened = await api.filesOpen(target.id, trustNew);
+    const opened = await (target.protocol === 's3' ? api.bucketOpen(target.id) : api.filesOpen(target.id, trustNew));
     sessionId = opened.sessionId;
     remotePane.hideOverlay();
     if (!(await remotePane.load(path ?? opened.home)) && path) await remotePane.load(opened.home);
@@ -875,7 +908,92 @@ async function transferSelection(from: Pane): Promise<void> {
   startTransfer(direction, items, targetDir);
 }
 
-function startTransfer(direction: TransferDirection, items: TransferItem[], targetDir: string): void {
+// ---------- A look at a file (phone) ----------
+
+const PREVIEW_MAX = 20 * 1024 * 1024;
+const IMAGE = /\.(png|jpe?g|gif|webp|bmp|avif|ico)$/i;
+const TEXT = /\.(txt|md|log|csv|tsv|json|xml|ya?ml|toml|ini|conf|cfg|env|sh|bash|py|js|ts|tsx|jsx|css|html?|php|rb|go|rs|java|kt|c|h|cpp|sql|service|gitignore)$/i;
+const previewEl = el('div', 'preview');
+previewEl.hidden = true;
+document.body.append(previewEl);
+
+function canPreview(entry: FileEntry): boolean {
+  return mobile && !entry.isDir && entry.size <= PREVIEW_MAX && (IMAGE.test(entry.name) || TEXT.test(entry.name));
+}
+
+function closePreview(): void {
+  const image = previewEl.querySelector('img');
+  if (image) URL.revokeObjectURL(image.src);
+  previewEl.replaceChildren();
+  previewEl.hidden = true;
+}
+
+async function preview(entry: FileEntry, side: Side): Promise<void> {
+  try {
+    if (side === 'local') return showPreview(entry.name, await readPreview(entry.path));
+    const copy = await previewPath(entry.name);
+    startTransfer('download', [{ source: entry.path, target: copy }], '', (done) => {
+      if (!done) return dropPicked([copy]);
+      void readPreview(copy)
+        .then((data) => showPreview(entry.name, data))
+        .catch((err) => showError(asAppError(err)))
+        .finally(() => dropPicked([copy]));
+    });
+  } catch (err) {
+    showError(asAppError(err));
+  }
+}
+
+function showPreview(name: string, data: ArrayBuffer): void {
+  closePreview();
+  const bar = el('header', 'topbar');
+  const close = el('button', 'icon-btn');
+  close.type = 'button';
+  close.innerHTML = ICONS.close;
+  close.setAttribute('aria-label', t('common.done'));
+  close.addEventListener('click', closePreview);
+  bar.append(close, el('strong', '', name));
+  let content: HTMLElement;
+  if (IMAGE.test(name)) {
+    const image = el('img');
+    image.alt = name;
+    image.src = URL.createObjectURL(new Blob([data]));
+    content = image;
+  } else {
+    // A long log would freeze the page.
+    const limit = 512 * 1024;
+    content = el('pre', '', new TextDecoder().decode(data.slice(0, limit)) + (data.byteLength > limit ? '\n…' : ''));
+  }
+  previewEl.append(bar, content);
+  previewEl.hidden = false;
+}
+
+/** Pick files of the phone and copy them into the remote folder shown. */
+async function uploadFromPhone(): Promise<void> {
+  const listing = remotePane.listing;
+  if (!listing || remotePane.busy() || !sessionId) return;
+  let paths: string[] = [];
+  try {
+    paths = await pickUploads();
+  } catch (err) {
+    return showError(asAppError(err));
+  }
+  if (!paths.length) return;
+  const clashes = paths.map(baseName).filter((name) => listing.entries.some((entry) => entry.name === name));
+  if (clashes.length) {
+    const sure = await ask({
+      title: clashes.length === 1 ? t('files.replaceOne', { name: clashes[0]! }) : t('files.replaceMany', { count: clashes.length }),
+      text: t('files.replaceText'),
+      confirm: t('files.replace'),
+      danger: true,
+    });
+    if (sure === null) return dropPicked(paths);
+  }
+  const items = paths.map((path) => ({ source: path, target: join('remote', listing.path, baseName(path)) }));
+  startTransfer('upload', items, listing.path, () => dropPicked(paths));
+}
+
+function startTransfer(direction: TransferDirection, items: TransferItem[], targetDir: string, onEnd?: (done: boolean) => void): void {
   const row = el('li', 'transfer');
   const arrow = el('span', 'arrow');
   arrow.innerHTML = direction === 'upload' ? ICONS.upload : ICONS.download;
@@ -922,6 +1040,7 @@ function startTransfer(direction: TransferDirection, items: TransferItem[], targ
   };
   const finish = (state: string, text: string) => {
     running.ended = true;
+    onEnd?.(state === 'done');
     row.dataset.state = state;
     detail.textContent = text;
     cancel.hidden = true;
@@ -960,8 +1079,7 @@ async function closeWindow(): Promise<void> {
     if (sure === null) return;
   }
   if (sessionId) await api.filesClose(sessionId).catch(() => {});
-  if (inApp) void getCurrentWindow().destroy();
-  else window.close();
+  leavePage();
 }
 
 function relabelAll(): void {
@@ -976,7 +1094,8 @@ function relabelAll(): void {
 async function init(): Promise<void> {
   applyI18n();
   onLangChange(relabelAll);
-  setActive(localPane);
+  setActive(activePane);
+  for (const button of sideButtons) button.addEventListener('click', () => setActive(button.dataset.side === 'local' ? localPane : remotePane));
   document.querySelector('#clear-transfers')!.addEventListener('click', clearFinished);
   showHidden.addEventListener('change', () => {
     try {
@@ -1007,16 +1126,36 @@ async function init(): Promise<void> {
   addEventListener('resize', hideMenu);
   addEventListener('blur', hideMenu);
 
-  if (inApp) {
+  onBack(() => {
+    // Back closes what lies on top, then clears the selection, then goes up, then leaves.
+    if (!previewEl.hidden) return closePreview();
+    if (!menuEl.hidden) return hideMenu();
+    if (!modal.hidden) return (modalNo.hidden ? modalYes : modalNo).click();
+    if (activePane.selected.size) return activePane.select(null);
+    if (activePane === localPane && !localPane.listing?.parent) return setActive(remotePane);
+    if (activePane.listing?.parent && !activePane.busy()) return void activePane.up().then(() => activePane.select(null));
+    void closeWindow();
+  });
+  if (inApp && !mobile) {
     void getCurrentWindow().onCloseRequested((event) => {
       event.preventDefault();
       void closeWindow();
     });
   }
 
-  const hostId = new URLSearchParams(location.search).get('host');
+  const params = new URLSearchParams(location.search);
+  const hostId = params.get('host');
+  const bucketId = params.get('bucket');
   const hosts = await api.listHosts().catch(() => [] as SshHost[]);
   host = hosts.find((candidate) => candidate.id === hostId) ?? null;
+  if (bucketId) {
+    const bucket = (await api.listDrives().catch(() => [])).find((candidate) => candidate.id === bucketId);
+    // A bucket is browsed like a server that needs no more questions.
+    if (bucket) {
+      const address = bucket.prefix ? `${bucket.bucket}/${bucket.prefix}` : bucket.bucket;
+      host = { id: bucket.id, name: bucket.name, host: address, port: 443, username: '', auth: { method: 'password' }, protocol: 's3', source: 'app', readOnly: false };
+    }
+  }
   // The browser preview has no saved hosts: show a made-up one.
   if (!host && !inApp) {
     host = { id: 'demo', name: 'server-kantor', host: '203.0.113.10', port: 22, username: 'deploy', auth: { method: 'password' }, protocol: 'ssh', source: 'app', readOnly: false };
@@ -1030,6 +1169,7 @@ async function init(): Promise<void> {
     kind.classList.toggle('warn', host.protocol === 'ftp');
     if (host.protocol === 'ftp') kind.title = t('hosts.unencrypted');
     remotePane.relabel();
+    for (const button of sideButtons) if (button.dataset.side === 'remote') button.textContent = host.name;
   }
 
   void localPane.load(await api.localHome().catch(() => '/'));
@@ -1038,7 +1178,7 @@ async function init(): Promise<void> {
   } else {
     remotePane.showOverlay({ title: t('term.cannotConnect'), text: t('err.host_not_found'), error: true });
   }
-  localPane.el.querySelector<HTMLElement>('.rows')!.focus();
+  if (!mobile) localPane.el.querySelector<HTMLElement>('.rows')!.focus();
 }
 
 void init();

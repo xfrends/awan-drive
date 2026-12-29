@@ -6,6 +6,7 @@ import { initDbs, refreshDbs } from './dbs.ts';
 import { initHosts, refreshHosts } from './hosts.ts';
 import { applyI18n, lang, LANGS, setLang, t, type Lang } from './i18n.ts';
 import { messageOf } from './messages.ts';
+import { closeDialogsOnBack, mobile } from './mobile.ts';
 import { initWizard, openWizard } from './stepper.ts';
 
 const autostart = document.querySelector<HTMLInputElement>('#autostart')!;
@@ -24,6 +25,8 @@ function showView(view: string): void {
     else item.removeAttribute('aria-current');
   }
   for (const panel of panels) panel.hidden = panel.dataset.panel !== view;
+  // Coming back from another page shows the same section.
+  if (mobile) history.replaceState(null, '', `#${view}`);
 }
 
 /** The language picker. Switching reloads this window, which redraws every text. */
@@ -62,6 +65,13 @@ async function init(): Promise<void> {
     event.preventDefault();
     api.openWebsite().catch((err) => showError(asAppError(err)));
   });
+
+  // Back from a terminal, file or database page: whatever it left open ends here.
+  if (mobile) {
+    void api.termCloseAll().catch(() => {});
+    if (location.hash) showView(location.hash.slice(1));
+    closeDialogsOnBack();
+  }
 
   const startupError = await api.startupError();
   if (startupError) {

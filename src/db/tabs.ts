@@ -41,6 +41,7 @@ export function activate(tab: Tab | null): void {
     other.page.hidden = !on;
   }
   welcome.hidden = tab !== null;
+  document.body.classList.toggle('tree-open', tab === null); // on a phone they share the screen
   markActive();
 }
 

@@ -4,6 +4,7 @@ import { ask } from './confirm.ts';
 import { formatBytes, spaceShortfall } from './format.ts';
 import { locale, t } from './i18n.ts';
 import { messageOf } from './messages.ts';
+import { mobile } from './mobile.ts';
 
 const list = document.querySelector<HTMLUListElement>('#drive-list')!;
 const empty = document.querySelector<HTMLElement>('#empty')!;
@@ -121,12 +122,13 @@ function render(): void {
       const badge = document.createElement('span');
       badge.className = `badge ${status.kind}`;
       badge.textContent = status.text;
-      head.append(name, badge);
+      head.append(name);
+      if (!mobile) head.append(badge);
 
       const meta = document.createElement('div');
       meta.className = 'drive-meta';
       const source = document.createElement('span');
-      const modeLabel = mirror ? t('drive.modeMirror') : drive.mode === 'direct' ? t('drive.modeDirect') : '';
+      const modeLabel = mobile ? '' : mirror ? t('drive.modeMirror') : drive.mode === 'direct' ? t('drive.modeDirect') : '';
       source.textContent = (drive.prefix ? `${drive.bucket}/${drive.prefix}` : drive.bucket) + modeLabel;
       const location = document.createElement('span');
       location.className = 'path';
@@ -135,7 +137,13 @@ function render(): void {
 
       const actions = document.createElement('div');
       actions.className = 'drive-actions';
-      if (mirror && mounted) {
+      if (mobile) {
+        actions.append(
+          button(t('drive.open'), 'btn outline', () => void open(drive), locked),
+          button(t('drive.edit'), 'btn', () => onEdit(drive), locked),
+          button(t('drive.remove'), 'btn', () => void remove(drive), locked),
+        );
+      } else if (mirror && mounted) {
         actions.append(
           button(t('drive.open'), 'btn outline', () => void open(drive), locked),
           button(t('drive.sync'), 'btn', () => void syncNow(drive), locked),

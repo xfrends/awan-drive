@@ -28,6 +28,9 @@ Fitur tambahan, terpisah dari drive:
   langsung atau lewat host SSH, dengan *mode aman* (perubahan baru tersimpan setelah Commit).
   Ekspor, impor CSV, dump, dan diagram relasi tersedia tanpa program tambahan.
 
+Ada juga **versi Android** dengan bucket, server, dan database yang sama, tanpa mount: lihat
+[Android](#android).
+
 Situs: <https://xfrends.github.io/awan-drive/>
 ([English](https://xfrends.github.io/awan-drive/en/))
 
@@ -446,6 +449,30 @@ kiri, tab di kanan.
 - **Keluar** melepas semua drive lalu menutup aplikasi. Bila masih ada sesi terminal yang
   terbuka, Awan Drive bertanya dulu sebelum memutus sesinya.
 
+## Android
+
+Aplikasi Android dibangun dari kode yang sama (Tauri, awan-core, antarmuka yang sama) untuk
+Android 11 ke atas. Yang tidak mungkin di HP ditiadakan, dan gantinya disesuaikan:
+
+| | Desktop | Android |
+| --- | --- | --- |
+| Bucket | drive di file manager (mount atau mirror) | dijelajahi di dalam app, dan tampil di aplikasi **File** serta pemilih file aplikasi lain |
+| SSH, SFTP, FTP, FTPS | ada | ada, dengan baris tombol Ctrl, Esc, Tab, dan panah di terminal |
+| Database | ada | ada; file SQLite yang dipilih disalin dulu ke folder app |
+| Terminal lokal, panel split, `~/.ssh/config`, tray, autostart | ada | tidak ada |
+| Pengaturan | file JSON | satu database SQLite (`awan.db`) |
+| Password, secret key, private key | penyimpanan kunci sistem | di database yang sama, dienkripsi AES-256-GCM; kuncinya dibungkus Android Keystore |
+
+- **File yang diunduh** dan hasil ekspor masuk ke `Download/Awan Drive`. App tidak meminta izin
+  penyimpanan, jadi file aplikasi lain dipilih lewat pemilih file Android (tombol unggah).
+- **Lewat aplikasi File**, file dibuka dengan mengunduhnya utuh, dan yang diubah aplikasi lain
+  diunggah saat ditutup. Bila unggahan itu gagal, hasilnya disimpan di `Download/Awan Drive`.
+- **Private key** disalin ke dalam app saat dipilih. Menghapus host yang memakainya menghapus
+  salinannya.
+- **Sesi SSH dan transfer bisa terputus** bila app lama berada di latar belakang, karena Android
+  menghentikan app yang tidak tampil.
+- **Menghapus app menghapus semua pengaturannya**; pengaturan tidak ikut cadangan Google.
+
 ## Troubleshooting
 
 | Gejala | Yang dicek |
@@ -487,6 +514,17 @@ npm run app:dev      # unduh rclone (sekali) lalu jalankan app dengan hot reload
 npm run app:build    # buat installer untuk sistem ini (target/release/bundle/)
 ```
 
+Untuk Android dibutuhkan juga JDK 21, Android SDK (platform dan build-tools), dan NDK, dengan
+`JAVA_HOME`, `ANDROID_HOME`, dan `NDK_HOME` menunjuk ke sana:
+
+```bash
+rustup target add aarch64-linux-android x86_64-linux-android
+npm run android:dev     # jalankan di HP atau emulator yang tersambung
+npm run android:build   # APK untuk HP (arm64), di src-tauri/gen/android/app/build/outputs/apk/
+```
+
+APK rilis harus ditandatangani dengan kunci Anda sendiri (`apksigner`) sebelum bisa dipasang.
+
 | Perintah | Fungsi |
 | --- | --- |
 | `npm run dev` | Antarmuka saja di browser (`http://127.0.0.1:1420`), dengan backend tiruan |
@@ -494,6 +532,7 @@ npm run app:build    # buat installer untuk sistem ini (target/release/bundle/)
 | `cargo test -p awan-core` | Unit test core, termasuk SFTP terhadap server SFTP di dalam proses dan FTP/FTPS terhadap server FTP kecil yang dijalankan tes sendiri |
 | `AWAN_TEST_MYSQL=user:pass@127.0.0.1:3306/db AWAN_TEST_POSTGRES=user:pass@127.0.0.1:5432/db cargo test -p awan-core --test db --test db_schema -- --include-ignored` | Uji jendela database terhadap server MariaDB/PostgreSQL sungguhan (membuat dan menghapus tabel `awan_*` di database itu, serta database `awan_test_*` dan user `awan_o'user`; user-nya perlu hak membuat database dan user) |
 | `cargo test -p awan-core --test ssh -- --ignored` | Uji sesi SSH terhadap `sshd` pribadi di port acak (Linux; perlu `openssh-server` terpasang, tidak perlu root) |
+| `AWAN_RCLONE=$PWD/src-tauri/binaries/rclone/rclone cargo test -p awan-core --test buckets -- --ignored` | Uji klien S3 versi Android terhadap server S3 lokal (`rclone serve s3`) |
 | `npm run e2e` | Uji end-to-end: server S3 lokal (`rclone serve s3`); drive stream + cache (mount FUSE, salin dua arah), drive stream langsung (membaca tanpa menyimpan, tampungan unggah dibersihkan) dan drive mirror (sinkron dua arah, konflik, pengaman, offline, ganti nama) |
 | `npm run fetch-rclone [target]` | Unduh rclone versi ter-pin (checksum diverifikasi) |
 | `npm run fetch-winfsp` | Unduh installer WinFsp ter-pin (hanya untuk build Windows) |
@@ -510,10 +549,13 @@ src/                 antarmuka: stepper.ts, drives.ts, hosts.ts, dbs.ts, termina
   db/                bagian jendela database: daftar tabel, tab tabel, desainer, query, pratinjau SQL,
                      ekspor/impor/dump, saringan, diagram, proses server
   i18n.ts            teks antarmuka dalam English (bawaan) dan Bahasa Indonesia
+  mobile.ts, mobile.css  yang berbeda di HP: satu jendela, tombol kembali, pemilih file
 docs/                situs GitHub Pages (Indonesia dan Inggris) beserta screenshot
 crates/core/         awan-core: semua logika tanpa GUI
   config.rs          model drive + drives.json
   secrets.rs         penyimpanan kunci sistem
+  storage.rs         tempat menyimpan pengaturan: file (desktop) atau satu database SQLite dengan rahasia terenkripsi (Android)
+  buckets.rs, s3.rs  bucket tersimpan dan klien S3 sendiri (Android, tanpa rclone)
   rclone.rs          argumen & environment rclone, tes koneksi, klasifikasi error
   mount.rs           memasang, memantau, melepas mount (stream)
   mirror.rs          sinkronisasi dua arah drive mirror (rclone bisync)
@@ -529,7 +571,11 @@ crates/core/         awan-core: semua logika tanpa GUI
   tests/ftp.rs       uji FTP dan FTPS terhadap server FTP kecil di dalam tes
   tests/db.rs        uji jendela database terhadap server MariaDB/PostgreSQL (lewat variabel lingkungan)
   tests/db_schema.rs uji buat/ubah/hapus database, tabel, objek lain, user, banyak baris, ekspor/impor, dan dump (SQLite selalu, server lain seperti di atas)
-src-tauri/           app desktop: jendela, tray, perintah (lapisan tipis di atas awan-core)
+src-tauri/           app: jendela dan perintah (lapisan tipis di atas awan-core)
+  src/commands.rs    perintah yang sama di desktop dan Android
+  src/desktop.rs     drive, tray, dan jendela-jendela desktop
+  src/mobile.rs      bucket, file HP, dan jembatan ke Kotlin
+  gen/android/       proyek Android; Native.kt (kunci), BucketsProvider.kt (aplikasi File), MainActivity.kt
 scripts/             fetch-rclone.mjs, fetch-winfsp.mjs, e2e.sh, build-site.py
 ```
 

@@ -12,7 +12,9 @@
 //! so the window never joins paths itself.
 
 use crate::error::{AppError, Result};
+use crate::buckets::Buckets;
 use crate::random_hex;
+use crate::s3::S3Client;
 use crate::ssh::{ssh_error, Client, Protocol, SshManager, CONNECT_TIMEOUT};
 use russh::client;
 use russh_sftp::client::error::Error as SftpError;
@@ -142,6 +144,8 @@ enum Remote {
         login: Arc<FtpLogin>,
         browser: Arc<Mutex<FtpBrowser>>,
     },
+    /// A bucket, in the app (see `buckets.rs`). It has no connection to keep or end.
+    S3(Arc<S3Client>),
 }
 
 struct FileSession {
@@ -231,12 +235,24 @@ impl FileSessions {
                 let browser = Arc::new(Mutex::new(FtpBrowser { conn: Some(conn), mlsd: None }));
                 (Remote::Ftp { login, browser }, home)
             }
+            Protocol::S3 => return Err(AppError::invalid("a bucket is not a host")),
         };
+        Ok(Opened { session_id: self.keep(owner, remote), home, protocol: host.protocol })
+    }
+
+    fn keep(&self, owner: &str, remote: Remote) -> String {
         let session_id = format!("f{}", random_hex(6));
         let runtime = tokio::runtime::Handle::current();
         let session = Arc::new(FileSession { owner: owner.to_string(), remote, runtime });
         self.sessions.lock().unwrap().insert(session_id.clone(), session);
-        Ok(Opened { session_id, home, protocol: host.protocol })
+        session_id
+    }
+
+    /// Browse a saved bucket.
+    pub async fn open_bucket(&self, buckets: &Buckets, bucket_id: &str, owner: &str) -> Result<Opened> {
+        let client = buckets.client(bucket_id)?;
+        client.check().await?;
+        Ok(Opened { session_id: self.keep(owner, Remote::S3(client)), home: "/".into(), protocol: Protocol::S3 })
     }
 
     /// The content of a remote folder, folders first, then by name.
@@ -244,6 +260,7 @@ impl FileSessions {
         let session = self.session(session_id)?;
         let mut listing = match &session.remote {
             Remote::Sftp { sftp, .. } => sftp_list(sftp, path).await?,
+            Remote::S3(client) => client.list(path).await?,
             Remote::Ftp { login, browser } => {
                 let (login, browser, path) = (login.clone(), browser.clone(), path.to_string());
                 blocking(move || with_ftp(&login, &browser, |conn, mlsd| ftp_list(conn, mlsd, &path))).await?
@@ -257,6 +274,7 @@ impl FileSessions {
         let session = self.session(session_id)?;
         match &session.remote {
             Remote::Sftp { sftp, .. } => sftp.create_dir(path).await.map_err(sftp_error),
+            Remote::S3(client) => client.mkdir(path).await,
             Remote::Ftp { login, browser } => {
                 let (login, browser, path) = (login.clone(), browser.clone(), path.to_string());
                 blocking(move || with_ftp(&login, &browser, |conn, _| conn.mkdir(&path).map_err(ftp_error))).await
@@ -268,6 +286,7 @@ impl FileSessions {
         let session = self.session(session_id)?;
         match &session.remote {
             Remote::Sftp { sftp, .. } => sftp.rename(from, to).await.map_err(sftp_error),
+            Remote::S3(client) => client.rename(from, to).await,
             Remote::Ftp { login, browser } => {
                 let (login, browser, from, to) = (login.clone(), browser.clone(), from.to_string(), to.to_string());
                 blocking(move || with_ftp(&login, &browser, |conn, _| conn.rename(&from, &to).map_err(ftp_error))).await
@@ -282,6 +301,12 @@ impl FileSessions {
             Remote::Sftp { sftp, .. } => {
                 for path in paths {
                     sftp_remove(sftp, path).await?;
+                }
+                Ok(())
+            }
+            Remote::S3(client) => {
+                for path in paths {
+                    client.remove(&path).await?;
                 }
                 Ok(())
             }
@@ -311,6 +336,7 @@ impl FileSessions {
                 let attrs = FileAttributes { permissions: Some(mode), ..FileAttributes::empty() };
                 sftp.set_metadata(path, attrs).await.map_err(sftp_error)
             }
+            Remote::S3(_) => Err(AppError::new("remote_unsupported", "buckets have no file permissions")),
             Remote::Ftp { login, browser } => {
                 let (login, browser, path) = (login.clone(), browser.clone(), path.to_string());
                 blocking(move || {
@@ -340,6 +366,7 @@ impl FileSessions {
         runtime.spawn(async move {
             let outcome = match &session.remote {
                 Remote::Sftp { sftp, .. } => job.run_sftp(sftp).await,
+                Remote::S3(client) => job.run_s3(client).await,
                 Remote::Ftp { login, .. } => {
                     let login = login.clone();
                     let job = job.clone();
@@ -414,6 +441,7 @@ fn end(session: Arc<FileSession>) {
                 let _ = ssh.disconnect(russh::Disconnect::ByApplication, "", "en").await;
             });
         }
+        Remote::S3(_) => {}
         Remote::Ftp { browser, .. } => {
             let browser = browser.clone();
             std::thread::spawn(move || {
@@ -946,6 +974,43 @@ impl Job {
         Ok(())
     }
 
+    async fn run_s3(&self, client: &S3Client) -> Result<()> {
+        let mut plan = Plan::default();
+        for item in &self.items {
+            match self.direction {
+                Direction::Upload => plan_local(Path::new(&item.source), &item.target, &mut plan)?,
+                Direction::Download => s3_plan(client, item, &mut plan).await?,
+            }
+        }
+        let mut meter = self.meter(&plan);
+        for dir in &plan.dirs {
+            meter.check()?;
+            match self.direction {
+                // Folders with files in them exist by themselves; only an empty one needs a marker.
+                Direction::Upload if !plan.files.iter().any(|file| file.target.starts_with(&remote_join(dir, ""))) => client.mkdir(dir).await?,
+                Direction::Upload => {}
+                Direction::Download => fs::create_dir_all(dir).map_err(|err| local_error("creating", dir, err))?,
+            }
+        }
+        for file in &plan.files {
+            meter.start_file(&file.source)?;
+            let mut on_bytes = |bytes| meter.add(bytes);
+            match self.direction {
+                // An upload that fails leaves nothing behind in the bucket.
+                Direction::Upload => client.upload(Path::new(&file.source), &file.target, &mut on_bytes).await?,
+                Direction::Download => {
+                    if let Err(err) = client.download(&file.source, Path::new(&file.target), &mut on_bytes).await {
+                        let _ = fs::remove_file(&file.target);
+                        return Err(err);
+                    }
+                }
+            }
+            meter.files_done += 1;
+        }
+        meter.report(true);
+        Ok(())
+    }
+
     fn run_ftp(&self, login: &FtpLogin) -> Result<()> {
         // A connection of its own, so browsing goes on meanwhile.
         let mut conn = login.connect()?;
@@ -994,6 +1059,32 @@ impl Job {
         meter.report(true);
         Ok(())
     }
+}
+
+async fn s3_plan(client: &S3Client, item: &TransferItem, plan: &mut Plan) -> Result<()> {
+    if let Some(size) = client.size(&item.source).await? {
+        plan.files.push(FilePlan { source: item.source.clone(), target: item.target.clone(), size });
+        return Ok(());
+    }
+    plan.dirs.push(item.target.clone());
+    for found in client.walk(&item.source).await? {
+        // Keys may hold anything; never let one write outside the chosen folder.
+        if found.relative.split('/').any(|part| matches!(part, "" | "." | "..")) {
+            continue;
+        }
+        let target = found.relative.split('/').fold(item.target.clone(), |dir, name| local_target(&dir, name));
+        if found.is_dir {
+            plan.dirs.push(target);
+            continue;
+        }
+        if let Some(parent) = Path::new(&target).parent().map(|parent| parent.display().to_string()) {
+            if !plan.dirs.contains(&parent) {
+                plan.dirs.push(parent);
+            }
+        }
+        plan.files.push(FilePlan { source: remote_join(&item.source, &found.relative), target, size: found.size });
+    }
+    Ok(())
 }
 
 /// Every file and folder under a remote path, with their copies' paths on this computer.

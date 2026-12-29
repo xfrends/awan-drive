@@ -6,10 +6,14 @@
     <meta name="color-scheme" content="dark" />
     <title>Terminal — Awan Drive</title>
     <link rel="stylesheet" href="/src/terminal.css" />
+    <link rel="stylesheet" href="/src/mobile.css" />
   </head>
   <body>
     <!-- The one terminal window: tabs on top; each tab holds panes split like Terminator (terminal.ts). -->
     <header class="tabbar">
+      <button type="button" class="icon-btn back mobile-only" data-i18n-label="common.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
       <div id="tabs" class="tabs" role="tablist" data-i18n-label="term.tabs"></div>
       <div class="new-tab">
         <button id="new-tab" type="button" class="icon-btn" data-i18n-title="term.newTab" aria-haspopup="menu">
@@ -17,18 +21,21 @@
         </button>
       </div>
       <span class="spacer"></span>
-      <button id="split-h" type="button" class="icon-btn" data-i18n-title="term.splitH">
+      <button id="split-h" type="button" class="icon-btn desktop-only" data-i18n-title="term.splitH">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 12h16" /></svg>
       </button>
-      <button id="split-v" type="button" class="icon-btn" data-i18n-title="term.splitV">
+      <button id="split-v" type="button" class="icon-btn desktop-only" data-i18n-title="term.splitV">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M12 4v16" /></svg>
       </button>
-      <button id="close-pane" type="button" class="icon-btn" data-i18n-title="term.closePane">
+      <button id="close-pane" type="button" class="icon-btn desktop-only" data-i18n-title="term.closePane">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17" /></svg>
       </button>
     </header>
 
     <main id="views" class="views"></main>
+
+    <!-- Keys a phone's keyboard lacks (terminal.ts `initKeys`). -->
+    <div id="keys" class="keys mobile-only"></div>
 
     <!-- One menu element, reused for "new tab" and the right-click menu of a pane. -->
     <div id="menu" class="menu" role="menu" hidden></div>

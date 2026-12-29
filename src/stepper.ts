@@ -23,6 +23,7 @@ import {
 import { formatBytes } from './format.ts';
 import { t, type Key } from './i18n.ts';
 import { messageOf } from './messages.ts';
+import { mobile } from './mobile.ts';
 import { PROVIDERS, providerLabel, providerOf, regionPlaceholder, type Provider } from './providers.ts';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -379,10 +380,13 @@ async function saveAndMount(): Promise<void> {
   onChanged();
 
   const mirror = mode() === 'mirror';
-  setStatus(mirror ? t('wz.startingSync') : t('wz.mounting'));
+  if (!mobile) setStatus(mirror ? t('wz.startingSync') : t('wz.mounting'));
   try {
     await api.mountDrive(id);
-    if (mirror) {
+    if (mobile) {
+      doneTitle.textContent = t('wz.bucketReady', { name });
+      doneText.textContent = t('wz.bucketReadyText');
+    } else if (mirror) {
       doneTitle.textContent = t('wz.mirrorReady', { name });
       doneText.textContent = t('wz.mirrorReadyText', { path: mountPoint() });
     } else {

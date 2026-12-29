@@ -24,6 +24,7 @@
 use crate::error::{AppError, Result};
 use crate::random_hex;
 use crate::secrets::SecretStore;
+use crate::storage::{FileStorage, Storage};
 use crate::ssh_config::{self, BlockValues, ConfigEditor, SshConfig};
 use crate::terminal::{TermEvent, TermSink};
 use russh::client;
@@ -62,6 +63,8 @@ pub enum Protocol {
     Ftp,
     /// Files over FTP secured with TLS (explicit, `AUTH TLS`).
     Ftps,
+    /// A bucket browsed in the app (`buckets.rs`); never the protocol of a saved host.
+    S3,
 }
 
 impl Protocol {
@@ -69,6 +72,7 @@ impl Protocol {
         match self {
             Protocol::Ssh => 22,
             Protocol::Ftp | Protocol::Ftps => 21,
+            Protocol::S3 => 443,
         }
     }
 }
@@ -151,10 +155,13 @@ impl SshHost {
             return Err(AppError::invalid("username is not valid"));
         }
         if let SshAuth::Key { key_path } = &self.auth {
-            let usable = key_path.starts_with('~') || Path::new(key_path).is_absolute();
+            let usable = key_path.starts_with('~') || key_path.starts_with(KEPT_KEY) || Path::new(key_path).is_absolute();
             if !usable || key_path.chars().any(|c| c.is_control() || c == '"') {
                 return Err(AppError::invalid("key file must be an absolute path"));
             }
+        }
+        if self.protocol == Protocol::S3 {
+            return Err(AppError::invalid("a bucket is not a host"));
         }
         if self.protocol != Protocol::Ssh {
             if self.source != HostSource::App {
@@ -191,26 +198,18 @@ impl SshHost {
     }
 }
 
-/// Writes `value` as JSON to `path` through a temporary file, so a crash never leaves half a file.
-fn save_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
-    let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+const HOSTS_FILE: &str = "ssh_hosts.json";
+const KNOWN_FILE: &str = "ssh_known_hosts.json";
+const CONFIG_HOSTS_FILE: &str = "ssh_config_hosts.json";
+
+fn save_json<T: Serialize>(storage: &dyn Storage, name: &str, value: &T) -> Result<()> {
     let text = serde_json::to_string_pretty(value).map_err(|err| AppError::new("io", err.to_string()))?;
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|err| AppError::io("creating the config folder", err))?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    fs::write(&tmp, text + "\n").map_err(|err| AppError::io(&format!("writing {name}"), err))?;
-    fs::rename(&tmp, path).map_err(|err| AppError::io(&format!("saving {name}"), err))
+    storage.write(name, &(text + "\n"))
 }
 
-/// `None` when the file does not exist yet.
-fn load_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<Option<T>> {
-    let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(err) => return Err(AppError::io(&format!("reading {name}"), err)),
-    };
+/// `None` when the document does not exist yet.
+fn load_json<T: for<'de> Deserialize<'de>>(storage: &dyn Storage, name: &str) -> Result<Option<T>> {
+    let Some(text) = storage.read(name)? else { return Ok(None) };
     serde_json::from_str(&text).map(Some).map_err(|err| AppError::new("config_corrupt", format!("{name}: {err}")))
 }
 
@@ -282,15 +281,23 @@ impl client::Handler for Client {
 
 /// The saved hosts, the known server keys, and the open sessions.
 pub struct SshManager {
-    hosts_path: PathBuf,
-    known_path: PathBuf,
-    config_hosts_path: PathBuf,
+    storage: Arc<dyn Storage>,
     /// `~/.ssh/config`, or None when there is no home folder.
     ssh_config: Option<PathBuf>,
-    /// Held while a file is read, changed and written back.
+    /// Held while a document is read, changed and written back.
     store_lock: Mutex<()>,
     secrets: Box<dyn SecretStore>,
     sessions: Sessions,
+}
+
+/// A private key kept by the app instead of a file, as `app:<id>/<file name>`. Android only gives
+/// an app a picked file for the moment, so the key itself goes in with the secrets.
+const KEPT_KEY: &str = "app:";
+
+/// Where a kept key is among the secrets.
+fn kept_key_id(key_path: &str) -> Option<String> {
+    let (id, _) = key_path.strip_prefix(KEPT_KEY)?.split_once('/')?;
+    Some(format!("key-{id}"))
 }
 
 fn secret_id(host_id: &str) -> String {
@@ -311,10 +318,12 @@ enum Place {
 impl SshManager {
     /// `ssh_config` is the user's `~/.ssh/config` (see `ssh_config::default_path`).
     pub fn new(config_dir: &Path, ssh_config: Option<PathBuf>, secrets: Box<dyn SecretStore>) -> Self {
+        Self::with_storage(Arc::new(FileStorage::new(config_dir)), ssh_config, secrets)
+    }
+
+    pub fn with_storage(storage: Arc<dyn Storage>, ssh_config: Option<PathBuf>, secrets: Box<dyn SecretStore>) -> Self {
         Self {
-            hosts_path: config_dir.join("ssh_hosts.json"),
-            known_path: config_dir.join("ssh_known_hosts.json"),
-            config_hosts_path: config_dir.join("ssh_config_hosts.json"),
+            storage,
             ssh_config,
             store_lock: Mutex::new(()),
             secrets,
@@ -327,15 +336,15 @@ impl SshManager {
     }
 
     fn app_hosts(&self) -> Result<Vec<SshHost>> {
-        Ok(load_json::<HostsFile>(&self.hosts_path)?.map(|file| file.hosts).unwrap_or_default())
+        Ok(load_json::<HostsFile>(&*self.storage, HOSTS_FILE)?.map(|file| file.hosts).unwrap_or_default())
     }
 
     fn save_app_hosts(&self, hosts: &[SshHost]) -> Result<()> {
-        save_json(&self.hosts_path, &HostsFile { version: 1, hosts: hosts.to_vec() })
+        save_json(&*self.storage, HOSTS_FILE, &HostsFile { version: 1, hosts: hosts.to_vec() })
     }
 
     fn config_hosts_file(&self) -> Result<ConfigHostsFile> {
-        Ok(load_json(&self.config_hosts_path)?.unwrap_or(ConfigHostsFile { version: 1, password: BTreeSet::new() }))
+        Ok(load_json(&*self.storage, CONFIG_HOSTS_FILE)?.unwrap_or(ConfigHostsFile { version: 1, password: BTreeSet::new() }))
     }
 
     /// The hosts of `~/.ssh/config`, with the settings `ssh` would use for them.
@@ -494,7 +503,7 @@ impl SshManager {
             if host.source == HostSource::SshConfig && host.auth == SshAuth::Password {
                 config_hosts.password.insert(host.name.clone());
             }
-            save_json(&self.config_hosts_path, &config_hosts)?;
+            save_json(&*self.storage, CONFIG_HOSTS_FILE, &config_hosts)?;
         }
         let old_app = match &old {
             Some((_, Place::App(index))) => Some(*index),
@@ -511,7 +520,32 @@ impl SshManager {
         if host.source == HostSource::App || old_app.is_some() {
             self.save_app_hosts(&app_hosts)?;
         }
+        if let Some(old) = &old_host {
+            self.drop_kept_key(&old.auth, &app_hosts)?;
+        }
         Ok(host)
+    }
+
+    /// Keep a private key with the secrets; returns the `key_path` for a host that uses it.
+    pub fn keep_key(&self, file_name: &str, text: &str) -> Result<String> {
+        match decode_key(text, None) {
+            // A key with a passphrase is fine: the host's dialog asks for it.
+            Err(err) if err.code != "ssh_key_passphrase" => return Err(err),
+            _ => {}
+        }
+        let name: String = file_name.chars().filter(|c| !c.is_control() && !matches!(c, '/' | '"')).take(80).collect();
+        let key_path = format!("{KEPT_KEY}{}/{name}", random_hex(6));
+        self.secrets.set(&kept_key_id(&key_path).unwrap_or_default(), text)?;
+        Ok(key_path)
+    }
+
+    /// Drop kept keys that no host uses any more.
+    fn drop_kept_key(&self, old: &SshAuth, hosts: &[SshHost]) -> Result<()> {
+        let SshAuth::Key { key_path } = old else { return Ok(()) };
+        match kept_key_id(key_path) {
+            Some(id) if !hosts.iter().any(|host| host.auth == *old) => self.secrets.delete(&id),
+            _ => Ok(()),
+        }
     }
 
     /// Remove a host and its saved secret; for a `~/.ssh/config` host, its block. Its server key
@@ -527,12 +561,13 @@ impl SshManager {
                 editor.save()?;
                 let mut config_hosts = self.config_hosts_file()?;
                 if config_hosts.password.remove(&alias) {
-                    save_json(&self.config_hosts_path, &config_hosts)?;
+                    save_json(&*self.storage, CONFIG_HOSTS_FILE, &config_hosts)?;
                 }
             }
             Place::App(index) => {
-                app_hosts.remove(index);
+                let removed = app_hosts.remove(index);
                 self.save_app_hosts(&app_hosts)?;
+                self.drop_kept_key(&removed.auth, &app_hosts)?;
             }
         }
         self.secrets.delete(&secret_id(id))
@@ -609,7 +644,7 @@ impl SshManager {
     }
 
     fn known_hosts(&self) -> Result<KnownHostsFile> {
-        Ok(load_json(&self.known_path)?.unwrap_or(KnownHostsFile { version: 1, hosts: BTreeMap::new() }))
+        Ok(load_json(&*self.storage, KNOWN_FILE)?.unwrap_or(KnownHostsFile { version: 1, hosts: BTreeMap::new() }))
     }
 
     /// The fingerprint trusted for `host:port`, if any.
@@ -621,7 +656,7 @@ impl SshManager {
         let _guard = self.store_lock.lock().unwrap();
         let mut known = self.known_hosts()?;
         known.hosts.insert(address.to_string(), fingerprint.to_string());
-        save_json(&self.known_path, &known)
+        save_json(&*self.storage, KNOWN_FILE, &known)
     }
 
     /// Stop trusting the server key known for a host's address (after the server was
@@ -631,7 +666,7 @@ impl SshManager {
         let _guard = self.store_lock.lock().unwrap();
         let mut known = self.known_hosts()?;
         if known.hosts.remove(&address).is_some() {
-            save_json(&self.known_path, &known)?;
+            save_json(&*self.storage, KNOWN_FILE, &known)?;
         }
         Ok(())
     }
@@ -662,7 +697,10 @@ impl SshManager {
                 }
                 None
             }
-            SshAuth::Key { .. } => Some(load_key(&host.key_file().unwrap_or_default(), secret.as_deref())?),
+            SshAuth::Key { key_path } => Some(match kept_key_id(key_path) {
+                Some(id) => decode_key(&self.secrets.get(&id)?, secret.as_deref())?,
+                None => load_key(&host.key_file().unwrap_or_default(), secret.as_deref())?,
+            }),
         };
 
         let address = host.address();
@@ -853,8 +891,20 @@ impl Login<'_> {
 fn load_key(path: &str, passphrase: Option<&str>) -> Result<russh::keys::PrivateKey> {
     use russh::keys::Error;
     match russh::keys::load_secret_key(path, passphrase) {
-        Ok(key) => Ok(key),
         Err(Error::IO(err)) => Err(AppError::new("ssh_key_file", format!("{path}: {err}"))),
+        other => key_result(other, passphrase),
+    }
+}
+
+/// The same for the text of a key.
+fn decode_key(text: &str, passphrase: Option<&str>) -> Result<russh::keys::PrivateKey> {
+    key_result(russh::keys::decode_secret_key(text, passphrase), passphrase)
+}
+
+fn key_result(key: std::result::Result<russh::keys::PrivateKey, russh::keys::Error>, passphrase: Option<&str>) -> Result<russh::keys::PrivateKey> {
+    use russh::keys::Error;
+    match key {
+        Ok(key) => Ok(key),
         Err(Error::KeyIsEncrypted) => Err(AppError::new("ssh_key_passphrase", "the key needs a passphrase")),
         Err(err) if passphrase.is_some() => Err(AppError::new("ssh_key_passphrase", err.to_string())),
         Err(err) => Err(AppError::new("ssh_key_invalid", err.to_string())),
@@ -869,6 +919,24 @@ mod tests {
     fn manager() -> (SshManager, PathBuf) {
         let dir = std::env::temp_dir().join(format!("awan-ssh-{}", random_hex(6)));
         (SshManager::new(&dir, Some(dir.join("dot-ssh").join("config")), Box::new(MemoryStore::default())), dir)
+    }
+
+    /// A phone keeps keys itself: in the secret store, for as long as a host uses them.
+    #[test]
+    fn kept_keys_live_as_long_as_their_host() {
+        let (manager, _dir) = manager();
+        let key = russh::keys::PrivateKey::from(russh::keys::ssh_key::private::Ed25519Keypair::from_seed(&[7; 32]));
+        let text = key.to_openssh(russh::keys::ssh_key::LineEnding::LF).unwrap().to_string();
+        assert_eq!(manager.keep_key("id", "not a key").unwrap_err().code, "ssh_key_invalid");
+
+        let key_path = manager.keep_key("id_ed25519", &text).unwrap();
+        assert!(key_path.starts_with("app:") && key_path.ends_with("/id_ed25519"), "{key_path}");
+        let secret = kept_key_id(&key_path).unwrap();
+        assert_eq!(*manager.secrets.get(&secret).unwrap(), *text);
+
+        let host = manager.save_host(SshHostInput { source: HostSource::App, ..input(SshAuth::Key { key_path }, None) }).unwrap();
+        manager.delete_host(&host.id).unwrap();
+        assert!(manager.secrets.get(&secret).is_err());
     }
 
     fn input(auth: SshAuth, secret: Option<&str>) -> SshHostInput {

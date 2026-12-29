@@ -6,6 +6,7 @@
  * the top bar.
  */
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { leavePage, mobile, onBack } from './mobile.ts';
 import { api, asAppError, DB_PORTS, ENGINE_NAMES, type DbConnection } from './api.ts';
 import { jobRunning } from './db/files.ts';
 import { openQuery } from './db/queryTab.ts';
@@ -48,6 +49,7 @@ async function connect(trustNew: boolean): Promise<void> {
     setSession(opened);
     $('#db-address').textContent = `${addressOf(target)} · ${opened.serverVersion}`;
     showState(null);
+    document.body.classList.add('tree-open'); // a phone starts with the tables
     await showDatabases(opened.databases, opened.current);
   } catch (err) {
     const error = asAppError(err);
@@ -89,8 +91,7 @@ async function closeWindow(): Promise<void> {
     if (!sure) return;
   }
   if (sessionId) await api.dbClose(sessionId).catch(() => {});
-  if (inApp) void getCurrentWindow().destroy();
-  else window.close();
+  leavePage();
 }
 
 async function init(): Promise<void> {
@@ -121,7 +122,15 @@ async function init(): Promise<void> {
   });
   addEventListener('resize', hideMenu);
   addEventListener('blur', hideMenu);
-  if (inApp) {
+  $('#tree-toggle').addEventListener('click', () => document.body.classList.toggle('tree-open'));
+  onBack(() => {
+    // Back first closes what lies on top.
+    if (!menuEl.hidden) hideMenu();
+    else if (!modal.hidden) $<HTMLButtonElement>('#modal-no').click();
+    else if (activeTab && document.body.classList.contains('tree-open')) document.body.classList.remove('tree-open');
+    else void closeWindow();
+  });
+  if (inApp && !mobile) {
     void getCurrentWindow().onCloseRequested((event) => {
       event.preventDefault();
       void closeWindow();

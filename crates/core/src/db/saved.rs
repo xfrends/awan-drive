@@ -4,10 +4,10 @@ use crate::error::{AppError, Result};
 use crate::random_hex;
 use crate::secrets::SecretStore;
 use crate::ssh::{Protocol, SshManager};
+use crate::storage::{FileStorage, Storage};
 use serde::{Deserialize, Serialize};
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -130,6 +130,8 @@ impl DbConnection {
     }
 }
 
+const CONNECTIONS_FILE: &str = "db_connections.json";
+
 #[derive(Serialize, Deserialize)]
 struct ConnectionsFile {
     version: u32,
@@ -138,7 +140,7 @@ struct ConnectionsFile {
 
 /// The saved connections and their passwords.
 pub struct DbConnections {
-    path: PathBuf,
+    storage: Arc<dyn Storage>,
     lock: Mutex<()>,
     secrets: Box<dyn SecretStore>,
 }
@@ -149,15 +151,15 @@ fn secret_id(id: &str) -> String {
 
 impl DbConnections {
     pub fn new(config_dir: &Path, secrets: Box<dyn SecretStore>) -> Self {
-        Self { path: config_dir.join("db_connections.json"), lock: Mutex::new(()), secrets }
+        Self::with_storage(Arc::new(FileStorage::new(config_dir)), secrets)
+    }
+
+    pub fn with_storage(storage: Arc<dyn Storage>, secrets: Box<dyn SecretStore>) -> Self {
+        Self { storage, lock: Mutex::new(()), secrets }
     }
 
     pub fn list(&self) -> Result<Vec<DbConnection>> {
-        let text = match fs::read_to_string(&self.path) {
-            Ok(text) => text,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(err) => return Err(AppError::io("reading db_connections.json", err)),
-        };
+        let Some(text) = self.storage.read(CONNECTIONS_FILE)? else { return Ok(Vec::new()) };
         let file: ConnectionsFile =
             serde_json::from_str(&text).map_err(|err| AppError::new("config_corrupt", format!("db_connections.json: {err}")))?;
         Ok(file.connections)
@@ -166,12 +168,7 @@ impl DbConnections {
     fn save_all(&self, connections: &[DbConnection]) -> Result<()> {
         let file = ConnectionsFile { version: 1, connections: connections.to_vec() };
         let text = serde_json::to_string_pretty(&file).map_err(|err| AppError::new("io", err.to_string()))?;
-        if let Some(dir) = self.path.parent() {
-            fs::create_dir_all(dir).map_err(|err| AppError::io("creating the config folder", err))?;
-        }
-        let tmp = self.path.with_extension("json.tmp");
-        fs::write(&tmp, text + "\n").map_err(|err| AppError::io("writing db_connections.json", err))?;
-        fs::rename(&tmp, &self.path).map_err(|err| AppError::io("saving db_connections.json", err))
+        self.storage.write(CONNECTIONS_FILE, &(text + "\n"))
     }
 
     pub fn get(&self, id: &str) -> Result<DbConnection> {

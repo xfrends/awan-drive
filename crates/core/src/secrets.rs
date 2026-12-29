@@ -1,5 +1,7 @@
 //! Where secret access keys are kept: the OS keyring (Secret Service on Linux, Credential
-//! Manager on Windows), one entry per drive id. An in-memory store exists for tests.
+//! Manager on Windows), one entry per drive id. Android has
+//! neither; there they are encrypted in the app's database (`storage.rs`). An in-memory store exists
+//! for tests.
 
 use crate::error::{AppError, Result};
 use std::collections::HashMap;
@@ -12,10 +14,12 @@ pub trait SecretStore: Send + Sync {
     fn delete(&self, id: &str) -> Result<()>;
 }
 
+#[cfg(not(target_os = "android"))]
 pub struct KeyringStore {
     service: String,
 }
 
+#[cfg(not(target_os = "android"))]
 impl KeyringStore {
     pub fn new() -> Self {
         Self { service: "awan-drive".into() }
@@ -26,16 +30,19 @@ impl KeyringStore {
     }
 }
 
+#[cfg(not(target_os = "android"))]
 impl Default for KeyringStore {
     fn default() -> Self {
         Self::new()
     }
 }
 
+#[cfg(not(target_os = "android"))]
 fn keyring_error(err: keyring::Error) -> AppError {
     AppError::new("keyring", err.to_string())
 }
 
+#[cfg(not(target_os = "android"))]
 impl SecretStore for KeyringStore {
     fn get(&self, id: &str) -> Result<String> {
         match self.entry(id)?.get_password() {

@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android",
+  "description": "On Android every page is shown in the one window: it may pick files and copy and paste text.",
+  "platforms": ["android"],
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-open", "clipboard-manager:allow-read-text", "clipboard-manager:allow-write-text"]
+}

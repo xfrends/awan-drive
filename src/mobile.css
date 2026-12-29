@@ -1,0 +1,411 @@
+/* The Android app (see mobile.ts): one window, fingers instead of a mouse. Imported last by every
+   page's styles; nothing here applies without <html class="mobile">. */
+.mobile-only {
+  display: none !important;
+}
+
+.mobile .mobile-only:not([hidden]) {
+  display: flex !important;
+}
+
+.mobile .desktop-only {
+  display: none !important;
+}
+
+.mobile,
+.mobile body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile button,
+.mobile .toggle,
+.mobile .check {
+  touch-action: manipulation;
+}
+
+.mobile .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.mobile .icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.mobile .btn {
+  min-height: 42px;
+}
+
+.mobile input:not([type='checkbox']):not([type='radio']),
+.mobile select {
+  min-height: 42px;
+  font-size: 15px;
+}
+
+.mobile .menu {
+  max-width: calc(100vw - 16px);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.mobile .menu button {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.mobile .menu .hint {
+  display: none;
+}
+
+.mobile .card {
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+/* ---------- Main page: sections along the bottom ---------- */
+.mobile .top {
+  padding: 10px 16px;
+}
+
+.mobile .logo {
+  width: 30px;
+  height: 30px;
+}
+
+.mobile .layout {
+  flex-direction: column-reverse;
+}
+
+.mobile .side {
+  width: 100%;
+  flex-direction: row;
+  gap: 0;
+  padding: 6px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.mobile .side .spacer,
+.mobile .side .credit,
+.mobile .nav[data-tip]::after {
+  display: none;
+}
+
+.mobile .nav {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  place-items: center;
+  padding: 8px 4px;
+  border-radius: 12px;
+}
+
+.mobile .nav strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.mobile main:not(.panes):not(.views):not(.db-main) {
+  padding: 0 12px 12px;
+}
+
+.mobile .panel-head {
+  padding: 16px;
+}
+
+.mobile .panel .row {
+  padding: 14px 16px;
+}
+
+.mobile .drive {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 14px 16px;
+}
+
+.mobile .drive-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.mobile .drive-actions .btn {
+  flex: 1 1 auto;
+}
+
+.mobile dialog.dialog[open] {
+  width: 100vw;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow-y: auto;
+}
+
+.mobile dialog#confirm[open] {
+  width: calc(100vw - 32px);
+  height: fit-content;
+  margin: auto;
+  border-radius: 14px;
+}
+
+.mobile .steps span:not(.num) {
+  display: none;
+}
+
+.mobile .providers {
+  grid-template-columns: 1fr;
+}
+
+/* ---------- File page: one pane at a time ---------- */
+.mobile .topbar {
+  height: 52px;
+  padding: 0 6px 0 2px;
+}
+
+.mobile .topbar strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile .topbar .muted {
+  display: none;
+}
+
+.mobile .sides {
+  flex: none;
+  background: var(--bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.mobile .sides button {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile .sides button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mobile .panes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mobile .panes > .pane:not(.active),
+.mobile .pane-title,
+.mobile .panes .columns {
+  display: none;
+}
+
+.mobile .pane-bar {
+  flex-wrap: wrap;
+}
+
+.mobile .pane-bar .path {
+  order: 1;
+  flex: 1 0 100%;
+}
+
+.mobile .pane-bar .btn {
+  margin-left: auto;
+}
+
+.mobile .rows .row {
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  height: 52px;
+  padding-right: 0;
+  font-size: 15px;
+}
+
+.mobile .rows .row:hover:not([aria-selected='true']) {
+  background: none;
+}
+
+.mobile .transfer {
+  grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr) 44px;
+  height: 48px;
+}
+
+.mobile .transfer .track {
+  display: none;
+}
+
+/* ---------- Terminal page ---------- */
+.mobile .tabbar {
+  height: 52px;
+  padding: 0 2px;
+}
+
+.mobile .tab {
+  height: 40px;
+  width: 150px;
+}
+
+.mobile .tab .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.mobile .keys {
+  flex: none;
+  gap: 4px;
+  padding: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--bar);
+  border-top: 1px solid var(--line);
+}
+
+.mobile .keys button {
+  flex: 1 0 auto;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: 13px ui-monospace, monospace;
+}
+
+.mobile .keys button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* ---------- Database page: the tables slide over the tabs ---------- */
+.mobile .db-main {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mobile .tree {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-right: 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-24px);
+  transition: transform 0.18s ease-out, opacity 0.18s ease-out, visibility 0s 0.18s;
+}
+
+.mobile body.tree-open .tree {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.mobile .overlay {
+  z-index: 5;
+}
+
+.mobile .table-item {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.mobile .tree-row .btn {
+  width: 44px;
+  height: 42px;
+}
+
+.mobile .db-main .tabs {
+  height: 46px;
+}
+
+.mobile .tab-close {
+  width: 36px;
+  height: 36px;
+}
+
+.mobile .grid td,
+.mobile .grid th {
+  padding: 10px 12px;
+  max-width: 240px;
+}
+
+.mobile .row-field {
+  grid-template-columns: minmax(0, 1fr) 100px;
+}
+
+.mobile .row-name {
+  grid-column: 1 / -1;
+}
+
+.mobile .tx-bar #tx-text {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile .tree {
+    transition: none;
+  }
+}
+
+.mobile .icon-btn.mobile-only {
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile .topbar .kind {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile .topbar .toggle {
+  flex: none;
+}
+
+/* A look at a file */
+.preview {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.preview img {
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.preview pre {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  font: 13px/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}

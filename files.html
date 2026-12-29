@@ -6,10 +6,14 @@
     <meta name="color-scheme" content="dark" />
     <title>Files — Awan Drive</title>
     <link rel="stylesheet" href="/src/files.css" />
+    <link rel="stylesheet" href="/src/mobile.css" />
   </head>
   <body>
     <!-- A file window (files.ts): this computer on the left, a host on the right, transfers below. -->
     <header class="topbar">
+      <button type="button" class="icon-btn back mobile-only" data-i18n-label="common.back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
       <span id="host-kind" class="kind"></span>
       <strong id="host-name"></strong>
       <span id="host-address" class="muted"></span>
@@ -19,6 +23,12 @@
         <span data-i18n="files.showHidden"></span>
       </label>
     </header>
+
+    <!-- A phone shows one of the two panes. -->
+    <nav class="sides mobile-only">
+      <button type="button" data-side="remote" aria-pressed="true"></button>
+      <button type="button" data-side="local" aria-pressed="false" data-i18n="files.thisComputer"></button>
+    </nav>
 
     <main class="panes">
       <section id="local" class="pane" data-side="local" aria-labelledby="local-title"></section>

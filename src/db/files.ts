@@ -1,5 +1,5 @@
 /** Tables and databases to files and back: export, CSV import, SQL files and dumps. */
-import { open as pickFile, save as pickSaveFile } from '@tauri-apps/plugin-dialog';
+import { pickFile, pickSaveFile } from '../mobile.ts';
 import { api, asAppError, type ColumnInfo, type CsvPreview, type ExportFormat, type ExportSource, type TableInfo } from '../api.ts';
 import { formatBytes } from '../format.ts';
 import { t } from '../i18n.ts';

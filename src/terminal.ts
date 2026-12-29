@@ -17,6 +17,7 @@ import { Terminal } from '@xterm/xterm';
 import { api, asAppError, onTerminalOpen, type AppError, type SshHost, type TermEvent } from './api.ts';
 import { applyI18n, onLangChange, t } from './i18n.ts';
 import { messageOf } from './messages.ts';
+import { leavePage, mobile, onBack } from './mobile.ts';
 
 const inApp = '__TAURI_INTERNALS__' in window;
 
@@ -55,7 +56,7 @@ let current: Tab | null = null;
 // One size for every pane in the window (like Terminator's zoom), remembered across sessions.
 
 const FONT_KEY = 'awan-drive.terminalFontSize';
-const FONT_DEFAULT = 14;
+const FONT_DEFAULT = mobile ? 12 : 14;
 const FONT_MIN = 8;
 const FONT_MAX = 36;
 let fontSize = savedFontSize();
@@ -191,7 +192,7 @@ class Pane {
 
     this.closeButton.addEventListener('click', () => closePane(this));
     this.term.attachCustomKeyEventHandler((event) => !handleShortcut(event, this));
-    this.term.onData((data) => this.input(data));
+    this.term.onData((data) => this.input(withModifiers(data)));
     this.term.onResize(({ cols, rows }) => {
       if (this.session) void api.termResize(this.session, cols, rows).catch(() => {});
     });
@@ -364,6 +365,18 @@ class Pane {
   /** Copy the selection; nothing selected copies nothing. */
   copy(): void {
     void copyText(this.term.getSelection());
+  }
+
+  /** What is on the screen now: a phone has no mouse to select with. */
+  copyScreen(): void {
+    const buffer = this.term.buffer.active;
+    const lines = Array.from({ length: this.term.rows }, (_, row) => buffer.getLine(buffer.viewportY + row)?.translateToString(true) ?? '');
+    void copyText(lines.join('\n').trimEnd());
+  }
+
+  /** Send a key of the bar under the terminal. */
+  press(data: string): void {
+    this.input(withModifiers(data));
   }
 
   async paste(): Promise<void> {
@@ -666,8 +679,8 @@ function hideMenu(): void {
 /** Menu rows for "what to open": a local shell, then every SSH host. */
 function targetItems(open: (target: Target) => void, localHint?: string): MenuItem[] {
   return [
-    { label: t('term.localTerminal'), hint: localHint, run: () => open({ kind: 'local' }) },
-    ...(sshHosts().length ? (['separator', { heading: t('term.sshHosts') }] as MenuItem[]) : []),
+    ...(mobile ? [] : ([{ label: t('term.localTerminal'), hint: localHint, run: () => open({ kind: 'local' }) }] as MenuItem[])),
+    ...(sshHosts().length ? ([...(mobile ? [] : ['separator']), { heading: t('term.sshHosts') }] as MenuItem[]) : []),
     ...sshHosts().map((host) => ({ label: host.name, sub: addressOf(host), run: () => open({ kind: 'ssh', hostId: host.id }) })),
   ];
 }
@@ -724,6 +737,20 @@ function moveInMenu(step: number): void {
 }
 
 function showPaneMenu(pane: Pane, x: number, y: number): void {
+  if (mobile) {
+    const items: MenuItem[] = [
+      { label: t('term.copy'), disabled: !pane.term.hasSelection(), run: () => pane.copy() },
+      { label: t('term.copyScreen'), run: () => pane.copyScreen() },
+      { label: t('term.paste'), run: () => void pane.paste() },
+      { label: t('term.clear'), run: () => pane.term.clear() },
+      'separator',
+      { label: t('term.zoomIn'), disabled: fontSize >= FONT_MAX, run: () => zoom(1) },
+      { label: t('term.zoomOut'), disabled: fontSize <= FONT_MIN, run: () => zoom(-1) },
+      'separator',
+      { label: t('term.closeTab'), run: () => closePane(pane) },
+    ];
+    return showMenu(items, x, y);
+  }
   showMenu(
     [
       { label: t('term.copy'), hint: 'Ctrl+Shift+C', disabled: !pane.term.hasSelection(), run: () => pane.copy() },
@@ -765,8 +792,79 @@ function closeWindow(sure = false): void {
     return;
   }
   for (const tab of [...tabs]) for (const pane of leaves(tab.root)) pane.dispose();
-  if (inApp) void getCurrentWindow().destroy();
-  else window.close();
+  leavePage();
+}
+
+// ---------- Keys a phone lacks ----------
+
+/** Ctrl and Alt of the key bar: they apply to the next key, typed or from the bar. */
+const held = { ctrl: false, alt: false };
+const keysEl = document.querySelector<HTMLElement>('#keys')!;
+
+function showHeld(): void {
+  for (const button of keysEl.querySelectorAll<HTMLElement>('[data-hold]')) {
+    button.setAttribute('aria-pressed', String(held[button.dataset.hold as 'ctrl' | 'alt']));
+  }
+}
+
+function withModifiers(data: string): string {
+  if (!held.ctrl && !held.alt) return data;
+  let out = data;
+  const arrow = /^\x1b(?:\[|O)([A-DHF])$/.exec(data);
+  if (arrow) {
+    out = `\x1b[1;${1 + (held.alt ? 2 : 0) + (held.ctrl ? 4 : 0)}${arrow[1]}`;
+  } else {
+    // Ctrl+letter is the letter's code without its upper bits, as on any terminal.
+    if (held.ctrl && /^[a-z@[\\\]^_ ]$/i.test(data)) out = String.fromCharCode(data.toUpperCase().charCodeAt(0) & 0x1f);
+    if (held.alt) out = `\x1b${out}`;
+  }
+  held.ctrl = held.alt = false;
+  showHeld();
+  return out;
+}
+
+function initKeys(): void {
+  const arrow = (letter: string) => () => {
+    const pane = current?.active;
+    pane?.press(pane.term.modes.applicationCursorKeysMode ? `\x1bO${letter}` : `\x1b[${letter}`);
+  };
+  const type = (data: string) => () => current?.active.press(data);
+  const keys: [string, (() => void) | 'ctrl' | 'alt'][] = [
+    ['Esc', type('\x1b')],
+    ['Tab', type('\t')],
+    ['Ctrl', 'ctrl'],
+    ['Alt', 'alt'],
+    ['←', arrow('D')],
+    ['↑', arrow('A')],
+    ['↓', arrow('B')],
+    ['→', arrow('C')],
+    ['|', type('|')],
+    ['/', type('/')],
+    ['~', type('~')],
+    ['-', type('-')],
+    ['Home', arrow('H')],
+    ['End', arrow('F')],
+    ['PgUp', type('\x1b[5~')],
+    ['PgDn', type('\x1b[6~')],
+  ];
+  keysEl.replaceChildren(
+    ...keys.map(([label, action]) => {
+      const button = el('button', '', label);
+      button.type = 'button';
+      if (typeof action === 'string') {
+        button.dataset.hold = action;
+        button.setAttribute('aria-pressed', 'false');
+      }
+      // The terminal keeps the focus, so the keyboard stays up.
+      button.addEventListener('mousedown', (event) => event.preventDefault());
+      button.addEventListener('click', () => {
+        if (typeof action !== 'string') return action();
+        held[action] = !held[action];
+        showHeld();
+      });
+      return button;
+    }),
+  );
 }
 
 async function init(): Promise<void> {
@@ -829,7 +927,13 @@ async function init(): Promise<void> {
     { capture: true, passive: false },
   );
 
-  if (inApp) {
+  if (mobile) initKeys();
+  onBack(() => {
+    if (!menuEl.hidden) hideMenu();
+    else if (!quitDialog.hidden) quitDialog.hidden = true;
+    else closeWindow();
+  });
+  if (inApp && !mobile) {
     void getCurrentWindow().onCloseRequested((event) => {
       if (openSessions() > 0) {
         event.preventDefault();

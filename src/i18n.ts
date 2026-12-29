@@ -10,6 +10,8 @@
  * The choice is kept in localStorage, which every window of the app shares.
  */
 
+import { mobile } from './mobile.ts';
+
 const EN = {
   // Main window
   'nav.label': 'Sections',
@@ -925,6 +927,18 @@ const EN = {
   'err.file_name_invalid': 'That name cannot be used: it may not be empty, "." or "..", or contain / or \\.',
   'err.file_exists': 'Something with that name exists already.',
   'err.transfer_cancelled': 'The transfer was stopped.',
+
+  // Android app and its S3 client
+  'err.s3_failed': "The storage service refused the request.",
+  'err.s3_busy': "The storage service is busy. Try again in a moment.",
+  'err.s3_too_large': "Files over 5 GB cannot be renamed or moved here.",
+  'err.storage': "The app's own database cannot be used.",
+  'files.fromPhone': "Upload from phone",
+  'files.more': "More actions",
+  'files.preview': "Preview",
+  'wz.bucketReady': "{name} is ready",
+  'wz.bucketReadyText': "Browse it here, or in the Files app under Awan Drive.",
+  'term.copyScreen': "Copy screen text",
 } as const;
 
 export type Key = keyof typeof EN;
@@ -1841,6 +1855,90 @@ const ID: Record<Key, string> = {
   'err.file_name_invalid': 'Nama itu tidak bisa dipakai: tidak boleh kosong, "." atau "..", atau berisi / atau \\.',
   'err.file_exists': 'Sudah ada item dengan nama itu.',
   'err.transfer_cancelled': 'Transfer dihentikan.',
+
+  // Android app and its S3 client
+  'err.s3_failed': "Layanan penyimpanan menolak permintaan itu.",
+  'err.s3_busy': "Layanan penyimpanan sedang sibuk. Coba lagi sebentar lagi.",
+  'err.s3_too_large': "File di atas 5 GB tidak bisa diganti nama atau dipindah di sini.",
+  'err.storage': "Database aplikasi tidak bisa dipakai.",
+  'files.fromPhone': "Unggah dari HP",
+  'files.more': "Aksi lain",
+  'files.preview': "Lihat",
+  'wz.bucketReady': "{name} siap dipakai",
+  'wz.bucketReadyText': "Jelajahi di sini, atau di aplikasi File pada bagian Awan Drive.",
+  'term.copyScreen': "Salin teks di layar",
+};
+
+/** Text that reads differently on a phone. */
+const PHONE: Record<'en' | 'id', Partial<Record<Key, string>>> = {
+  en: {
+    'nav.drives': 'Buckets',
+    'nav.ssh': 'Servers',
+    'drives.title': 'My buckets',
+    'drives.lead': 'Connect a bucket from S3-compatible storage to browse, download and upload its files here and in the Files app.',
+    'drives.add': 'Add bucket',
+    'drives.empty': 'No buckets yet. Add your first one to get started.',
+    'ssh.lead': 'Save servers with their credentials, then open a terminal to them or browse their files (SFTP, FTP, FTPS).',
+    'settings.lead': 'Choose how Awan Drive looks on this phone.',
+    'drive.removeStream': "This bucket's settings and saved secret key are removed from this phone. The bucket itself is not touched.",
+    'wz.step4': 'Name',
+    'wz.add': 'Add bucket',
+    'wz.edit': 'Edit bucket "{name}"',
+    'wz.driveSettings': 'Bucket settings',
+    'wz.name': 'Name',
+    'wz.pickOne': 'Connected. Pick the bucket to add.',
+    'wz.needName': 'Fill in the name first.',
+    'wz.badName': 'A name cannot contain \\ / : * ? " < > |',
+    'wz.saving': 'Saving…',
+    'files.refresh': 'Refresh',
+    'wz.nameHint': 'Shown in this list and in the Files app.',
+    'wz.create': 'Save',
+    'wz.secretHint': 'Kept encrypted on this phone.',
+    'wz.openFiles': 'Browse files',
+    'hd.keyHint': 'The key is copied into the app and kept encrypted.',
+    'hd.passwordHint': 'Kept encrypted on this phone.',
+    'hd.passphraseHint': 'Leave empty if the key has none. Kept encrypted on this phone.',
+    'files.thisComputer': 'Phone (Download)',
+    'files.fromComputer': 'They are deleted from this phone.',
+    'files.downloadHere': 'Download to this phone',
+    'err.keyring': 'The saved secrets on this phone cannot be read. Enter the password or key again.',
+    'err.local_not_found': 'That file or folder does not exist on this phone.',
+    'err.local_denied': 'Android does not allow that. Files put there by another app, or before the app was reinstalled, can only be changed in the Files app.',
+  },
+  id: {
+    'nav.drives': 'Bucket',
+    'nav.ssh': 'Server',
+    'drives.title': 'Bucket saya',
+    'drives.lead': 'Hubungkan bucket dari penyimpanan S3-compatible untuk menjelajah, mengunduh, dan mengunggah file di sini dan di aplikasi File.',
+    'drives.add': 'Tambah bucket',
+    'drives.empty': 'Belum ada bucket. Tambahkan yang pertama untuk mulai.',
+    'ssh.lead': 'Simpan server beserta kredensialnya, lalu buka terminal atau jelajahi filenya (SFTP, FTP, FTPS).',
+    'settings.lead': 'Atur tampilan Awan Drive di HP ini.',
+    'drive.removeStream': 'Pengaturan dan secret key bucket ini dihapus dari HP ini. Isi bucket tidak disentuh.',
+    'wz.step4': 'Nama',
+    'wz.add': 'Tambah bucket',
+    'wz.edit': 'Ubah bucket "{name}"',
+    'wz.driveSettings': 'Pengaturan bucket',
+    'wz.name': 'Nama',
+    'wz.pickOne': 'Terhubung. Pilih bucket yang mau ditambahkan.',
+    'wz.needName': 'Isi namanya dulu.',
+    'wz.badName': 'Nama tidak boleh berisi \\ / : * ? " < > |',
+    'wz.saving': 'Menyimpan…',
+    'files.refresh': 'Muat ulang',
+    'wz.nameHint': 'Tampil di daftar ini dan di aplikasi File.',
+    'wz.create': 'Simpan',
+    'wz.secretHint': 'Disimpan terenkripsi di HP ini.',
+    'wz.openFiles': 'Jelajahi file',
+    'hd.keyHint': 'Key disalin ke dalam aplikasi dan disimpan terenkripsi.',
+    'hd.passwordHint': 'Disimpan terenkripsi di HP ini.',
+    'hd.passphraseHint': 'Kosongkan bila key tidak punya passphrase. Disimpan terenkripsi di HP ini.',
+    'files.thisComputer': 'HP (Download)',
+    'files.fromComputer': 'Item itu dihapus dari HP ini.',
+    'files.downloadHere': 'Unduh ke HP ini',
+    'err.keyring': 'Rahasia yang tersimpan di HP ini tidak bisa dibaca. Isi lagi password atau key-nya.',
+    'err.local_not_found': 'File atau folder itu tidak ada di HP ini.',
+    'err.local_denied': 'Android tidak mengizinkan itu. File dari aplikasi lain, atau dari sebelum aplikasi dipasang ulang, hanya bisa diubah di aplikasi File.',
+  },
 };
 
 export type Lang = 'en' | 'id';
@@ -1882,7 +1980,7 @@ export function setLang(next: Lang): void {
 }
 
 export function t(key: Key, params: Record<string, string | number> = {}): string {
-  const text = DICTIONARIES[current][key] ?? EN[key];
+  const text = (mobile ? PHONE[current][key] : undefined) ?? DICTIONARIES[current][key] ?? EN[key];
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
 }
 

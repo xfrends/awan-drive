@@ -7,6 +7,7 @@
 import { Channel, invoke as tauriInvoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { t } from './i18n.ts';
+import { goTo, mobile } from './mobile.ts';
 
 export interface Connection {
   provider: string;
@@ -80,7 +81,7 @@ export interface MirrorSpace {
 export const DISK_RESERVE_BYTES = 2_000_000_000;
 
 export interface PlatformInfo {
-  os: 'linux' | 'windows';
+  os: 'linux' | 'windows' | 'android';
   mountBase: string;
   mirrorBase: string;
   freeLetters: string[];
@@ -418,9 +419,10 @@ export type SshAuth = { method: 'password' } | { method: 'key'; keyPath: string 
 export type HostSource = 'sshConfig' | 'app';
 
 /** ssh: terminals, and files over SFTP. ftp / ftps: files only (FTP hosts are kept by the app). */
-export type Protocol = 'ssh' | 'ftp' | 'ftps';
+/** `s3` is a bucket opened in the app (Android), never a saved host. */
+export type Protocol = 'ssh' | 'ftp' | 'ftps' | 's3';
 
-export const DEFAULT_PORTS: Record<Protocol, number> = { ssh: 22, ftp: 21, ftps: 21 };
+export const DEFAULT_PORTS: Record<Protocol, number> = { ssh: 22, ftp: 21, ftps: 21, s3: 443 };
 
 export interface SshHost {
   id: string;
@@ -507,7 +509,7 @@ function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> 
   return inApp ? tauriInvoke<T>(command, args) : preview<T>(command, args ?? {});
 }
 
-export const api = {
+const desktopApi = {
   startupError: () => invoke<AppError | null>('startup_error'),
   platformInfo: () => invoke<PlatformInfo>('platform_info'),
   listDrives: () => invoke<DriveView[]>('list_drives'),
@@ -658,6 +660,35 @@ export const api = {
   dbRollback: (sessionId: string) => invoke<TxState>('db_rollback', { sessionId }),
   dbSafeMode: (sessionId: string, on: boolean) => invoke<TxState>('db_safe_mode', { sessionId, on }),
   dbClose: (sessionId: string) => invoke<void>('db_close', { sessionId }),
+};
+
+/**
+ * The Android app has buckets instead of drives (nothing is mounted), and pages instead of
+ * windows. The rest of the interface keeps calling the same names.
+ */
+const phoneApi: Partial<typeof desktopApi> = {
+  startupError: () => Promise.resolve(null),
+  platformInfo: () => Promise.resolve({ os: 'android', mountBase: '', mirrorBase: '', freeLetters: [], mountSupport: true }),
+  listDrives: async () => {
+    const buckets = await invoke<(Connection & { id: string; name: string; bucket: string; prefix: string })[]>(inApp ? 'list_buckets_saved' : 'list_drives');
+    return buckets.map((bucket) => ({ ...bucket, mode: 'direct', mountPoint: '', cacheGb: 0, autoMount: false, status: { state: 'stopped' } }));
+  },
+  saveDrive: (input) => invoke<Drive>(inApp ? 'save_bucket' : 'save_drive', { input }),
+  deleteDrive: (id) => invoke<void>(inApp ? 'delete_bucket' : 'delete_drive', { id }),
+  mountDrive: () => Promise.resolve(),
+  openDrive: async (id) => goTo(`/files.html?bucket=${encodeURIComponent(id)}`),
+  getAutostart: () => Promise.resolve(false),
+  setLanguage: () => Promise.resolve(),
+  openTerminal: async (hostId) => goTo(`/terminal.html?host=${encodeURIComponent(hostId ?? '')}`),
+  openFiles: async (hostId) => goTo(`/files.html?host=${encodeURIComponent(hostId)}`),
+  openDb: async (id) => goTo(`/db.html?id=${encodeURIComponent(id)}`),
+};
+
+export const api: typeof desktopApi & { bucketOpen: (id: string) => Promise<FilesOpened> } = {
+  ...desktopApi,
+  ...(mobile ? phoneApi : {}),
+  /** Browse a saved bucket (Android); the session works like one of `filesOpen`. */
+  bucketOpen: (id) => invoke<FilesOpened>(inApp ? 'bucket_open' : 'files_open', { id }),
 };
 
 export function onDrivesChanged(handler: () => void): void {

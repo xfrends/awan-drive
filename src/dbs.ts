@@ -1,5 +1,5 @@
 /** The database connection list and the dialog that adds or changes a connection. */
-import { open as pickFile, save as pickSaveFile } from '@tauri-apps/plugin-dialog';
+import { pickFile, pickSaveFile } from './mobile.ts';
 import {
   api,
   asAppError,
@@ -171,7 +171,7 @@ async function test(trustNew = false): Promise<void> {
 
 async function pickDatabaseFile(): Promise<void> {
   try {
-    const path = await pickFile({ title: t('dd.pickTitle'), multiple: false, directory: false });
+    const path = await pickFile({ title: t('dd.pickTitle'), keep: true });
     if (typeof path === 'string') {
       pathInput.value = path;
       if (!nameInput.value.trim()) nameInput.value = path.split(/[\\/]/).pop()!.slice(0, 40);

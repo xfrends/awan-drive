@@ -1,6 +1,6 @@
 /** A table tab: its rows (paged, sorted, filtered, editable), its structure, and its SQL. */
 import { api, asAppError, type CellJson, type CellValue, type ColumnInfo, type Relation, type ResultSet, type Structure, type TableInfo } from '../api.ts';
-import { open as pickFile, save as pickSaveFile } from '@tauri-apps/plugin-dialog';
+import { pickFile, pickSaveFile } from '../mobile.ts';
 import { formatBytes } from '../format.ts';
 import { t } from '../i18n.ts';
 import { openDesigner } from './designer.ts';

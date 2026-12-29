@@ -1,10 +1,10 @@
 /** The host list (SSH, FTP and FTPS servers) and the dialog that adds or changes a host. */
-import { open as pickFile, save as pickSaveFile } from '@tauri-apps/plugin-dialog';
 import { api, asAppError, DEFAULT_PORTS, type Protocol, type SshAuth, type SshHost } from './api.ts';
 import { ask } from './confirm.ts';
 import { showBanner, showError } from './drives.ts';
 import { t } from './i18n.ts';
 import { messageOf } from './messages.ts';
+import { mobile, pickFile, pickKeyFile, pickSaveFile } from './mobile.ts';
 
 const list = document.querySelector<HTMLUListElement>('#host-list')!;
 const empty = document.querySelector<HTMLElement>('#hosts-empty')!;
@@ -62,8 +62,8 @@ function method(): SshAuth['method'] {
 function syncProtocol(previous?: Protocol): void {
   const ssh = protocol() === 'ssh';
   methodField.hidden = !ssh;
-  sshConfigField.hidden = !ssh;
-  if (!ssh) sshConfigInput.checked = false;
+  sshConfigField.hidden = !ssh || mobile;
+  if (!ssh || mobile) sshConfigInput.checked = false;
   protocolHint.textContent = ssh ? t('hd.protocolSsh') : protocol() === 'ftp' ? t('hd.protocolFtp') : t('hd.protocolFtps');
   protocolHint.classList.toggle('warn', protocol() === 'ftp');
   if (previous && Number(portInput.value) === DEFAULT_PORTS[previous]) portInput.value = String(DEFAULT_PORTS[protocol()]);
@@ -90,6 +90,15 @@ function syncSource(): void {
   nameHint.hidden = !inConfig;
 }
 
+/** A phone keeps the key itself: `keyPath` is then `app:<id>/<file name>`, shown as the name. */
+let keptKey = '';
+
+function showKey(path: string): void {
+  keptKey = path;
+  keyInput.readOnly = mobile;
+  keyInput.value = mobile ? path.replace(/^app:[^/]*\//, '') : path;
+}
+
 function showStatus(text: string): void {
   status.textContent = text;
   status.hidden = !text;
@@ -110,9 +119,9 @@ function openDialog(host?: SshHost): void {
   }
   const auth = host?.auth ?? { method: 'password' };
   for (const input of methodInputs) input.checked = input.value === auth.method;
-  keyInput.value = auth.method === 'key' ? auth.keyPath : '';
+  showKey(auth.method === 'key' ? auth.keyPath : '');
   secretInput.value = '';
-  sshConfigInput.checked = (host?.source ?? 'sshConfig') === 'sshConfig';
+  sshConfigInput.checked = (host?.source ?? (mobile ? 'app' : 'sshConfig')) === 'sshConfig';
   showStatus('');
   shownProtocol = hostProtocol;
   syncProtocol();
@@ -150,7 +159,7 @@ async function save(): Promise<void> {
       host: hostInput.value.trim(),
       port: Number(portInput.value),
       username: userInput.value.trim(),
-      auth: key ? { method: 'key', keyPath: keyInput.value.trim() } : { method: 'password' },
+      auth: key ? { method: 'key', keyPath: mobile ? keptKey : keyInput.value.trim() } : { method: 'password' },
       protocol: protocol(),
       source: sshConfigInput.checked ? 'sshConfig' : 'app',
       secret,
@@ -167,10 +176,11 @@ async function save(): Promise<void> {
 
 async function pickKey(): Promise<void> {
   try {
-    const path = await pickFile({ title: t('hd.pickKeyTitle'), multiple: false, directory: false });
-    if (typeof path === 'string') keyInput.value = path;
+    const path = await pickKeyFile(t('hd.pickKeyTitle'));
+    if (path) showKey(path);
   } catch (err) {
-    showStatus(t('hd.pickFailed', { detail: asAppError(err).detail }));
+    const error = asAppError(err);
+    showStatus(mobile ? `${messageOf(error)} (${error.detail})` : t('hd.pickFailed', { detail: error.detail }));
   }
 }
 
@@ -223,7 +233,7 @@ function render(): void {
         kind.textContent = host.protocol.toUpperCase();
         head.append(kind);
       }
-      head.append(source);
+      if (!mobile) head.append(source); // every host is the app's own there
       const meta = document.createElement('div');
       meta.className = 'drive-meta';
       const target = document.createElement('span');
@@ -299,8 +309,7 @@ async function remove(host: SshHost): Promise<void> {
 async function importHosts(): Promise<void> {
   let path: string | null;
   try {
-    const picked = await pickFile({ title: t('hosts.importTitle'), multiple: false, directory: false });
-    path = typeof picked === 'string' ? picked : null;
+    path = await pickFile({ title: t('hosts.importTitle') });
   } catch (err) {
     return showError(asAppError(err));
   }

@@ -8,6 +8,7 @@
 //! SSH hosts and sessions (`ssh`) and local terminals (`terminal`) stand apart from `Core`: they need no rclone, so the
 //! app keeps them working even when the core could not start.
 
+pub mod buckets;
 pub mod config;
 pub mod db;
 pub mod error;
@@ -16,9 +17,11 @@ pub mod mirror;
 pub mod mount;
 pub mod platform;
 pub mod rclone;
+pub mod s3;
 pub mod secrets;
 pub mod ssh;
 pub mod ssh_config;
+pub mod storage;
 pub mod terminal;
 
 use config::{Connection, Drive, DriveMode, Store};

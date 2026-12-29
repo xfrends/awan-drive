@@ -3,11 +3,10 @@
 
 use crate::error::{AppError, Result};
 use crate::random_hex;
+use crate::storage::{FileStorage, Storage};
 use serde::{Deserialize, Serialize};
-use std::fs;
-use std::io::Write;
-use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const HISTORY_LIMIT: usize = 500;
@@ -42,7 +41,7 @@ pub struct Queries {
 }
 
 pub struct DbQueries {
-    dir: PathBuf,
+    storage: Arc<dyn Storage>,
     lock: Mutex<()>,
 }
 
@@ -54,21 +53,24 @@ fn sets_password(sql: &str) -> bool {
 
 impl DbQueries {
     pub fn new(config_dir: &Path) -> Self {
-        Self { dir: config_dir.join("db_queries"), lock: Mutex::new(()) }
+        Self::with_storage(Arc::new(FileStorage::new(config_dir)))
     }
 
-    fn path(&self, connection_id: &str) -> Result<PathBuf> {
+    pub fn with_storage(storage: Arc<dyn Storage>) -> Self {
+        Self { storage, lock: Mutex::new(()) }
+    }
+
+    fn document(&self, connection_id: &str) -> Result<String> {
         if connection_id.is_empty() || !connection_id.bytes().all(|b| b.is_ascii_alphanumeric()) {
             return Err(AppError::invalid("the connection is not valid"));
         }
-        Ok(self.dir.join(format!("{connection_id}.json")))
+        Ok(format!("db_queries/{connection_id}.json"))
     }
 
     pub fn get(&self, connection_id: &str) -> Result<Queries> {
-        match fs::read_to_string(self.path(connection_id)?) {
-            Ok(text) => serde_json::from_str(&text).map_err(|err| AppError::new("config_corrupt", format!("db_queries/{connection_id}.json: {err}"))),
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Queries::default()),
-            Err(err) => Err(AppError::io("reading the saved queries", err)),
+        match self.storage.read(&self.document(connection_id)?)? {
+            Some(text) => serde_json::from_str(&text).map_err(|err| AppError::new("config_corrupt", format!("db_queries/{connection_id}.json: {err}"))),
+            None => Ok(Queries::default()),
         }
     }
 
@@ -76,19 +78,8 @@ impl DbQueries {
         let _guard = self.lock.lock().unwrap();
         let mut queries = self.get(connection_id)?;
         let done = change(&mut queries)?;
-        let path = self.path(connection_id)?;
         let text = serde_json::to_string(&queries).map_err(|err| AppError::new("io", err.to_string()))?;
-        let save = || {
-            fs::create_dir_all(&self.dir)?;
-            let tmp = path.with_extension("json.tmp");
-            let mut options = fs::OpenOptions::new();
-            options.write(true).create(true).truncate(true);
-            #[cfg(unix)]
-            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-            options.open(&tmp)?.write_all(text.as_bytes())?;
-            fs::rename(&tmp, &path)
-        };
-        save().map_err(|err| AppError::io("saving the queries", err))?;
+        self.storage.write(&self.document(connection_id)?, &text)?;
         Ok(done)
     }
 
@@ -151,16 +142,14 @@ impl DbQueries {
     /// Forget everything about a connection that was deleted.
     pub fn forget(&self, connection_id: &str) -> Result<()> {
         let _guard = self.lock.lock().unwrap();
-        match fs::remove_file(self.path(connection_id)?) {
-            Err(err) if err.kind() != std::io::ErrorKind::NotFound => Err(AppError::io("removing the saved queries", err)),
-            _ => Ok(()),
-        }
+        self.storage.remove(&self.document(connection_id)?)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn queries_are_kept_per_connection() {
