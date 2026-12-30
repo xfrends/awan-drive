@@ -191,7 +191,8 @@ class Pane {
     this.el.append(this.termEl, this.overlay);
 
     this.closeButton.addEventListener('click', () => closePane(this));
-    this.term.attachCustomKeyEventHandler((event) => !handleShortcut(event, this));
+    // 229 is a key of an on-screen keyboard: its text arrives as input (see `readTouchKeyboard`).
+    this.term.attachCustomKeyEventHandler((event) => !(mobile && event.keyCode === 229) && !handleShortcut(event, this));
     this.term.onData((data) => this.input(withModifiers(data)));
     this.term.onResize(({ cols, rows }) => {
       if (this.session) void api.termResize(this.session, cols, rows).catch(() => {});
@@ -214,7 +215,51 @@ class Pane {
     if (this.mounted || !this.el.isConnected) return;
     this.mounted = true;
     this.term.open(this.termEl);
+    if (mobile) this.readTouchKeyboard();
     this.term.textarea?.addEventListener('focus', () => activate(this));
+  }
+
+  /**
+   * On-screen keyboards edit text instead of sending keys: they compose words, correct and replace
+   * them. xterm compares the text a moment later and sends letters twice when typing is fast. So
+   * each edit is taken as it happens, and sent as the backspaces and letters that amount to it.
+   */
+  private readTouchKeyboard(): void {
+    const area = this.term.textarea!;
+    // There is always something to delete; otherwise the keyboard's backspace says nothing.
+    const reset = () => {
+      area.value = ' ';
+      area.setSelectionRange(1, 1);
+    };
+    let before = '';
+    const on = (type: string, handle: (event: InputEvent) => void) =>
+      this.termEl.addEventListener(
+        type,
+        (event) => {
+          if (event.target !== area) return;
+          event.stopPropagation(); // xterm must not read it as well
+          handle(event as InputEvent);
+        },
+        { capture: true },
+      );
+    on('beforeinput', () => (before = area.value));
+    on('input', (event) => {
+      const [old, now] = [[...before], [...area.value]];
+      before = area.value;
+      let same = 0;
+      while (same < old.length && same < now.length && old[same] === now[same]) same++;
+      const data = '\x7f'.repeat(old.length - same) + now.slice(same).join('').replace(/\n/g, '\r');
+      const modified = held.ctrl || held.alt;
+      if (data) this.term.input(data);
+      // A word still being composed is left alone, or the keyboard would lose track of it.
+      if (!event.isComposing || modified) reset();
+    });
+    on('compositionstart', () => {});
+    on('compositionupdate', () => {});
+    on('compositionend', () => {});
+    area.addEventListener('focus', reset);
+    // xterm empties the box after Enter, for one; a microtask runs once it is done with the key.
+    area.addEventListener('keydown', (event) => event.keyCode !== 229 && queueMicrotask(reset));
   }
 
   /** The tab this pane is in (set right after the tab is made, for the first pane). */

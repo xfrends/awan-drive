@@ -1980,7 +1980,8 @@ export function setLang(next: Lang): void {
 }
 
 export function t(key: Key, params: Record<string, string | number> = {}): string {
-  const text = (mobile ? PHONE[current][key] : undefined) ?? DICTIONARIES[current][key] ?? EN[key];
+  let text = (mobile ? PHONE[current][key] : undefined) ?? DICTIONARIES[current][key] ?? EN[key];
+  if (mobile) text = text.replace('this computer', 'this phone').replace('komputer ini', 'HP ini');
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
 }
 
