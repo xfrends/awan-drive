@@ -11,7 +11,10 @@ use awan_core::mirror::MirrorSpace;
 use awan_core::platform::PlatformInfo;
 use awan_core::rclone::Rclone;
 use awan_core::secrets::KeyringStore;
+use awan_core::net::remote::{HostInput, HostView, Remote};
+use awan_core::net::share::{self, Selection, Shared};
 use awan_core::ssh::{ImportSummary, SshManager};
+use awan_core::storage::FileStorage;
 use awan_core::terminal::{TermEvent, TermSink};
 use awan_core::{Core, DriveInput, DriveView, Paths};
 use serde::Serialize;
@@ -163,8 +166,15 @@ pub fn run() {
             let core = init_core(&handle);
             app.manage(AppState(core.clone()));
             let config_dir = handle.path().app_config_dir().unwrap_or_else(|_| std::env::temp_dir().join("awan-drive"));
+            let remote = Arc::new(Remote::new(Arc::new(FileStorage::new(&config_dir)), Box::new(KeyringStore::new()), &computer_name()));
+            let ssh = SshManager::new(&config_dir, awan_core::ssh_config::default_path(), Box::new(KeyringStore::new()));
+            ssh.use_remote(remote.clone());
+            let host = remote.clone();
+            // A failure is shown where remote access is set up (`HostView::problem`).
+            tauri::async_runtime::spawn_blocking(move || host.resume());
             app.manage(TerminalState {
-                ssh: Arc::new(SshManager::new(&config_dir, awan_core::ssh_config::default_path(), Box::new(KeyringStore::new()))),
+                ssh: Arc::new(ssh),
+                remote,
                 local: Arc::default(),
                 files: Arc::default(),
                 db: Arc::new(DbConnections::new(&config_dir, Box::new(KeyringStore::new()))),
@@ -211,6 +221,21 @@ pub fn run() {
             sync_drive,
             open_drive,
             commands::open_website,
+            commands::open_server_setup,
+            commands::remote_computers,
+            commands::remote_pair,
+            commands::remote_forget,
+            commands::remote_web_ports,
+            commands::remote_open_web,
+            commands::remote_shared,
+            commands::remote_save_shared,
+            remote_host,
+            remote_enable,
+            remote_disable,
+            remote_invite,
+            remote_cancel_invite,
+            remote_revoke,
+            remote_share,
             get_autostart,
             set_autostart,
             quit_app,
@@ -300,7 +325,72 @@ pub fn run() {
         .expect("error while running Awan Drive");
 }
 
+/// What this computer is called, for the devices that connect to it.
+fn computer_name() -> String {
+    let name = if cfg!(windows) { std::env::var("COMPUTERNAME").ok() } else { std::fs::read_to_string("/etc/hostname").ok() };
+    name.map(|name| name.trim().chars().take(40).collect()).filter(|name: &String| !name.is_empty()).unwrap_or_else(|| "Awan Drive".into())
+}
+
 // ---------- Commands ----------
+
+/// Whether this computer lets paired devices in, and which.
+#[tauri::command]
+pub async fn remote_host(state: State<'_, TerminalState>) -> Result<HostView> {
+    let remote = state.remote.clone();
+    blocking(move || remote.host()).await
+}
+
+#[tauri::command]
+pub async fn remote_enable(state: State<'_, TerminalState>, input: HostInput) -> Result<()> {
+    let remote = state.remote.clone();
+    blocking(move || remote.enable(input)).await
+}
+
+#[tauri::command]
+pub async fn remote_disable(state: State<'_, TerminalState>) -> Result<()> {
+    let remote = state.remote.clone();
+    blocking(move || remote.disable()).await
+}
+
+/// A pairing code, as text and as a QR code.
+#[derive(Serialize)]
+pub struct PairingCode {
+    code: String,
+    svg: String,
+}
+
+#[tauri::command]
+pub async fn remote_invite(state: State<'_, TerminalState>) -> Result<PairingCode> {
+    let code = state.remote.invite()?;
+    Ok(PairingCode { svg: awan_core::net::pairing::qr(&code)?, code })
+}
+
+#[tauri::command]
+pub fn remote_cancel_invite(state: State<'_, TerminalState>) {
+    state.remote.cancel_invite();
+}
+
+#[tauri::command]
+pub async fn remote_revoke(state: State<'_, TerminalState>, key: String) -> Result<()> {
+    let remote = state.remote.clone();
+    blocking(move || remote.revoke(&key)).await
+}
+
+/// Let a paired device take copies of these connections, with their passwords and keys.
+#[tauri::command]
+pub async fn remote_share(app: State<'_, AppState>, state: State<'_, TerminalState>, key: String, selection: Selection) -> Result<Shared> {
+    let core = app.core();
+    let (remote, ssh, db) = (state.remote.clone(), state.ssh.clone(), state.db.clone());
+    blocking(move || {
+        let (parcel, skipped) = share::pack(&selection, &ssh, &db, |id| core.clone()?.share_drive(id));
+        let count = parcel.hosts.len() + parcel.databases.len() + parcel.buckets.len();
+        if count > 0 {
+            remote.share(&key, parcel)?;
+        }
+        Ok(Shared { count, skipped })
+    })
+    .await
+}
 
 /// A query string value: everything but unreserved characters percent-encoded.
 fn percent_encode(value: &str) -> String {

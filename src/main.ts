@@ -3,6 +3,7 @@ import { api, asAppError, onDrivesChanged, onQuitBlocked } from './api.ts';
 import { ask } from './confirm.ts';
 import { initDrives, refresh, showBanner, showError } from './drives.ts';
 import { initDbs, refreshDbs } from './dbs.ts';
+import { initDevices, refreshDevices } from './devices.ts';
 import { initHosts, refreshHosts } from './hosts.ts';
 import { applyI18n, lang, LANGS, setLang, t, type Lang } from './i18n.ts';
 import { messageOf } from './messages.ts';
@@ -52,6 +53,7 @@ async function init(): Promise<void> {
       // ~/.ssh/config may have been edited outside the app meanwhile.
       if (item.dataset.view === 'ssh') void refreshHosts();
       if (item.dataset.view === 'db') void refreshDbs();
+      if (item.dataset.view === 'devices') void refreshDevices();
     });
   }
   addEventListener('focus', () => void refreshHosts());
@@ -60,6 +62,13 @@ async function init(): Promise<void> {
   void refreshHosts();
   initDbs();
   void refreshDbs();
+  // Neither do paired devices. Who is connected changes by itself, also while a code is shown.
+  initDevices(() => showView('devices'));
+  void refreshDevices();
+  setInterval(() => {
+    const shown = !document.querySelector<HTMLElement>('[data-panel="devices"]')!.hidden;
+    if (shown && document.visibilityState === 'visible') void refreshDevices();
+  }, REFRESH_MS);
 
   document.querySelector<HTMLAnchorElement>('#credit')!.addEventListener('click', (event) => {
     event.preventDefault();

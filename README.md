@@ -117,6 +117,60 @@ Di mana drive muncul:
 | Ubuntu | `~/AwanDrive/<nama drive>`, tampil di sidebar aplikasi Files | folder `~/AwanDrive/<nama drive>` |
 | Windows | huruf drive pilihan Anda (mis. `S:`), tampil di *This PC* | folder `%USERPROFILE%\AwanDrive\<nama drive>` |
 
+## Akses dari perangkat lain
+
+Terminal, file, dan web server komputer Anda (Ubuntu atau Windows) bisa dibuka dari laptop, PC, HP,
+atau tablet lain, dari jaringan mana pun, tanpa port forwarding, IP publik, atau hak admin.
+Perangkat tersambung langsung lewat WireGuard yang berjalan di dalam app. HP dan tablet hanya bisa
+mengakses, tidak bisa diakses.
+
+1. Di komputer yang ingin diakses: **Perangkat → Izinkan akses**, dan isi port web yang ingin
+   dibagikan (bila ada). Kode QR langsung tampil.
+2. Di HP: **Perangkat → Pindai kode QR** (kamera bawaan HP juga bisa). Di laptop atau PC lain: salin
+   kodenya ke **Perangkat → +**. Kode berlaku sekali, selama 10 menit. Untuk perangkat berikutnya: **Pasangkan perangkat**.
+
+Tidak perlu akun atau server. Perangkat saling menemukan lewat beberapa relay
+[Nostr](https://nostr.com) publik sekaligus, jadi tetap jalan bila sebagian mati.
+
+Yang perlu diketahui:
+
+- **Relay hanya mempertemukan perangkat.** Pesannya terenkripsi dengan rahasia dari kode pairing.
+  Yang terlihat oleh relay hanya alamat IP perangkat dan kapan perangkat itu terhubung. Terminal,
+  file, dan web tidak lewat sana. Alamat publik perangkat ditanyakan ke server STUN Google dan Cloudflare.
+- **Relay itu milik orang lain** dan bisa berhenti atau menolak kapan saja. Relay lain (`wss://…`) atau
+  server sendiri bisa diisi di **Pakai server sendiri**; perangkat lalu harus dipasangkan ulang.
+- **Perangkat yang dipasangkan mendapat terminal penuh** dan semua file user Anda di komputer itu.
+  Aksesnya bisa dicabut kapan saja dari daftar perangkat, dan langsung berakhir.
+- **Web dibuka di `http://127.0.0.1:<port>`** pada perangkat yang mengakses. Selama terbuka, aplikasi
+  lain di perangkat itu juga bisa membukanya. Situs yang mengunci nama domain atau HTTPS bisa
+  menolak alamat itu.
+- Komputernya harus menyala, tidak sleep, user sudah login, dan Awan Drive berjalan (boleh di tray).
+- Koneksi selalu langsung: bila kedua jaringan sama-sama ketat (sebagian kantor, hotspot, atau
+  operator seluler), koneksi bisa gagal.
+
+### Membagikan koneksi ke HP
+
+**Perangkat → Bagikan koneksi…** di komputer mengirim salinan koneksi SSH/FTP, database, dan bucket
+yang Anda centang, lengkap dengan password dan private key-nya, ke satu perangkat lewat tunnel. Di
+perangkat itu, buka **Perangkat** dalam 10 menit dan ketuk **Simpan … kiriman**. Kiriman hanya ada di
+memori komputer sampai diambil.
+
+- Yang dikirim adalah salinan: mencabut akses tidak menghapusnya, dan perubahan harus dibagikan lagi
+  (koneksi yang sama diperbarui, tidak menjadi dobel).
+- Database di `localhost` komputer itu dibuka perangkat lewat komputer tersebut. File SQLite tidak ikut.
+- Penerima yang berupa komputer tidak menyimpan bucket, karena drive di sana perlu lokasi sendiri.
+
+### Server sendiri (opsional)
+
+Untuk yang tidak ingin bergantung pada relay publik, folder `server/` berisi server penghubung kecil
+untuk akun Cloudflare sendiri (paket gratis cukup):
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/xfrends/awan-drive/tree/main/server)
+
+Isi `SERVER_KEY` dengan kata sandi buatan sendiri, minimal 16 karakter. Tanpa tombol itu:
+`cd server && npm install && npm run deploy && npx wrangler secret put SERVER_KEY`. Lalu isi alamat dan
+kuncinya di pengaturan akses komputer itu; perangkat lain mendapatkannya dari kode pairing.
+
 ## Batasan
 
 - **Mode stream bukan sinkronisasi.** Tanpa internet, stream langsung tidak bisa membuka apa pun,
@@ -539,6 +593,8 @@ APK rilis harus ditandatangani (`apksigner`) sebelum bisa dipasang. Setiap push 
 | `cargo test -p awan-core` | Unit test core, termasuk SFTP terhadap server SFTP di dalam proses dan FTP/FTPS terhadap server FTP kecil yang dijalankan tes sendiri |
 | `AWAN_TEST_MYSQL=user:pass@127.0.0.1:3306/db AWAN_TEST_POSTGRES=user:pass@127.0.0.1:5432/db cargo test -p awan-core --test db --test db_schema -- --include-ignored` | Uji jendela database terhadap server MariaDB/PostgreSQL sungguhan (membuat dan menghapus tabel `awan_*` di database itu, serta database `awan_test_*` dan user `awan_o'user`; user-nya perlu hak membuat database dan user) |
 | `cargo test -p awan-core --test ssh -- --ignored` | Uji sesi SSH terhadap `sshd` pribadi di port acak (Linux; perlu `openssh-server` terpasang, tidak perlu root) |
+| `(cd server && npm install && npm test)` | Uji server penghubung di komputer ini, tanpa akun Cloudflare |
+| `cargo test -p awan-core --test remote -- --ignored` | Uji akses dari perangkat lain lewat relay publik dan server itu (perlu `npm install` di `server/` dan internet) |
 | `AWAN_RCLONE=$PWD/src-tauri/binaries/rclone/rclone cargo test -p awan-core --test buckets -- --ignored` | Uji klien S3 versi Android terhadap server S3 lokal (`rclone serve s3`) |
 | `npm run e2e` | Uji end-to-end: server S3 lokal (`rclone serve s3`); drive stream + cache (mount FUSE, salin dua arah), drive stream langsung (membaca tanpa menyimpan, tampungan unggah dibersihkan) dan drive mirror (sinkron dua arah, konflik, pengaman, offline, ganti nama) |
 | `npm run fetch-rclone [target]` | Unduh rclone versi ter-pin (checksum diverifikasi) |
@@ -571,19 +627,23 @@ crates/core/         awan-core: semua logika tanpa GUI
   ssh_config.rs      membaca ~/.ssh/config seperti OpenSSH dan mengubah satu blok Host di tempat
   terminal.rs        event sesi terminal, shell lokal di PTY/ConPTY (portable-pty)
   files.rs           jendela file: SFTP (russh-sftp), FTP/FTPS (suppaftp), file lokal, transfer
+  net/               akses dari perangkat lain: tunnel WireGuard di dalam app (boringtun + smoltcp), STUN, pairing,
+                     pesan terenkripsi lewat relay Nostr atau server sendiri, server SSH/SFTP dan penerus port web
   db/                koneksi database dan jendela database: MariaDB/MySQL, PostgreSQL, SQLite (sqlx), tunnel SSH, mode aman,
                      desain tabel dan DDL per engine, ekspor/impor CSV, dump, file SQL
   tests/e2e.rs       uji end-to-end
   tests/ssh.rs       uji sesi SSH terhadap sshd lokal
+  tests/remote.rs    uji pairing, terminal, file, dan web lewat relay publik dan server sendiri (`wrangler dev`)
   tests/ftp.rs       uji FTP dan FTPS terhadap server FTP kecil di dalam tes
   tests/db.rs        uji jendela database terhadap server MariaDB/PostgreSQL (lewat variabel lingkungan)
   tests/db_schema.rs uji buat/ubah/hapus database, tabel, objek lain, user, banyak baris, ekspor/impor, dan dump (SQLite selalu, server lain seperti di atas)
+server/              server penghubung opsional untuk akses dari perangkat lain (Cloudflare Worker + Durable Object)
 src-tauri/           app: jendela dan perintah (lapisan tipis di atas awan-core)
   src/commands.rs    perintah yang sama di desktop dan Android
   src/desktop.rs     drive, tray, dan jendela-jendela desktop
   src/mobile.rs      bucket, file HP, dan jembatan ke Kotlin
   gen/android/       proyek Android; Native.kt (kunci), BucketsProvider.kt (aplikasi File), MainActivity.kt
-scripts/             fetch-rclone.mjs, fetch-winfsp.mjs, e2e.sh, build-site.py
+scripts/             net-probe.sh (uji tembus NAT antara komputer ini dan HP), fetch-rclone.mjs, fetch-winfsp.mjs, e2e.sh, build-site.py
 ```
 
 Berkas yang dipakai app saat berjalan (Ubuntu; di Windows di bawah `%APPDATA%` /
@@ -596,6 +656,7 @@ Berkas yang dipakai app saat berjalan (Ubuntu; di Windows di bawah `%APPDATA%` /
 | `~/.config/id.web.frendi.awandrive/ssh_hosts.json` | Host SSH yang hanya disimpan di app (tanpa password/passphrase; private key hanya dirujuk lewat lokasinya) |
 | `~/.config/id.web.frendi.awandrive/ssh_config_hosts.json` | Host `~/.ssh/config` mana yang login dengan password |
 | `~/.config/id.web.frendi.awandrive/ssh_known_hosts.json` | Sidik jari kunci server SSH (dan sertifikat FTPS, sebagai `ftps://host:port`) yang sudah dipercayai |
+| `~/.config/id.web.frendi.awandrive/remote.json` | Akses dari perangkat lain: nama, server atau relay, port web, perangkat dan komputer yang dipasangkan (tanpa kunci) |
 | `~/.config/id.web.frendi.awandrive/db_connections.json` | Koneksi database (tanpa password) |
 | `~/.config/id.web.frendi.awandrive/db_queries/` | Query tersimpan dan riwayat, satu file per koneksi (hanya bisa dibaca user Anda) |
 | `~/.cache/id.web.frendi.awandrive/drives/<id>/` | Cache file tiap drive; untuk drive mirror, catatan sinkron terakhir (`bisync/`) dan MD5 yang diingat (`hashes/`) |

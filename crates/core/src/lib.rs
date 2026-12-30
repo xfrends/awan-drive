@@ -15,6 +15,7 @@ pub mod error;
 pub mod files;
 pub mod mirror;
 pub mod mount;
+pub mod net;
 pub mod platform;
 pub mod rclone;
 pub mod s3;
@@ -147,6 +148,13 @@ impl Core {
             .into_iter()
             .find(|drive| drive.id == id)
             .ok_or_else(|| AppError::new("not_found", "the drive no longer exists"))
+    }
+
+    /// A drive's bucket with its secret key, for another device of the user.
+    pub fn share_drive(&self, id: &str) -> Result<net::share::SharedBucket> {
+        let Drive { id, name, connection, bucket, prefix, .. } = self.drive(id)?;
+        let secret = self.secrets.get(&id)?;
+        Ok(net::share::SharedBucket { id, name, connection, bucket, prefix, secret })
     }
 
     /// The secret to use: the one just typed, or the saved one of the drive being changed.

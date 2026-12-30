@@ -19,6 +19,7 @@ object Native {
     }
 
     @JvmStatic private external fun init(dir: String, key: ByteArray)
+    @JvmStatic external fun closeWebs()
     @JvmStatic external fun buckets(): String
     @JvmStatic external fun list(id: String, path: String): String
     @JvmStatic external fun stat(id: String, path: String): String

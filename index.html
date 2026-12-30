@@ -22,15 +22,23 @@
     <div class="layout">
       <nav class="side" data-i18n-label="nav.label">
         <button type="button" class="nav" data-view="drives" data-i18n-tip="nav.drives.tip" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18.5z"/></svg>
           <strong data-i18n="nav.drives"></strong>
         </button>
         <button type="button" class="nav" data-view="ssh" data-i18n-tip="nav.ssh.tip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M13 15h3.5"/></svg>
           <strong data-i18n="nav.ssh"></strong>
         </button>
+        <button type="button" class="nav" data-view="devices" data-i18n-tip="nav.devices.tip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16H4.5A1.5 1.5 0 0 1 3 14.5v-8A1.5 1.5 0 0 1 4.5 5h13A1.5 1.5 0 0 1 19 6.5V7M7 19.5h5"/><rect x="15" y="10" width="6.5" height="10" rx="1.5"/></svg>
+          <strong data-i18n="nav.devices"></strong>
+        </button>
         <button type="button" class="nav" data-view="db" data-i18n-tip="nav.db.tip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3"/></svg>
           <strong data-i18n="nav.db"></strong>
         </button>
         <button type="button" class="nav" data-view="settings" data-i18n-tip="nav.settings.tip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.75"/><circle cx="8" cy="17" r="2.75"/></svg>
           <strong data-i18n="nav.settings"></strong>
         </button>
         <span class="spacer"></span>
@@ -79,6 +87,36 @@
           <p id="hosts-empty" class="empty" data-i18n="ssh.empty" hidden></p>
           <p id="hosts-nomatch" class="empty" hidden></p>
           <ul id="host-list" class="drive-list" data-i18n-label="ssh.list"></ul>
+        </section>
+
+        <section class="panel" data-panel="devices" aria-labelledby="devices-title" hidden>
+          <div class="panel-head">
+            <h2 id="devices-title" data-i18n="dev.title"></h2>
+            <p data-i18n="dev.lead"></p>
+            <div class="head-actions toolbar">
+              <button id="scan-code" type="button" class="btn outline" data-i18n="dev.scan" hidden></button>
+              <button id="add-computer" type="button" class="btn icon outline" data-i18n-title="dev.add" data-i18n-label="dev.add">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="scroll">
+          <div class="list-body desktop-only">
+            <div class="row">
+              <div class="row-text">
+                <strong><span data-i18n="dev.thisComputer"></span> <span id="rh-badge" class="badge"></span></strong>
+                <span id="rh-state"></span>
+              </div>
+              <button id="rh-pair" type="button" class="btn outline" data-i18n="dev.pairDevice" hidden></button>
+              <button id="rh-setup" type="button" class="btn"></button>
+              <button id="rh-off" type="button" class="btn" data-i18n="dev.turnOff" hidden></button>
+            </div>
+          </div>
+          <ul id="rh-devices" class="drive-list desktop-only" data-i18n-label="dev.devices"></ul>
+          <h3 class="list-title desktop-only" data-i18n="dev.computers"></h3>
+          <p id="computers-empty" class="empty" data-i18n="dev.empty" hidden></p>
+          <ul id="computer-list" class="drive-list" data-i18n-label="dev.computers"></ul>
+          </div>
         </section>
 
         <section class="panel" data-panel="db" aria-labelledby="db-title" hidden>
@@ -320,6 +358,112 @@
           <span class="spacer"></span>
           <button id="hd-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
           <button id="hd-save" type="submit" class="btn primary" data-i18n="common.save"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Let paired devices reach this computer (devices.ts). -->
+    <dialog id="remote-dialog" class="dialog">
+      <form method="dialog" novalidate>
+        <h2 data-i18n="rd.title"></h2>
+        <p class="lead" data-i18n="rd.lead"></p>
+        <label class="field">
+          <span data-i18n="rd.name"></span>
+          <input id="rd-name" type="text" maxlength="40" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span data-i18n="rd.ports"></span>
+          <input id="rd-ports" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="3000, 8080" />
+          <small data-i18n="rd.portsHint"></small>
+        </label>
+        <details id="rd-own">
+          <summary data-i18n="rd.own"></summary>
+        <label class="field">
+          <span data-i18n="rd.server"></span>
+          <input id="rd-server" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://….workers.dev" />
+          <small data-i18n="rd.serverHint"></small>
+        </label>
+        <label class="field">
+          <span data-i18n="rd.key"></span>
+          <input id="rd-key" type="password" autocomplete="off" spellcheck="false" />
+          <small data-i18n="rd.keyHint"></small>
+        </label>
+        <button id="rd-deploy" type="button" class="btn outline" data-i18n="rd.deploy"></button>
+        </details>
+        <p class="hint" data-i18n="rd.warning"></p>
+        <p id="rd-status" class="status error" role="status" hidden></p>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button id="rd-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="rd-save" type="submit" class="btn primary" data-i18n="rd.save"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- The code another device is paired with. -->
+    <dialog id="code-dialog" class="dialog">
+      <form method="dialog">
+        <h2 data-i18n="dev.pairDevice"></h2>
+        <p class="lead" data-i18n="cd.lead"></p>
+        <img id="cd-qr" class="qr" data-i18n-label="cd.qr" />
+        <label class="field">
+          <span data-i18n="cd.code"></span>
+          <textarea id="cd-code" class="code" rows="4" readonly spellcheck="false"></textarea>
+          <small data-i18n="cd.hint"></small>
+        </label>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button id="cd-close" type="button" class="btn" data-i18n="cd.close"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Pair with a computer. -->
+    <dialog id="pair-dialog" class="dialog">
+      <form method="dialog" novalidate>
+        <h2 data-i18n="dev.add"></h2>
+        <p class="lead" data-i18n="pd.lead"></p>
+        <label class="field">
+          <span data-i18n="cd.code"></span>
+          <textarea id="pd-code" class="code" rows="4" autocomplete="off" spellcheck="false" placeholder="awandrive://pair/…"></textarea>
+        </label>
+        <p id="pd-status" class="status" role="status" hidden></p>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button id="pd-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="pd-save" type="submit" class="btn primary" data-i18n="pd.save"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Hand saved connections to a paired device. -->
+    <dialog id="share-dialog" class="dialog">
+      <form method="dialog" novalidate>
+        <h2 id="sd-title"></h2>
+        <p class="lead" data-i18n="sd.lead"></p>
+        <div id="sd-list" class="picks"></div>
+        <p class="hint" data-i18n="sd.warning"></p>
+        <p id="sd-status" class="status error" role="status" hidden></p>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button id="sd-cancel" type="button" class="btn" data-i18n="common.cancel"></button>
+          <button id="sd-save" type="submit" class="btn primary" data-i18n="sd.save"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- The web servers a computer shares. -->
+    <dialog id="web-dialog" class="dialog">
+      <form method="dialog">
+        <div class="sheet-head">
+          <h2 data-i18n="dev.web"></h2>
+          <p id="wd-computer" class="lead"></p>
+        </div>
+        <p id="wd-status" class="status" role="status" hidden></p>
+        <div id="wd-ports" class="ports"></div>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button id="wd-close" type="button" class="btn" data-i18n="cd.close"></button>
         </div>
       </form>
     </dialog>

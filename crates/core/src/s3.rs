@@ -204,7 +204,7 @@ fn guess_region(host: &str) -> String {
 }
 
 #[allow(deprecated)] // ring, like the rest of the app
-fn tls() -> ClientConfig {
+pub(crate) fn tls() -> ClientConfig {
     let roots = RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
         .with_safe_default_protocol_versions()

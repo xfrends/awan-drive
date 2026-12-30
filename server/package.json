@@ -1,0 +1,15 @@
+{
+  "name": "awan-drive-server",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Lets the devices of one Awan Drive user find each other. Runs on Cloudflare Workers.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

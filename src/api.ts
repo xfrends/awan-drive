@@ -444,6 +444,43 @@ export interface ImportSummary {
   skipped: string[];
 }
 
+/** A computer this device is paired with; `r:<id>` is its id as a host. */
+export interface Computer {
+  id: string;
+  name: string;
+  connected: boolean;
+}
+
+export interface PairedDevice {
+  key: string;
+  name: string;
+  connected: boolean;
+  /** Connections shared with it wait to be taken. */
+  sharing: boolean;
+}
+
+/** What was shared or saved, and what was left out. */
+export interface Shared {
+  count: number;
+  skipped: { name: string; error: AppError }[];
+}
+
+/** This computer, for the devices paired with it. */
+export interface RemoteHost {
+  enabled: boolean;
+  name: string;
+  server: string;
+  webPorts: number[];
+  devices: PairedDevice[];
+  /** Why devices cannot find this computer right now. */
+  problem: AppError | null;
+}
+
+export interface RemoteHostInput extends Pick<RemoteHost, 'name' | 'server' | 'webPorts'> {
+  /** null keeps the saved one. */
+  serverKey: string | null;
+}
+
 export interface SshHostInput extends Omit<SshHost, 'id' | 'readOnly'> {
   id: string | null;
   /** Password or key passphrase. null keeps the saved one; '' removes a saved passphrase. */
@@ -535,6 +572,26 @@ const desktopApi = {
   setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
   openWebsite: () => (inApp ? tauriInvoke<void>('open_website') : Promise.resolve(void window.open(WEBSITE, '_blank'))),
   quitApp: (force: boolean) => invoke<void>('quit_app', { force }),
+  remoteHost: () => invoke<RemoteHost>('remote_host'),
+  remoteEnable: (input: RemoteHostInput) => invoke<void>('remote_enable', { input }),
+  remoteDisable: () => invoke<void>('remote_disable'),
+  /** A pairing code that counts for ten minutes, also as a QR code (SVG). */
+  remoteInvite: () => invoke<{ code: string; svg: string }>('remote_invite'),
+  remoteCancelInvite: () => invoke<void>('remote_cancel_invite'),
+  remoteRevoke: (key: string) => invoke<void>('remote_revoke', { key }),
+  remoteComputers: () => invoke<Computer[]>('remote_computers'),
+  remotePair: (code: string) => invoke<Computer>('remote_pair', { code }),
+  remoteForget: (id: string) => invoke<void>('remote_forget', { id }),
+  remoteWebPorts: (id: string) => invoke<number[]>('remote_web_ports', { id }),
+  remoteOpenWeb: (id: string, port: number) => invoke<void>('remote_open_web', { id, port }),
+  /** Let a paired device take copies of these, with their passwords and keys. */
+  remoteShare: (key: string, selection: { hosts: string[]; databases: string[]; buckets: string[] }) => invoke<Shared>('remote_share', { key, selection }),
+  /** What a computer wants to share with this device. */
+  remoteShared: (id: string) => invoke<{ names: string[] } | null>('remote_shared', { id }),
+  remoteSaveShared: (id: string) => invoke<Shared>('remote_save_shared', { id }),
+  openServerSetup: () => invoke<void>('open_server_setup'),
+
+  /** Paired computers first (their ids start with `r:`), then the saved hosts. */
   listHosts: () => invoke<SshHost[]>('list_hosts'),
   saveHost: (input: SshHostInput) => invoke<SshHost>('save_host', { input }),
   deleteHost: (id: string) => invoke<void>('delete_host', { id }),
@@ -737,6 +794,14 @@ async function previewTerm(onEvent: (event: TermEvent) => void): Promise<string>
   });
   return id;
 }
+const previewRemote: RemoteHost = {
+  enabled: true,
+  name: 'Laptop',
+  server: '',
+  webPorts: [3000, 8080],
+  devices: [{ key: 'k1', name: 'V2352', connected: true, sharing: false }],
+  problem: null,
+};
 let previewAutostart = false;
 const previewDbs: DbConnection[] = [
   {
@@ -851,6 +916,32 @@ async function preview<T>(command: string, args: Record<string, unknown>): Promi
       case 'unmount_drive':
         find(args.id)!.status = { state: 'stopped' };
         return null;
+      case 'remote_host':
+        return structuredClone(previewRemote);
+      case 'remote_enable':
+        Object.assign(previewRemote, args.input, { enabled: true });
+        return null;
+      case 'remote_disable':
+        previewRemote.enabled = false;
+        return null;
+      case 'remote_invite':
+        return { code: 'awandrive://pair/contoh', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1h3v3H1zM5 1h3v3H5zM1 5h3v3H1zM6 6h1v1H6z"/></svg>' };
+      case 'remote_revoke':
+        previewRemote.devices = previewRemote.devices.filter((device) => device.key !== args.key);
+        return null;
+      case 'remote_computers':
+        return [{ id: 'a1', name: 'PC kantor', connected: true }, { id: 'a2', name: 'Laptop rumah', connected: false }];
+      case 'remote_pair':
+        return { id: 'a3', name: 'Laptop baru', connected: true };
+      case 'remote_share':
+        for (const device of previewRemote.devices) device.sharing = device.key === args.key;
+        return { count: Object.values(args.selection as Record<string, string[]>).flat().length, skipped: [] };
+      case 'remote_shared':
+        return args.id === 'a1' ? { names: ['Server web', 'Produksi', 'Foto'] } : null;
+      case 'remote_save_shared':
+        return { count: 3, skipped: [] };
+      case 'remote_web_ports':
+        return [3000, 8080];
       case 'list_hosts':
         return structuredClone(previewHosts);
       case 'save_host': {

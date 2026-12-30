@@ -8,6 +8,8 @@ use awan_core::db::{CsvImport, CsvPreview, DumpDone, ExportFormat, ExportSource,
 };
 use awan_core::error::{AppError, Result};
 use awan_core::files::{Direction, Listing, Opened, TransferEvent, TransferItem, TransferSink};
+use awan_core::net::remote::ComputerView;
+use awan_core::net::share::{Shared, Waiting};
 use awan_core::ssh::{SshHost, SshHostInput};
 use awan_core::terminal::{TermEvent, TermSink};
 #[cfg(desktop)]
@@ -30,12 +32,84 @@ pub fn open_website(app: AppHandle) -> Result<()> {
         .map_err(|err| AppError::new("browser_failed", err.to_string()))
 }
 
+/// Open the page that puts the server for remote access in the user's own Cloudflare account.
+#[tauri::command]
+pub fn open_server_setup(app: AppHandle) -> Result<()> {
+    app.opener()
+        .open_url("https://deploy.workers.cloudflare.com/?url=https://github.com/xfrends/awan-drive/tree/main/server", None::<&str>)
+        .map_err(|err| AppError::new("browser_failed", err.to_string()))
+}
+
+// ---------- Paired computers ----------
+
+#[tauri::command]
+pub async fn remote_computers(state: State<'_, TerminalState>) -> Result<Vec<ComputerView>> {
+    let remote = state.remote.clone();
+    blocking(move || remote.computers()).await
+}
+
+/// Pair with the computer that shows this code.
+#[tauri::command]
+pub async fn remote_pair(state: State<'_, TerminalState>, code: String) -> Result<ComputerView> {
+    #[cfg(desktop)]
+    if state.remote.is_own_code(&code) {
+        return Err(AppError::new("net_own_code", "the code is from this computer"));
+    }
+    state.remote.pair(&code).await
+}
+
+#[tauri::command]
+pub async fn remote_forget(state: State<'_, TerminalState>, id: String) -> Result<()> {
+    let remote = state.remote.clone();
+    blocking(move || remote.forget(&id)).await
+}
+
+/// The web ports a computer shares.
+#[tauri::command]
+pub async fn remote_web_ports(state: State<'_, TerminalState>, id: String) -> Result<Vec<u16>> {
+    state.remote.web_ports(&id).await
+}
+
+/// Open a web server of a computer in the browser of this device.
+#[tauri::command]
+pub async fn remote_open_web(app: AppHandle, state: State<'_, TerminalState>, id: String, port: u16) -> Result<()> {
+    let local = state.remote.open_web(&id, port).await?;
+    app.opener()
+        .open_url(format!("http://127.0.0.1:{local}/"), None::<&str>)
+        .map_err(|err| AppError::new("browser_failed", err.to_string()))
+}
+
+/// The connections a computer wants to share with this device.
+#[tauri::command]
+pub async fn remote_shared(state: State<'_, TerminalState>, id: String) -> Result<Option<Waiting>> {
+    state.remote.shared(&id).await
+}
+
+/// Take them, and save them with the ones here.
+#[tauri::command]
+pub async fn remote_save_shared(state: State<'_, TerminalState>, id: String) -> Result<Shared> {
+    let parcel = std::sync::Arc::new(state.remote.take_shared(&id).await?);
+    let (remote, ssh, db) = (state.remote.clone(), state.ssh.clone(), state.db.clone());
+    let (taken, from) = (parcel.clone(), id.clone());
+    let saved = blocking(move || {
+        #[cfg(target_os = "android")]
+        let buckets = Some(crate::mobile::buckets()?);
+        #[cfg(desktop)]
+        let buckets = None;
+        remote.save_shared(&from, &taken, &ssh, &db, buckets)
+    })
+    .await?;
+    // It is saved; should this fail, the offer ends by itself.
+    let _ = state.remote.shared_done(&id, &parcel).await;
+    Ok(saved)
+}
+
 // ---------- SSH ----------
 
 #[tauri::command]
 pub async fn list_hosts(state: State<'_, TerminalState>) -> Result<Vec<SshHost>> {
     let ssh = state.ssh.clone();
-    blocking(move || ssh.hosts()).await
+    blocking(move || ssh.all_hosts()).await
 }
 
 #[tauri::command]

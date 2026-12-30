@@ -264,7 +264,8 @@ function render(): void {
 
 export async function refreshHosts(): Promise<void> {
   try {
-    hosts = await api.listHosts();
+    // Paired computers have a section of their own (devices.ts).
+    hosts = (await api.listHosts()).filter((host) => !host.id.startsWith('r:'));
     render();
   } catch (err) {
     showError(asAppError(err));

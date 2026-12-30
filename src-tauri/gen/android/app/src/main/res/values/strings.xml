@@ -3,4 +3,9 @@
     <string name="main_activity_title">"Awan Drive"</string>
     <string name="bucket_unreachable">The bucket cannot be opened (%1$s)</string>
     <string name="upload_failed">“%1$s” could not be uploaded. It is kept in Download/Awan Drive.</string>
+    <string name="remote_channel">Computers</string>
+    <string name="remote_title">Connected to your computer</string>
+    <string name="remote_text">Its web page is open in the browser.</string>
+    <string name="remote_scan">Point the camera at the code on your computer</string>
+    <string name="remote_stop">Stop</string>
 </resources>

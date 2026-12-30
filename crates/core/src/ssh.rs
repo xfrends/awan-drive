@@ -22,6 +22,8 @@
 //! output leaves it through the sink given when it was opened.
 
 use crate::error::{AppError, Result};
+use crate::net::remote::Remote;
+use crate::net::share::SharedHost;
 use crate::random_hex;
 use crate::secrets::SecretStore;
 use crate::storage::{FileStorage, Storage};
@@ -34,7 +36,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tokio::sync::mpsc;
 
@@ -288,6 +290,8 @@ pub struct SshManager {
     store_lock: Mutex<()>,
     secrets: Box<dyn SecretStore>,
     sessions: Sessions,
+    /// The computers paired with this device; their hosts have ids like `r:<computer id>`.
+    remote: OnceLock<Arc<Remote>>,
 }
 
 /// A private key kept by the app instead of a file, as `app:<id>/<file name>`. Android only gives
@@ -305,6 +309,8 @@ fn secret_id(host_id: &str) -> String {
 }
 
 const CONFIG_PREFIX: &str = "c:";
+/// The id of a paired computer as a host; it is not in any list of hosts.
+pub const REMOTE_PREFIX: &str = "r:";
 
 /// Private keys `ssh` tries when a host names none, in its order.
 const DEFAULT_KEYS: &[&str] = &["~/.ssh/id_ed25519", "~/.ssh/id_ecdsa", "~/.ssh/id_rsa"];
@@ -328,7 +334,17 @@ impl SshManager {
             store_lock: Mutex::new(()),
             secrets,
             sessions: Arc::default(),
+            remote: OnceLock::new(),
         }
+    }
+
+    /// Also open terminals and files on paired computers.
+    pub fn use_remote(&self, remote: Arc<Remote>) {
+        let _ = self.remote.set(remote);
+    }
+
+    fn paired(&self, host_id: &str) -> Option<(&Arc<Remote>, String)> {
+        Some((self.remote.get()?, host_id.strip_prefix(REMOTE_PREFIX)?.to_string()))
     }
 
     fn ssh_config_path(&self) -> Result<&Path> {
@@ -389,7 +405,33 @@ impl SshManager {
         Ok(hosts)
     }
 
+    /// The paired computers, then every host: what a terminal or a file window can be opened to.
+    pub fn all_hosts(&self) -> Result<Vec<SshHost>> {
+        let mut all = Vec::new();
+        if let Some(remote) = self.remote.get() {
+            for computer in remote.computers()? {
+                all.push(self.host(&format!("{REMOTE_PREFIX}{}", computer.id))?);
+            }
+        }
+        all.extend(self.hosts()?);
+        Ok(all)
+    }
+
     pub fn host(&self, id: &str) -> Result<SshHost> {
+        if let Some((remote, computer)) = self.paired(id) {
+            let name = remote.computer_name(&computer)?;
+            return Ok(SshHost {
+                id: id.to_string(),
+                host: name.clone(),
+                name,
+                port: crate::net::SSH_PORT,
+                username: "awan".into(),
+                auth: SshAuth::Password,
+                protocol: Protocol::Ssh,
+                source: HostSource::App,
+                read_only: true,
+            });
+        }
         self.hosts()?
             .into_iter()
             .find(|host| host.id == id)
@@ -539,6 +581,76 @@ impl SshManager {
         Ok(key_path)
     }
 
+    /// A host with its password or key, for another device of the user.
+    pub(crate) fn share_host(&self, id: &str) -> Result<SharedHost> {
+        if id.starts_with(REMOTE_PREFIX) {
+            return Err(AppError::new("share_paired", "a device pairs with a computer itself"));
+        }
+        let host = self.host(id)?;
+        let secret = self.saved_secret(id)?;
+        let key = match &host.auth {
+            SshAuth::Password if secret.is_none() => return Err(AppError::new("ssh_secret_missing", "no saved password for this host")),
+            SshAuth::Password => None,
+            SshAuth::Key { key_path } => {
+                let text = match kept_key_id(key_path) {
+                    Some(id) => self.secrets.get(&id)?,
+                    None => {
+                        let file = host.key_file().unwrap_or_default();
+                        fs::read_to_string(&file).map_err(|err| AppError::new("ssh_key_unreadable", format!("{file}: {err}")))?
+                    }
+                };
+                let name = key_path.rsplit(['/', '\\']).next().unwrap_or("key").to_string();
+                Some((name, text))
+            }
+        };
+        let fingerprint = self.known_fingerprint(&host.address())?;
+        let SshHost { id, name, host, port, username, protocol, .. } = host;
+        Ok(SharedHost { id, name, host, port, username, protocol, key, secret, fingerprint })
+    }
+
+    /// Save a host shared by another device: over `known`, which it was saved as before, or over
+    /// one for the same account, or as a new one. Returns its id here.
+    pub(crate) fn save_shared(&self, shared: &SharedHost, known: Option<&str>, free_name: impl Fn(&str, &[String]) -> String) -> Result<String> {
+        let all = self.hosts()?;
+        let same = |host: &&SshHost| {
+            (&host.host, host.port, &host.username, host.protocol) == (&shared.host, shared.port, &shared.username, shared.protocol)
+        };
+        let old = all.iter().find(|host| Some(host.id.as_str()) == known).or_else(|| all.iter().find(same));
+        // The user's own file already reaches it.
+        if let Some(old) = old.filter(|old| old.source == HostSource::SshConfig) {
+            return Ok(old.id.clone());
+        }
+        let taken: Vec<String> = all.iter().filter(|host| Some(&host.id) != old.map(|old| &old.id)).map(|host| host.name.clone()).collect();
+        let auth = match &shared.key {
+            Some((name, text)) => SshAuth::Key { key_path: self.keep_key(name, text)? },
+            None => SshAuth::Password,
+        };
+        let saved = self.save_host(SshHostInput {
+            id: old.map(|old| old.id.clone()),
+            name: free_name(&shared.name, &taken),
+            host: shared.host.clone(),
+            port: shared.port,
+            username: shared.username.clone(),
+            auth: auth.clone(),
+            protocol: shared.protocol,
+            source: HostSource::App,
+            secret: Some(shared.secret.clone().unwrap_or_default()),
+        });
+        let host = match saved {
+            Ok(host) => host,
+            Err(err) => {
+                self.drop_kept_key(&auth, &self.app_hosts()?)?;
+                return Err(err);
+            }
+        };
+        if let Some(fingerprint) = &shared.fingerprint {
+            if self.known_fingerprint(&host.address())?.is_none() {
+                self.remember_fingerprint(&host.address(), fingerprint)?;
+            }
+        }
+        Ok(host.id)
+    }
+
     /// Drop kept keys that no host uses any more.
     fn drop_kept_key(&self, old: &SshAuth, hosts: &[SshHost]) -> Result<()> {
         let SshAuth::Key { key_path } = old else { return Ok(()) };
@@ -685,6 +797,17 @@ impl SshManager {
     /// The server key must match the known one. An unknown key is refused with `hostkey_unknown`
     /// (its fingerprint as detail) unless `trust_new`, which accepts and remembers it.
     pub(crate) async fn connect(&self, host_id: &str, trust_new: bool) -> Result<client::Handle<Client>> {
+        if let Some((remote, computer)) = self.paired(host_id) {
+            // The tunnel has made sure of both sides: neither a key to check nor a password.
+            let stream = remote.dial(&computer, crate::net::SSH_PORT).await?;
+            let handler = Client { expected: None, trust_new: true, seen: Arc::default() };
+            let start = async {
+                let mut handle = client::connect_stream(client_config(), stream, handler).await.map_err(ssh_error)?;
+                handle.authenticate_none("awan").await.map_err(ssh_error)?;
+                Ok::<_, AppError>(handle)
+            };
+            return tokio::time::timeout(CONNECT_TIMEOUT, start).await.map_err(|_| AppError::new("ssh_timeout", "the computer did not answer in time"))?;
+        }
         let host = self.host(host_id)?;
         if host.protocol != Protocol::Ssh {
             return Err(AppError::new("host_not_ssh", "this host is an FTP server"));
@@ -852,6 +975,14 @@ pub(crate) fn ssh_error(err: russh::Error) -> AppError {
     AppError::new("ssh_connect", err.to_string())
 }
 
+fn client_config() -> Arc<client::Config> {
+    Arc::new(client::Config {
+        keepalive_interval: Some(Duration::from_secs(30)),
+        keepalive_max: 3,
+        ..Default::default()
+    })
+}
+
 /// One login: connect and authenticate.
 struct Login<'a> {
     host: &'a SshHost,
@@ -861,13 +992,8 @@ struct Login<'a> {
 
 impl Login<'_> {
     async fn run(self, handler: Client) -> std::result::Result<client::Handle<Client>, LoginError> {
-        let config = Arc::new(client::Config {
-            keepalive_interval: Some(Duration::from_secs(30)),
-            keepalive_max: 3,
-            ..Default::default()
-        });
         let host = self.host;
-        let mut handle = match client::connect(config, (host.host.as_str(), host.port), handler).await {
+        let mut handle = match client::connect(client_config(), (host.host.as_str(), host.port), handler).await {
             Ok(handle) => handle,
             Err(russh::Error::UnknownKey) => return Err(LoginError::Refused),
             Err(err) => return Err(ssh_error(err).into()),

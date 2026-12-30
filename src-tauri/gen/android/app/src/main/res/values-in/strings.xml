@@ -2,4 +2,9 @@
 <resources>
     <string name="bucket_unreachable">Bucket tidak bisa dibuka (%1$s)</string>
     <string name="upload_failed">“%1$s” gagal diunggah. File disimpan di Download/Awan Drive.</string>
+    <string name="remote_channel">Komputer</string>
+    <string name="remote_title">Tersambung ke komputer Anda</string>
+    <string name="remote_text">Halaman webnya terbuka di browser.</string>
+    <string name="remote_scan">Arahkan kamera ke kode di komputer Anda</string>
+    <string name="remote_stop">Hentikan</string>
 </resources>

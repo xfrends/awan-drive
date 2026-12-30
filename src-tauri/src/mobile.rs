@@ -12,6 +12,7 @@ use awan_core::config::Connection;
 use awan_core::db::{DbConnections, DbQueries};
 use awan_core::error::{AppError, Result};
 use awan_core::files::{Listing, Opened};
+use awan_core::net::remote::Remote;
 use awan_core::ssh::SshManager;
 use awan_core::storage::{AppDatabase, SqliteSecrets};
 use jni::objects::{JByteArray, JClass, JString};
@@ -75,9 +76,14 @@ pub fn run() {
             // Copies of files picked for an upload that never ran, from an earlier start.
             let _ = std::fs::remove_dir_all(picked_dir(app.handle())?);
             let shared = shared()?;
+            let remote = Arc::new(Remote::new(shared.db.clone(), shared.secrets(), &device_name()));
+            let _ = REMOTE.set(remote.clone());
+            // No ~/.ssh/config on a phone: every host is the app's own.
+            let ssh = SshManager::with_storage(shared.db.clone(), None, shared.secrets());
+            ssh.use_remote(remote.clone());
             app.manage(TerminalState {
-                // No ~/.ssh/config on a phone: every host is the app's own.
-                ssh: Arc::new(SshManager::with_storage(shared.db.clone(), None, shared.secrets())),
+                ssh: Arc::new(ssh),
+                remote,
                 files: Arc::default(),
                 db: Arc::new(DbConnections::with_storage(shared.db.clone(), shared.secrets())),
                 dbs: Arc::default(),
@@ -104,6 +110,14 @@ pub fn run() {
             read_preview,
             download_path,
             commands::open_website,
+            commands::open_server_setup,
+            commands::remote_computers,
+            commands::remote_pair,
+            commands::remote_forget,
+            commands::remote_web_ports,
+            commands::remote_open_web,
+            commands::remote_shared,
+            commands::remote_save_shared,
             commands::list_hosts,
             commands::save_host,
             commands::delete_host,
@@ -178,7 +192,31 @@ pub fn run() {
         .expect("error while running Awan Drive");
 }
 
+// ---------- Paired computers ----------
+
+/// For the notification that keeps the app running (RemoteService.kt).
+static REMOTE: OnceLock<Arc<Remote>> = OnceLock::new();
+
+/// The model of the phone, as computers it is paired with show it.
+fn device_name() -> String {
+    let model = std::process::Command::new("getprop").arg("ro.product.model").output().ok();
+    let model = model.map(|output| String::from_utf8_lossy(&output.stdout).trim().chars().take(40).collect::<String>());
+    model.filter(|model| !model.is_empty()).unwrap_or_else(|| "Android".into())
+}
+
+/// "Stop" in the notification: the web servers opened here are closed.
+#[no_mangle]
+pub extern "system" fn Java_id_web_frendi_awandrive_Native_closeWebs(_env: JNIEnv, _class: JClass) {
+    if let Some(remote) = REMOTE.get() {
+        remote.close_webs();
+    }
+}
+
 // ---------- Buckets ----------
+
+pub fn buckets() -> Result<&'static Buckets> {
+    Ok(&shared()?.buckets)
+}
 
 #[tauri::command]
 async fn list_buckets_saved() -> Result<Vec<Bucket>> {

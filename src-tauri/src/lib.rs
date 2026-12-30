@@ -8,6 +8,7 @@ mod mobile;
 
 use awan_core::db::{DbConnections, DbQueries, DbSessions};
 use awan_core::files::FileSessions;
+use awan_core::net::remote::Remote;
 use awan_core::ssh::SshManager;
 #[cfg(desktop)]
 use awan_core::terminal::LocalTerminals;
@@ -21,6 +22,8 @@ use std::sync::Arc;
 /// transfers. Independent of the core, so they work even when rclone is missing.
 pub struct TerminalState {
     pub ssh: Arc<SshManager>,
+    /// Paired computers, and this one for its paired devices.
+    pub remote: Arc<Remote>,
     #[cfg(desktop)]
     pub local: Arc<LocalTerminals>,
     pub files: Arc<FileSessions>,

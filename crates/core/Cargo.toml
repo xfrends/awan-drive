@@ -26,6 +26,15 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 quick-xml = { version = "0.42", features = ["serialize", "overlapped-lists"] }
 bytes = "1"
 
+# Reaching the user's other computers over WireGuard, without a network adapter (see net/).
+boringtun = { version = "0.7", default-features = false }
+smoltcp = { version = "0.14", default-features = false, features = ["std", "medium-ip", "proto-ipv4", "socket-tcp", "socket-tcp-cubic", "async"] }
+socket2 = "0.6"
+base64 = "0.22"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+k256 = { version = "0.14", default-features = false, features = ["schnorr", "std"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake", "rustls-tls-webpki-roots"] }
+
 # The system keyring and shells on this computer: neither exists on Android, where secrets are kept
 # encrypted in the app's database (see storage.rs).
 [target.'cfg(not(target_os = "android"))'.dependencies]
