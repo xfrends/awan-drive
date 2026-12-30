@@ -249,7 +249,8 @@ mod tests {
         let dir = temp_dir();
         round_trip(&FileStorage::new(&dir));
         round_trip(&*AppDatabase::open(&dir.join("awan.db")).unwrap());
-        fs::remove_dir_all(dir).unwrap();
+        // Windows keeps a folder whose database is only just being closed.
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -278,7 +279,8 @@ mod tests {
             let bytes = fs::read(entry.unwrap().path()).unwrap();
             assert!(!bytes.windows(14).any(|window| window == b"rahasia-sekali"));
         }
-        fs::remove_dir_all(dir).unwrap();
+        // Windows keeps a folder whose database is only just being closed.
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -288,6 +290,7 @@ mod tests {
         let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
         runtime.block_on(async { db.write("a.json", "x").unwrap() });
         assert_eq!(db.read("a.json").unwrap().as_deref(), Some("x"));
-        fs::remove_dir_all(dir).unwrap();
+        // Windows keeps a folder whose database is only just being closed.
+        let _ = fs::remove_dir_all(dir);
     }
 }

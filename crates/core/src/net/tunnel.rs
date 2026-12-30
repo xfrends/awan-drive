@@ -49,6 +49,10 @@ const PUNCH_EVERY: Duration = Duration::from_secs(1);
 pub const PUNCH_FOR: Duration = Duration::from_secs(30);
 /// A peer still heard at its old place this long after the search began has not moved.
 const STILL_THERE: Duration = Duration::from_secs(2);
+/// Datagrams taken from the system that still wait to be decrypted, at most: about 5 MB.
+const WAITING: usize = 4096;
+/// Datagrams sent in one go; more at once overflow the buffers on the way.
+const BURST: usize = 32;
 const TICK: Duration = Duration::from_millis(250);
 /// A TCP connection whose other end stopped answering is given up after this long.
 /// Long enough to notice that a device changed networks (`SILENCE`) and find it again.
@@ -162,6 +166,7 @@ struct Shared {
     /// There is something for the driver to send.
     wake: Notify,
     udp: UdpSocket,
+    arrived: Mutex<VecDeque<(Vec<u8>, SocketAddr)>>,
     /// The socket speaks IPv6 (and IPv4 through it), not IPv4 only.
     dual: bool,
 }
@@ -170,11 +175,13 @@ struct Shared {
 pub struct Tunnel {
     shared: Arc<Shared>,
     driver: tokio::task::JoinHandle<()>,
+    reader: tokio::task::JoinHandle<()>,
 }
 
 impl Drop for Tunnel {
     fn drop(&mut self) {
         self.driver.abort();
+        self.reader.abort();
         let mut state = self.shared.state.lock().unwrap();
         for (_, socket) in state.sockets.iter_mut() {
             let smoltcp::socket::Socket::Tcp(socket) = socket;
@@ -387,8 +394,26 @@ impl Shared {
         let _ = self.udp.send_to(packet, target).await;
     }
 
-    async fn drive(self: Arc<Self>) {
+    /// Take datagrams as they come and do nothing else: the system only keeps a few dozen, and
+    /// TCP recovers slowly from losing many at once.
+    async fn read(self: Arc<Self>) {
         let mut buffer = vec![0; 65536];
+        loop {
+            match self.udp.recv_from(&mut buffer).await {
+                Ok((length, from)) => {
+                    let mut arrived = self.arrived.lock().unwrap();
+                    if arrived.len() < WAITING {
+                        arrived.push_back((buffer[..length].to_vec(), plain(from)));
+                    }
+                }
+                // Windows reports an earlier packet nobody took as an error here; the socket is fine.
+                Err(_) => tokio::time::sleep(Duration::from_millis(1)).await,
+            }
+            self.wake.notify_one();
+        }
+    }
+
+    async fn drive(self: Arc<Self>) {
         let mut next_tick = Instant::now();
         loop {
             let (outbox, pause) = {
@@ -397,23 +422,28 @@ impl Shared {
                     state.tick();
                     next_tick = Instant::now() + TICK;
                 }
-                // Take what already arrived in one go. Windows reports an earlier packet nobody
-                // took as an error here; the socket is fine.
-                for _ in 0..64 {
-                    match self.udp.try_recv_from(&mut buffer) {
-                        Ok((length, from)) => state.datagram(&buffer[..length], plain(from)),
-                        Err(err) if err.kind() == io::ErrorKind::WouldBlock => break,
-                        Err(_) => {}
-                    }
+                let mut arrived = std::mem::take(&mut *self.arrived.lock().unwrap());
+                // A few at a time, so that answers go out in between.
+                for (datagram, from) in arrived.drain(..arrived.len().min(64)) {
+                    state.datagram(&datagram, from);
+                }
+                let more = !arrived.is_empty();
+                if more {
+                    let mut later = self.arrived.lock().unwrap();
+                    arrived.append(&mut later);
+                    *later = arrived;
                 }
                 state.run_stack();
-                (std::mem::take(&mut state.outbox), state.pause())
+                (std::mem::take(&mut state.outbox), if more { Duration::ZERO } else { state.pause() })
             };
-            for (packet, target) in outbox {
-                self.send(&packet, target).await;
+            for burst in outbox.chunks(BURST) {
+                for (packet, target) in burst {
+                    self.send(packet, *target).await;
+                }
+                // Let `read` have its turn on a computer with a single core.
+                tokio::task::yield_now().await;
             }
             tokio::select! {
-                _ = self.udp.readable() => {}
                 _ = self.wake.notified() => {}
                 _ = tokio::time::sleep(pause) => {}
             }
@@ -449,9 +479,10 @@ impl Tunnel {
             started,
             outbox: Vec::new(),
         };
-        let shared = Arc::new(Shared { state: Mutex::new(state), wake: Notify::new(), udp, dual });
+        let shared = Arc::new(Shared { state: Mutex::new(state), wake: Notify::new(), udp, arrived: Mutex::default(), dual });
         let driver = tokio::spawn(shared.clone().drive());
-        Ok(Self { shared, driver })
+        let reader = tokio::spawn(shared.clone().read());
+        Ok(Self { shared, driver, reader })
     }
 
     pub fn public_key(&self) -> [u8; 32] {
@@ -807,5 +838,69 @@ mod tests {
         assert!(dialed.is_err(), "a stranger got an answer");
         assert_eq!(laptop.endpoint(TABLET), None);
         assert_eq!(stranger.endpoint(LAPTOP), None);
+    }
+
+    /// Stands between two tunnels like a mobile network: `delay` each way, `rate` bytes per second
+    /// from the laptop with a queue of `queue` bytes, and every `lose`th packet lost.
+    async fn network(laptop: &Tunnel, tablet: &Tunnel, delay: Duration, rate: f64, queue: f64, lose: u64) {
+        // Each side sends to a socket of the network, which passes it on from the other one's.
+        let sides = [UdpSocket::bind("127.0.0.1:0").await.unwrap(), UdpSocket::bind("127.0.0.1:0").await.unwrap()];
+        let sides = Arc::new(sides);
+        let real = [loopback(laptop)[1], loopback(tablet)[1]];
+        laptop.connect_peer(TABLET, vec![sides[0].local_addr().unwrap()]);
+        tablet.connect_peer(LAPTOP, vec![sides[1].local_addr().unwrap()]);
+        for side in 0..2 {
+            let sides = sides.clone();
+            tokio::spawn(async move {
+                let (mut buffer, mut free, mut count) = (vec![0; 2048], Instant::now(), 0u64);
+                while let Ok((length, _)) = sides[side].recv_from(&mut buffer).await {
+                    let now = Instant::now();
+                    let mut at = now;
+                    if side == 0 {
+                        count += 1;
+                        free = free.max(now);
+                        let waiting = (free - now).as_secs_f64() * rate;
+                        if waiting > queue || count % lose == 0 {
+                            continue;
+                        }
+                        free += Duration::from_secs_f64(length as f64 / rate);
+                        at = free;
+                    }
+                    let (sides, packet, target) = (sides.clone(), buffer[..length].to_vec(), real[1 - side]);
+                    tokio::spawn(async move {
+                        tokio::time::sleep_until((at + delay).into()).await;
+                        let _ = sides[1 - side].send_to(&packet, target).await;
+                    });
+                }
+            });
+        }
+    }
+
+    /// `cargo test --release -p awan-core --lib speed -- --ignored --nocapture`
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "measures"]
+    async fn speed_on_a_mobile_network() {
+        for (mbit, queue, lose) in [(20.0, 256_000.0, u64::MAX), (20.0, 64_000.0, u64::MAX), (20.0, 256_000.0, 1000), (20.0, 256_000.0, 100)] {
+            let laptop = Tunnel::open(random(), LAPTOP).unwrap();
+            let tablet = Tunnel::open(random(), TABLET).unwrap();
+            laptop.add_peer(tablet.public_key(), TABLET);
+            tablet.add_peer(laptop.public_key(), LAPTOP);
+            network(&laptop, &tablet, Duration::from_millis(30), mbit * 125_000.0, queue, lose).await;
+            let mut listener = laptop.listen(22);
+            tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let _ = stream.write_all(&vec![7; 100_000_000]).await;
+            });
+            let mut stream = within(tablet.dial(LAPTOP, 22)).await.unwrap();
+            let (started, mut total, mut buffer, mut longest, mut last) = (Instant::now(), 0, vec![0; 65536], Duration::ZERO, Instant::now());
+            while started.elapsed() < Duration::from_secs(8) {
+                if let Ok(Ok(length)) = tokio::time::timeout(Duration::from_secs(1), stream.read(&mut buffer)).await {
+                    total += length;
+                    longest = longest.max(last.elapsed());
+                    last = Instant::now();
+                }
+            }
+            println!("{mbit} Mbit/s, queue {queue}, one lost in {lose}: {:.1} Mbit/s, longest wait {} ms", total as f64 / 125_000.0 / started.elapsed().as_secs_f64(), longest.as_millis());
+        }
     }
 }
